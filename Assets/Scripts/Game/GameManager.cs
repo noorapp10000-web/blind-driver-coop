@@ -566,17 +566,6 @@ namespace BlindDriver.Game
                 string focus = fa != null ? fa.text.Trim() : "";
                 int target = -1;
                 if (focus.StartsWith("veh")) int.TryParse(focus.Substring(3), out target);
-                else if (focus.StartsWith("studio"))
-                {
-                    bool left = focus != "studioR";
-                    if (!car.studio) car.StudioOnly(left);
-                    Vector3 P = car.FigT(left).position;
-                    int st = ((int)(tt / 3f)) % 7;
-                    Vector3[] offs = { new Vector3(0, 0.6f, 2.4f), new Vector3(0, 0.6f, -2.4f), new Vector3(-2.4f, 0.6f, 0), new Vector3(2.4f, 0.6f, 0), new Vector3(0.05f, 3.0f, 0.5f), new Vector3(1.7f, 0.8f, 1.7f), new Vector3(0, 0.95f, 1.0f) };
-                    Vector3 lookAt = st == 6 ? new Vector3(0, 0.9f, 0) : new Vector3(0, 0.5f, 0);
-                    cam.transform.position = P + hq * offs[st];
-                    cam.transform.LookAt(P + hq * lookAt);
-                }
                 else if (focus.StartsWith("char") || focus.StartsWith("studio")) target = 0;
                 if (target >= 0 && target != vehicleIdx) vehTimer = 99f;
                 if (vehTimer > 3f)
@@ -615,6 +604,17 @@ namespace BlindDriver.Game
                     cam.transform.position = pedalView.camPos;
                     cam.transform.LookAt(pedalView.camLook);
                     driverHUD.SetSpeed(sim.speed);
+                }
+                else if (focus.StartsWith("studio"))
+                {
+                    bool left = focus != "studioR";
+                    if (!car.studio) car.StudioOnly(left);
+                    Vector3 P = car.FigT(left).position;
+                    int st = ((int)(tt / 3f)) % 7;
+                    Vector3[] offs = { new Vector3(0, 0.6f, 2.4f), new Vector3(0, 0.6f, -2.4f), new Vector3(-2.4f, 0.6f, 0), new Vector3(2.4f, 0.6f, 0), new Vector3(0.05f, 3.0f, 0.5f), new Vector3(1.7f, 0.8f, 1.7f), new Vector3(0, 0.95f, 1.0f) };
+                    Vector3 lookAt = st == 6 ? new Vector3(0, 0.9f, 0) : new Vector3(0, 0.5f, 0);
+                    cam.transform.position = P + hq * offs[st];
+                    cam.transform.LookAt(P + hq * lookAt);
                 }
                 else if (focus.StartsWith("char"))
                 {
