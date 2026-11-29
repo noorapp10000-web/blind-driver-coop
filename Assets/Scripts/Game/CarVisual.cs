@@ -163,10 +163,10 @@ namespace BlindDriver.Game
                 Sph(head, new Vector3(ex * 0.165f, -0.07f, 0.2f), new Vector3(0.1f, 0.06f, 0.05f), Mat(Color.Lerp(skin, new Color(1f, 0.4f, 0.4f), 0.4f))); // cheek
             }
             // nose: bridge, tip, nostrils
-            Cap(head, new Vector3(0, 0.0f, 0.235f), new Vector3(0.05f, 0.07f, 0.05f), mSkin, new Vector3(15, 0, 0));
-            Sph(head, new Vector3(0, -0.055f, 0.265f), new Vector3(0.085f, 0.07f, 0.075f), mSkin);
-            Sph(head, new Vector3(-0.025f, -0.078f, 0.262f), new Vector3(0.025f, 0.018f, 0.02f), mDarkSkin);
-            Sph(head, new Vector3(0.025f, -0.078f, 0.262f), new Vector3(0.025f, 0.018f, 0.02f), mDarkSkin);
+            Cap(head, new Vector3(0, 0.005f, 0.228f), new Vector3(0.045f, 0.05f, 0.04f), mSkin);
+            Sph(head, new Vector3(0, -0.045f, 0.25f), new Vector3(0.075f, 0.06f, 0.06f), mSkin);
+            Sph(head, new Vector3(-0.025f, -0.078f, 0.275f), new Vector3(0.02f, 0.014f, 0.016f), mDarkSkin);
+            Sph(head, new Vector3(0.025f, -0.078f, 0.275f), new Vector3(0.02f, 0.014f, 0.016f), mDarkSkin);
             // eyes (white, iris, pupil, highlight) + eyelids + brows
             f.eyeL = new GameObject("EyeL").transform; f.eyeR = new GameObject("EyeR").transform;
             f.eyeL.SetParent(head, false); f.eyeR.SetParent(head, false);
