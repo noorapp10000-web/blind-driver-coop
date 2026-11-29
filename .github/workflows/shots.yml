@@ -29,9 +29,17 @@ jobs:
           sudo chmod +x build/BlindDriver.x86_64
           cd build
           export LIBGL_ALWAYS_SOFTWARE=1
-          timeout 120 xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo -force-glcore -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -logFile /tmp/player.log || true
-          echo '==== PLAYER LOG ===='
-          cat /tmp/player.log 2>/dev/null | tail -120 || echo NO_PLAYER_LOG
+          if [ ! -f /tmp/bd_shot1.png ]; then
+            timeout 150 xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo -force-glcore -force-gfx-st -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -logFile /tmp/player1.log || true
+          fi
+          if [ ! -f /tmp/bd_shot1.png ]; then
+            timeout 150 xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo -force-vulkan -force-gfx-st -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -logFile /tmp/player2.log || true
+          fi
+          if [ ! -f /tmp/bd_shot1.png ]; then
+            timeout 150 xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo -force-gfx-st -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -logFile /tmp/player3.log || true
+          fi
+          echo '==== PLAYER LOGS ===='
+          for f in /tmp/player1.log /tmp/player2.log /tmp/player3.log; do echo "---- $f ----"; cat "$f" 2>/dev/null | grep -v '^ALSA\|^FMOD\|GL_' | tail -60; done
           ls -la /tmp/bd_shot*.png || echo NO_SHOTS
           cp /tmp/bd_shot*.png . 2>/dev/null || true
 

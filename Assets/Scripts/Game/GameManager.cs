@@ -393,7 +393,12 @@ namespace BlindDriver.Game
         System.Collections.IEnumerator DemoRun()
         {
             Debug.Log("[BD-DEMO] start");
-            yield return null; yield return null;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.35f, 0.5f, 0.75f);
+            yield return null;
+            Debug.Log("[BD-DEMO] frame2 ok, frameCount=" + Time.frameCount);
+            yield return null;
+            Debug.Log("[BD-DEMO] frame3 ok, frameCount=" + Time.frameCount);
             BuildWorld(0);
             lobby.Hide();
             myRole = "wheel";
@@ -405,6 +410,7 @@ namespace BlindDriver.Game
             {
                 if (Time.realtimeSinceStartup - realStart > 60f) { Debug.LogError("[BD-DEMO] frames not advancing, quitting"); Application.Quit(2); yield break; }
                 float dt = Time.deltaTime; t += dt;
+                if (Time.frameCount % 60 == 0) Debug.Log("[BD-DEMO] tick f=" + Time.frameCount + " t=" + t);
                 track.Project(sim.pos, out float s, out float lat);
                 float steer = Mathf.Clamp(-lat * 0.15f, -1, 1);
                 float th = Mathf.Abs(sim.speed) < 12f ? 1f : 0.2f;
