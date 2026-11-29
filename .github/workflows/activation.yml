@@ -5,15 +5,35 @@ jobs:
   activation:
     runs-on: ubuntu-22.04
     steps:
-      - name: Generate .alf in Unity editor container
+      - name: Try direct editor activation (creates Unity_lic.ulf)
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD \
+            unityci/editor:ubuntu-6000.0.62f1-android-4 bash -c '
+              unity-editor -batchmode -nographics -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -quit -logFile /dev/stdout || true
+              find / -name "Unity_lic.ulf" 2>/dev/null | head -3
+              find / -name "*.ulf" -path "*Unity*" -exec cp {} /tmp/out.ulf \; -quit 2>/dev/null || true
+              ls -la /tmp/out.ulf 2>/dev/null || echo NO_ULF
+            ' || true
+          docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -v "$PWD:/out" \
+            unityci/editor:ubuntu-6000.0.62f1-android-4 bash -c '
+              unity-editor -batchmode -nographics -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -quit -logFile /dev/stdout || true
+              F=$(find ~/.local/share/unity3d -name "*.ulf" 2>/dev/null | head -1)
+              if [ -n "$F" ]; then cp "$F" /out/Unity_lic.ulf; echo GOT_ULF; else echo NO_ULF; fi
+            ' || true
+          ls -la Unity_lic.ulf 2>/dev/null || true
+      - name: Also generate .alf (fallback for manual site)
         run: |
           docker run --rm -v "$PWD:/work" -w /work \
             unityci/editor:ubuntu-6000.0.62f1-android-4 \
             unity-editor -batchmode -nographics -createManualActivationFile -quit -logFile /dev/stdout || true
-          ls -la
-          cp Unity_v6000.0.62f1.alf activation.alf
+          cp Unity_v6000.0.62f1.alf activation.alf 2>/dev/null || echo NO_ALF
       - uses: actions/upload-artifact@v4
         with:
-          name: activation
-          path: activation.alf
-          if-no-files-found: error
+          name: license-files
+          path: |
+            Unity_lic.ulf
+            activation.alf
+          if-no-files-found: warn
