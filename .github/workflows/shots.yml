@@ -26,7 +26,7 @@ jobs:
 
       - name: Run demo and capture screenshots
         run: |
-          chmod +x build/BlindDriver.x86_64
+          sudo chmod +x build/BlindDriver.x86_64
           cd build
           timeout 240 xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo -force-glcore || \
           timeout 240 xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo || true
