@@ -79,25 +79,21 @@ namespace BlindDriver.UI
 
         static Image Pedal(Transform parent, string label, Vector2 anchor, Color color, System.Action<float> set)
         {
+            bool gas = color.g > color.r;
+            var tex = Resources.Load<Texture2D>(gas ? "UI/pedal_gas" : "UI/pedal_brake");
             var go = new GameObject("Pedal", typeof(RectTransform), typeof(Image), typeof(EventTrigger));
             go.transform.SetParent(parent, false);
             var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = anchor;
-            rt.sizeDelta = new Vector2(260, 300);
+            rt.sizeDelta = gas ? new Vector2(300, 406) : new Vector2(270, 292);
             var img = go.GetComponent<Image>();
-            var glow = new Color(color.r * 1.4f, color.g * 1.4f, color.b * 1.4f, 1f);
-            img.color = new Color(glow.r, glow.g, glow.b, 0.35f);
-            color = img.color;
-            Sub(rt, new Vector2(0.06f, 0.05f), new Vector2(0.94f, 0.95f), new Color(0.04f, 0.04f, 0.05f, 0.9f));
-            Sub(rt, new Vector2(0.12f, 0.1f), new Vector2(0.88f, 0.9f), new Color(0.68f, 0.7f, 0.74f, 1f));
-            for (int i = 0; i < 5; i++)
-                Sub(rt, new Vector2(0.2f, 0.17f + i * 0.145f), new Vector2(0.8f, 0.17f + i * 0.145f + 0.085f), new Color(0.08f, 0.08f, 0.09f, 1f));
-            UIFactory.Label(rt, label, 40, new Vector2(0.5f, 0.5f), Vector2.zero, new Color(1, 1, 1, 0.95f));
+            if (tex != null) { img.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f)); img.preserveAspect = true; img.color = new Color(1, 1, 1, 0.88f); }
+            else img.color = color;
+            var idle = img.color; var pressed = Color.white;
             var trig = go.GetComponent<EventTrigger>();
-            var c2 = new Color(color.r, color.g, color.b, 0.85f);
-            Add(trig, EventTriggerType.PointerDown, () => { set(1f); img.color = c2; });
-            Add(trig, EventTriggerType.PointerUp, () => { set(0f); img.color = color; });
-            Add(trig, EventTriggerType.PointerExit, () => { set(0f); img.color = color; });
+            Add(trig, EventTriggerType.PointerDown, () => { set(1f); img.color = pressed; rt.localScale = Vector3.one * 0.93f; });
+            Add(trig, EventTriggerType.PointerUp, () => { set(0f); img.color = idle; rt.localScale = Vector3.one; });
+            Add(trig, EventTriggerType.PointerExit, () => { set(0f); img.color = idle; rt.localScale = Vector3.one; });
             return img;
         }
 

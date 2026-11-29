@@ -31,34 +31,43 @@ namespace BlindDriver.UI
             dmgTxt = UIFactory.Label(parent, "", 30, new Vector2(0.88f, 0.9f), Vector2.zero, new Color(1f, 0.4f, 0.4f));
             statusTxt = UIFactory.Label(parent, "", 40, new Vector2(0.5f, 0.62f), Vector2.zero, new Color(1f, 0.6f, 0.2f));
 
-            // steering wheel visual
+            // the real wheel photo is the steering control: drag around it to turn it
+            var hit = new GameObject("WheelHit", typeof(RectTransform), typeof(Image), typeof(EventTrigger));
+            hit.transform.SetParent(parent, false);
+            var hrt = (RectTransform)hit.transform;
+            hrt.anchorMin = hrt.anchorMax = new Vector2(0.5f, 0.21f);
+            hrt.sizeDelta = new Vector2(560, 560);
+            hit.GetComponent<Image>().color = new Color(1, 1, 1, 0.01f);
             var wheelGo = new GameObject("Wheel", typeof(RectTransform), typeof(Image));
-            wheelGo.transform.SetParent(parent, false);
+            wheelGo.transform.SetParent(hrt, false);
             wheel = (RectTransform)wheelGo.transform;
-            wheel.anchorMin = wheel.anchorMax = new Vector2(0.5f, 0.13f);
-            wheel.sizeDelta = new Vector2(190, 190);
-            var tex = MakeWheelTexture();
-            wheelGo.GetComponent<Image>().sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f));
+            wheel.anchorMin = wheel.anchorMax = new Vector2(0.5f, 0.5f);
+            wheel.anchoredPosition = Vector2.zero;
+            wheel.sizeDelta = new Vector2(380, 380);
+            var wimg = wheelGo.GetComponent<Image>();
+            wimg.raycastTarget = false;
+            var tex = Resources.Load<Texture2D>("UI/wheel");
+            if (tex != null) { wimg.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f)); wimg.preserveAspect = true; }
+            else { tex = MakeWheelTexture(); wimg.sprite = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f)); }
 
-            // drag strip across bottom third
-            var strip = new GameObject("SteerStrip", typeof(RectTransform), typeof(Image), typeof(EventTrigger));
-            strip.transform.SetParent(parent, false);
-            var srt = (RectTransform)strip.transform;
-            srt.anchorMin = new Vector2(0, 0); srt.anchorMax = new Vector2(1, 0.34f);
-            srt.offsetMin = Vector2.zero; srt.offsetMax = Vector2.zero;
-            strip.GetComponent<Image>().color = new Color(1, 1, 1, 0.02f);
-
-            var trig = strip.GetComponent<EventTrigger>();
-            int touchId = -1; float startX = 0;
+            var trig = hit.GetComponent<EventTrigger>();
+            int touchId = -1; float startAng = 0f;
+            System.Func<PointerEventData, float> ang = p =>
+            {
+                Vector2 c = RectTransformUtility.WorldToScreenPoint(p.pressEventCamera, wheel.position);
+                Vector2 d = p.position - c;
+                return Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
+            };
             var down = new EventTrigger.Entry { eventID = EventTriggerType.PointerDown };
-            down.callback.AddListener(d => { var p = (PointerEventData)d; touchId = p.pointerId; startX = p.position.x; });
+            down.callback.AddListener(d => { var p = (PointerEventData)d; touchId = p.pointerId; startAng = ang(p); });
             trig.triggers.Add(down);
             var drag = new EventTrigger.Entry { eventID = EventTriggerType.Drag };
             drag.callback.AddListener(d =>
             {
                 var p = (PointerEventData)d;
                 if (p.pointerId != touchId) return;
-                Steer = Mathf.Clamp((p.position.x - startX) / 220f, -1f, 1f);
+                float cw = -Mathf.DeltaAngle(startAng, ang(p)); // clockwise = steer right
+                Steer = Mathf.Clamp(cw / 110f, -1f, 1f);
             });
             trig.triggers.Add(drag);
             var up = new EventTrigger.Entry { eventID = EventTriggerType.PointerUp };
@@ -66,9 +75,11 @@ namespace BlindDriver.UI
             trig.triggers.Add(up);
         }
 
+        float shown;
         public void Tick()
         {
-            wheel.localRotation = Quaternion.Euler(0, 0, -Steer * 120f);
+            shown = Mathf.Lerp(shown, Steer * 110f, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
+            wheel.localRotation = Quaternion.Euler(0, 0, -shown);
         }
 
         static Texture2D MakeWheelTexture()
