@@ -685,6 +685,22 @@ namespace BlindDriver.Game
         }
 
         // ---------- cockpit: interior + characters ----------
+
+        void BuildProcWheel(Transform t, float R)
+        {
+            var mW = Mat(new Color(0.07f, 0.07f, 0.08f)); var mS = Mat(new Color(0.2f, 0.2f, 0.22f));
+            int n = 36;
+            for (int i = 0; i < n; i++)
+            {
+                float a = i / (float)n * Mathf.PI * 2f;
+                Cube(t, new Vector3(Mathf.Cos(a) * (R - 0.015f), Mathf.Sin(a) * (R - 0.015f), 0), new Vector3(0.034f, 2f * Mathf.PI * R / n * 1.25f, 0.034f), mW, new Vector3(0, 0, a * Mathf.Rad2Deg));
+            }
+            Cube(t, new Vector3(-R * 0.5f, -0.01f, 0), new Vector3(R, 0.03f, 0.02f), mS);
+            Cube(t, new Vector3(R * 0.5f, -0.01f, 0), new Vector3(R, 0.03f, 0.02f), mS);
+            Cube(t, new Vector3(0, -R * 0.5f, 0), new Vector3(0.03f, R, 0.02f), mS);
+            Sph(t, Vector3.zero, new Vector3(0.09f, 0.09f, 0.05f), mW);
+        }
+
         void BuildCockpit(Transform r, float cs, float cz, float floorY, Material mDark, Material mChrome)
         {
             cockpit = new GameObject("Cockpit").transform;
@@ -731,6 +747,8 @@ namespace BlindDriver.Game
                 modelSteer.SetParent(steeringPivot, false);
                 modelSteer.localPosition = Vector3.zero;
                 modelSteer.localRotation = Quaternion.Inverse(steerTilt);
+                modelSteer.localScale = Vector3.one / cs;
+                if (modelSteer.GetComponent<MeshFilter>() == null) BuildProcWheel(modelSteer, modelWheelR);
                 handRad = Mathf.Clamp(modelWheelR / cs * 0.92f, 0.12f, 0.3f);
             }
             else {
