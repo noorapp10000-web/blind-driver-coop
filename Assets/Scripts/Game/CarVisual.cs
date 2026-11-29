@@ -99,8 +99,68 @@ namespace BlindDriver.Game
             public Transform eyeL, eyeR, mouth, head, elbL, elbR, kneeL, kneeR;
         }
 
+        // Human-Fall-Flat style mannequin: one smooth tinted material, rounded blobby parts, simple face, solid connected body
+        public static int FigStyle = 1; // 0 = detailed clothes, 1 = plain mannequin
+
+        Fig MakeFigHFF(Transform parent, Vector3 pos, Color shirt, bool second)
+        {
+            var f = new Fig();
+            var g = new GameObject("Figure").transform;
+            g.SetParent(parent, false); g.localPosition = pos; f.g = g;
+            Color tint = Color.Lerp(new Color(0.96f, 0.96f, 0.97f), shirt, 0.5f);
+            var mB = Mat(tint); var mD = Mat(Shade(tint, 0.82f));
+            var mWhite = Mat(Color.white); var mBlack = Mat(new Color(0.05f, 0.05f, 0.07f));
+            var mMouth = Mat(new Color(0.2f, 0.07f, 0.08f));
+            Cap(g, new Vector3(0, 0.3f, 0), new Vector3(0.58f, 0.37f, 0.42f), mB);          // torso
+            Sph(g, new Vector3(0, 0.0f, 0), new Vector3(0.52f, 0.34f, 0.4f), mB);            // hips
+            Sph(g, new Vector3(-0.26f, 0.5f, 0), new Vector3(0.27f, 0.27f, 0.27f), mB);      // shoulders (arm roots)
+            Sph(g, new Vector3(0.26f, 0.5f, 0), new Vector3(0.27f, 0.27f, 0.27f), mB);
+            Cap(g, new Vector3(0, 0.68f, 0.01f), new Vector3(0.19f, 0.1f, 0.19f), mB);       // neck
+            var head = new GameObject("Head").transform;
+            head.SetParent(g, false); head.localPosition = new Vector3(0, 0.97f, 0.02f); f.head = head;
+            Sph(head, Vector3.zero, new Vector3(0.54f, 0.58f, 0.54f), mB);
+            Sph(head, new Vector3(0, -0.14f, 0.04f), new Vector3(0.46f, 0.32f, 0.44f), mB);  // soft jaw
+            f.eyeL = new GameObject("EyeL").transform; f.eyeR = new GameObject("EyeR").transform;
+            f.eyeL.SetParent(head, false); f.eyeR.SetParent(head, false);
+            f.eyeL.localPosition = new Vector3(-0.105f, 0.045f, 0.225f); f.eyeR.localPosition = new Vector3(0.105f, 0.045f, 0.225f);
+            foreach (var e in new[] { f.eyeL, f.eyeR })
+            {
+                Sph(e, Vector3.zero, new Vector3(0.115f, 0.15f, 0.05f), mWhite);
+                Sph(e, new Vector3(0, -0.004f, 0.02f), new Vector3(0.075f, 0.1f, 0.03f), mBlack);
+                Sph(e, new Vector3(0.014f, 0.026f, 0.038f), new Vector3(0.026f, 0.03f, 0.012f), mWhite);
+            }
+            f.mouth = new GameObject("Smile").transform; f.mouth.SetParent(head, false);
+            f.mouth.localPosition = new Vector3(0, -0.125f, 0.245f);
+            for (int k = 0; k < 9; k++)
+            {
+                float t = k / 8f * 2f - 1f;
+                Cube(f.mouth, new Vector3(t * 0.065f, 0.03f * t * t - 0.012f, 0f), new Vector3(0.03f, 0.016f, 0.014f), mMouth, new Vector3(0, 0, t * 32f));
+            }
+            f.upL = Limb(g, mB); f.foreL = Limb(g, mB); f.upR = Limb(g, mB); f.foreR = Limb(g, mB);
+            f.thighL = Limb(g, mB); f.shinL = Limb(g, mB); f.thighR = Limb(g, mB); f.shinR = Limb(g, mB);
+            f.elbL = Sph(g, Vector3.zero, Vector3.one * 0.2f, mB); f.elbR = Sph(g, Vector3.zero, Vector3.one * 0.2f, mB);
+            f.kneeL = Sph(g, Vector3.zero, Vector3.one * 0.25f, mB); f.kneeR = Sph(g, Vector3.zero, Vector3.one * 0.25f, mB);
+            foreach (int hs in new[] { 0, 1 })
+            {
+                var h = new GameObject("Hand").transform; h.SetParent(g, false);
+                Sph(h, Vector3.zero, new Vector3(0.17f, 0.15f, 0.17f), mB);
+                Sph(h, new Vector3(-0.06f, 0.04f, 0.05f), new Vector3(0.07f, 0.06f, 0.09f), mB);
+                if (hs == 0) f.handL = h; else f.handR = h;
+            }
+            foreach (int ss in new[] { 0, 1 })
+            {
+                var s = new GameObject("Shoe").transform; s.SetParent(g, false);
+                Sph(s, new Vector3(0, -0.01f, 0.07f), new Vector3(0.22f, 0.15f, 0.36f), mB);
+                Sph(s, new Vector3(0, 0.02f, -0.05f), new Vector3(0.2f, 0.17f, 0.2f), mB);
+                Cube(s, new Vector3(0, -0.075f, 0.06f), new Vector3(0.21f, 0.02f, 0.36f), mD);
+                if (ss == 0) f.shoeL = s; else f.shoeR = s;
+            }
+            return f;
+        }
+
         Fig MakeFig(Transform parent, Vector3 pos, Color shirt, Color stripe, Color pants, Color skin, Color hair, bool cap)
         {
+            if (FigStyle == 1) return MakeFigHFF(parent, pos, shirt, cap);
             var f = new Fig();
             var g = new GameObject("Figure").transform;
             g.SetParent(parent, false);
@@ -123,8 +183,8 @@ namespace BlindDriver.Game
             var mIris = Mat(cap ? new Color(0.25f, 0.5f, 0.25f) : new Color(0.32f, 0.2f, 0.1f));
             Sph(g, new Vector3(0, 0.34f, 0), new Vector3(0.56f, 0.5f, 0.34f), mShirt);          // chest
             Cap(g, new Vector3(0, 0.12f, 0), new Vector3(0.44f, 0.24f, 0.31f), mShirt);         // waist
-            Sph(g, new Vector3(-0.28f, 0.52f, 0.0f), new Vector3(0.2f, 0.19f, 0.2f), mShirt);     // shoulders
-            Sph(g, new Vector3(0.28f, 0.52f, 0.0f), new Vector3(0.2f, 0.19f, 0.2f), mShirt);
+            Sph(g, new Vector3(-0.26f, 0.51f, 0.0f), new Vector3(0.25f, 0.24f, 0.25f), mShirt);     // shoulders
+            Sph(g, new Vector3(0.26f, 0.51f, 0.0f), new Vector3(0.25f, 0.24f, 0.25f), mShirt);
             Sph(g, new Vector3(0, 0.0f, 0), new Vector3(0.48f, 0.28f, 0.33f), mPants);            // hips
             Cube(g, new Vector3(0, 0.1f, 0.005f), new Vector3(0.47f, 0.05f, 0.33f), mBelt);       // belt
             Cube(g, new Vector3(0, 0.1f, 0.175f), new Vector3(0.07f, 0.05f, 0.015f), mMetal);     // buckle
@@ -252,7 +312,7 @@ namespace BlindDriver.Game
 
         static void Arm(Fig f, float side, Vector3 hand, float sag)
         {
-            Vector3 shoulder = new Vector3(side * 0.29f, 0.5f, 0.02f);
+            Vector3 shoulder = new Vector3(side * 0.25f, 0.5f, 0.02f);
             Vector3 elbow = (shoulder + hand) * 0.5f + new Vector3(side * 0.12f, -0.1f - sag, -0.03f);
             var up = side < 0 ? f.upL : f.upR; var fore = side < 0 ? f.foreL : f.foreR; var h = side < 0 ? f.handL : f.handR;
             Place(up, shoulder, elbow, 0.1f);
