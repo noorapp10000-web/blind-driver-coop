@@ -6,6 +6,7 @@ Shader "BlindDriver/FlatLit"
         _MainTex ("Tex", 2D) = "white" {}
         _ZW ("ZWrite", Float) = 1
         _Emis ("Emission", Float) = 0
+        _ClipOn ("ClipOn", Float) = 0
     }
     SubShader
     {
@@ -48,6 +49,8 @@ Shader "BlindDriver/FlatLit"
             float _Emis;
             float4 _BDFogCol;
             float _BDFogD;
+            float _ClipOn;
+            float _BDClipY;
 
             v2f vert (appdata v)
             {
@@ -62,6 +65,7 @@ Shader "BlindDriver/FlatLit"
 
             fixed4 frag (v2f i, fixed facing : VFACE) : SV_Target
             {
+                if (_ClipOn > 0.5 && i.wpos.y > _BDClipY) discard;
                 float3 n = normalize(i.worldNormal);
                 if (facing < 0) n = -n;
                 float3 L = normalize(_WorldSpaceLightPos0.xyz);

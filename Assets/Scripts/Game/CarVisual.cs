@@ -626,7 +626,7 @@ namespace BlindDriver.Game
             for (int i = 0; i < mats.Length; i++)
             {
                 var mm = meta.m[i];
-                var m = new Material(Shader.Find("BlindDriver/FlatLit"));
+                var m = new Material(Shader.Find("BlindDriver/FlatLit")); m.SetFloat("_ClipOn", 1f);
                 Color col = new Color(mm.col[0], mm.col[1], mm.col[2], mm.col[3]);
                 if (!string.IsNullOrEmpty(mm.tex)) m.mainTexture = Resources.Load<Texture2D>("Cars/" + nm + "/" + mm.tex);
                 if (mm.alpha == "BLEND" && col.a < 0.99f) { col.a = 0.22f; m.SetFloat("_ZW", 0f); m.renderQueue = 3000; }
@@ -1091,6 +1091,8 @@ namespace BlindDriver.Game
                 r.enabled = keep;
             }
         }
+
+        public float ClipWorldY() { return root.transform.TransformPoint(modelWheelPos).y - 0.04f; }
 
         public void Apply(Vector3 pos, float heading, float steer, float speed, float dt)
         {

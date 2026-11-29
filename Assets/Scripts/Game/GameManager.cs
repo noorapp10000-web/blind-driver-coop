@@ -496,6 +496,7 @@ namespace BlindDriver.Game
         System.Collections.IEnumerator DemoRun()
         {
             Debug.Log("[BD-DEMO] start");
+            Shader.SetGlobalFloat("_BDClipY", 1e9f);
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.35f, 0.5f, 0.75f);
             yield return null;
@@ -559,6 +560,7 @@ namespace BlindDriver.Game
                 int target = -1;
                 if (focus.StartsWith("veh")) int.TryParse(focus.Substring(3), out target);
                 else if (focus.StartsWith("cab")) int.TryParse(focus.Substring(3), out target);
+                else if (focus.StartsWith("open")) int.TryParse(focus.Substring(4), out target);
                 else if (focus.StartsWith("grip")) int.TryParse(focus.Substring(4), out target);
                 else if (focus.StartsWith("char") || focus.StartsWith("studio")) target = 0;
                 if (target >= 0 && target != vehicleIdx) vehTimer = 99f;
@@ -608,6 +610,16 @@ namespace BlindDriver.Game
                     cam.transform.LookAt(W);
                     cam.fieldOfView = 40f;
                     cam.nearClipPlane = 0.05f;
+                }
+                else if (focus.StartsWith("open"))
+                {
+                    Shader.SetGlobalFloat("_BDClipY", car.ClipWorldY());
+                    Vector3 M = (car.FigT(true).position + car.FigT(false).position) * 0.5f + new Vector3(0, 0.15f, 0);
+                    Vector3[] oof = { new Vector3(-3.0f, 0.2f, 0f), new Vector3(3.0f, 0.2f, 0f), new Vector3(0, 0.5f, 3.2f), new Vector3(0, 3.6f, 0.2f), new Vector3(0, 0.9f, -3.0f), new Vector3(-2.2f, 1.6f, -1.8f) };
+                    int oi = ((int)(tt / 3f)) % oof.Length;
+                    cam.transform.position = M + hq * oof[oi];
+                    cam.transform.LookAt(M);
+                    cam.fieldOfView = 36f;
                 }
                 else if (focus.StartsWith("cab"))
                 {
