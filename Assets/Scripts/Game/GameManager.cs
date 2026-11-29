@@ -102,6 +102,9 @@ namespace BlindDriver.Game
             RenderSettings.ambientLight = new Color(0.55f, 0.6f, 0.7f);
         }
 
+        int vehicleIdx = 0;
+        float vehTimer;
+
         void BuildWorld(int idx)
         {
             if (worldRoot != null) Destroy(worldRoot);
@@ -130,7 +133,7 @@ namespace BlindDriver.Game
             var data = TrackData.Levels()[levelIdx];
             track = new Track(data);
             worldRoot = track.BuildVisual(roadMat, groundMat, obMat, cpMat);
-            car = new CarVisual(bodyMat, darkMat);
+            car = new CarVisual(bodyMat, darkMat, vehicleIdx);
             sim.Reset(track.StartPos, track.StartHeading);
             nextCheckpoint = 0;
             raceTime = 0;
@@ -455,6 +458,14 @@ namespace BlindDriver.Game
                 track.Project(sim.pos, out float s2, out float lat2);
                 float steer2 = Mathf.Clamp(-lat2 * 0.15f, -1, 1);
                 float tt = Time.time;
+                vehTimer += Time.deltaTime;
+                if (vehTimer > 7f)
+                {
+                    vehTimer = 0; vehicleIdx = (vehicleIdx + 1) % CarVisual.Vehicles.Length;
+                    Object.Destroy(car.root);
+                    car = new CarVisual(bodyMat, darkMat, vehicleIdx);
+                    Debug.Log("[BD-DEMO] vehicle " + CarVisual.Vehicles[vehicleIdx].name);
+                }
                 float showSteer = Mathf.Clamp(steer2 + Mathf.Sin(tt * 1.2f) * 0.5f, -1, 1);
                 float gasIn = Mathf.Sin(tt * 0.8f) > -0.3f ? 1f : 0f;
                 float brakeIn = Mathf.Sin(tt * 0.8f) > 0.6f ? 1f : 0f;

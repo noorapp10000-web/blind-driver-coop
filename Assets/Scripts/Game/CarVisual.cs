@@ -18,6 +18,26 @@ namespace BlindDriver.Game
         readonly Material skinMat, shirtBlue, shirtOrange, darkMat, whiteMat, blackMat;
         float spin, wobble;
 
+        // Kenney Car Kit (CC0) models. name, length, clipHeight (above ground, cuts roof off), cabinZ shift
+        public struct VehicleDef { public string name, label; public float length, clip, cabinZ; public VehicleDef(string n, string l, float len, float clip, float cz) { name = n; label = l; length = len; this.clip = clip; cabinZ = cz; } }
+        public static readonly VehicleDef[] Vehicles = {
+            new VehicleDef("sedan", "Sedan", 4.3f, 0.95f, 0f),
+            new VehicleDef("taxi", "Taxi", 4.3f, 0.95f, 0f),
+            new VehicleDef("suv", "SUV", 4.5f, 1.05f, 0f),
+            new VehicleDef("truck-flat", "Pickup", 4.8f, 1.0f, 0f),
+            new VehicleDef("race", "Race", 4.2f, 1.2f, 0f),
+            new VehicleDef("tractor", "Tractor", 4.4f, 1.6f, 0f),
+            new VehicleDef("police", "Police", 4.4f, 0.95f, 0f),
+            new VehicleDef("van", "Van", 4.6f, 1.05f, 0f),
+            new VehicleDef("firetruck", "Fire truck", 5.8f, 1.3f, 0f),
+            new VehicleDef("ambulance", "Ambulance", 5.2f, 1.2f, 0f),
+        };
+        Material kenneyMat;
+        float clipH = 10000f;
+        Transform[] kWheels = new Transform[4];
+        Quaternion[] kWheelBase = new Quaternion[4];
+        bool kenney;
+
         // limbs: capsule transforms updated every frame
         Transform wThighL, wShinL, wThighR, wShinR, wUpL, wForeL, wUpR, wForeR;
         Transform pThighL, pShinL, pThighR, pShinR, pUpL, pForeL, pUpR, pForeR;
@@ -57,7 +77,7 @@ namespace BlindDriver.Game
             t.localScale = new Vector3(radius * 2f, len * 0.5f, radius * 2f);
         }
 
-        public CarVisual(Material body, Material dark)
+        public CarVisual(Material body, Material dark, int vehicle = -1)
         {
             darkMat = dark;
             skinMat = Mat(new Color(0.98f, 0.84f, 0.72f));
@@ -75,6 +95,8 @@ namespace BlindDriver.Game
             root = new GameObject("Car");
             var r = root.transform;
 
+            if (vehicle >= 0) TryLoadKenney(r, Vehicles[vehicle % Vehicles.Length]);
+            if (!kenney) {
             // chassis, hood, trunk, door panels, bumpers
             Prim(PrimitiveType.Cube, r, new Vector3(0, 0.5f, 0), new Vector3(1.9f, 0.35f, 4.1f), body);
             Prim(PrimitiveType.Cube, r, new Vector3(0, 0.78f, 1.45f), new Vector3(1.8f, 0.3f, 1.25f), body);
@@ -102,6 +124,7 @@ namespace BlindDriver.Game
             Prim(PrimitiveType.Cube, r, new Vector3(0, 1.28f, -0.78f), new Vector3(1.75f, 0.07f, 0.07f), chrome);
             Prim(PrimitiveType.Cube, r, new Vector3(-0.8f, 1.05f, -0.78f), new Vector3(0.07f, 0.5f, 0.07f), chrome);
             Prim(PrimitiveType.Cube, r, new Vector3(0.8f, 1.05f, -0.78f), new Vector3(0.07f, 0.5f, 0.07f), chrome);
+            } // end primitive body
             // dashboard
             Prim(PrimitiveType.Cube, r, new Vector3(0, 0.98f, 0.8f), new Vector3(1.7f, 0.28f, 0.3f), dark);
             Prim(PrimitiveType.Cube, r, new Vector3(-0.45f, 1.16f, 0.82f), new Vector3(0.45f, 0.14f, 0.06f), glass);
@@ -112,9 +135,11 @@ namespace BlindDriver.Game
                 Prim(PrimitiveType.Cube, r, new Vector3(s * 0.45f, 1.0f, -0.58f), new Vector3(0.62f, 0.55f, 0.12f), seatMat);
             }
 
+            if (!kenney) {
             wheels[0] = Wheel(dark, chrome, -0.98f, 1.3f); wheels[1] = Wheel(dark, chrome, 0.98f, 1.3f);
             wheels[2] = Wheel(dark, chrome, -0.98f, -1.3f); wheels[3] = Wheel(dark, chrome, 0.98f, -1.3f);
             wheelFL = wheels[0]; wheelFR = wheels[1];
+            }
 
             // steering wheel: ring of cubes + spokes, in a tilted pivot
             var sp = new GameObject("SteeringPivot");
@@ -142,6 +167,40 @@ namespace BlindDriver.Game
                 out wUpL, out wForeL, out wUpR, out wForeR, out wThighL, out wShinL, out wThighR, out wShinR);
             pedalsFigure = Figure(new Vector3(0.45f, 0.82f, -0.28f), shirtOrange, new Color(1f, 0.35f, 0.1f),
                 out pUpL, out pForeL, out pUpR, out pForeR, out pThighL, out pShinL, out pThighR, out pShinR);
+        }
+
+        void TryLoadKenney(Transform r, VehicleDef def)
+        {
+            var prefab = Resources.Load<GameObject>("Cars/" + def.name);
+            if (prefab == null) { Debug.Log("BD-DEMO model missing " + def.name); return; }
+            var tex = Resources.Load<Texture2D>("Cars/Textures/colormap");
+            if (tex != null) tex.filterMode = FilterMode.Point;
+            kenneyMat = new Material(Shader.Find("BlindDriver/FlatLit"));
+            if (tex != null) kenneyMat.SetTexture("_MainTex", tex);
+            var holder = new GameObject("Body").transform;
+            holder.SetParent(r, false);
+            var inst = Object.Instantiate(prefab, holder);
+            inst.transform.localPosition = Vector3.zero;
+            inst.transform.localRotation = Quaternion.identity;
+            foreach (var rd in inst.GetComponentsInChildren<Renderer>())
+            {
+                var mats = new Material[rd.sharedMaterials.Length];
+                for (int i = 0; i < mats.Length; i++) mats[i] = kenneyMat;
+                rd.sharedMaterials = mats;
+            }
+            // fit: length along z
+            var b = new Bounds(inst.transform.position, Vector3.zero);
+            foreach (var rd in inst.GetComponentsInChildren<Renderer>()) b.Encapsulate(rd.bounds);
+            float sc = def.length / Mathf.Max(b.size.z, 0.01f);
+            Debug.Log("BD-DEMO model " + def.name + " size " + b.size + " scale " + sc);
+            holder.localScale = Vector3.one * sc;
+            holder.localPosition = new Vector3(0, -b.min.y * sc + 0.0f, 0);
+            string[] wn = { "wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right" };
+            foreach (var t in inst.GetComponentsInChildren<Transform>())
+                for (int i = 0; i < 4; i++)
+                    if (t.name == wn[i]) { kWheels[i] = t; kWheelBase[i] = t.localRotation; }
+            clipH = def.clip;
+            kenney = true;
         }
 
         Transform Wheel(Material tyre, Material rim, float x, float z)
@@ -212,10 +271,18 @@ namespace BlindDriver.Game
             root.transform.rotation = Quaternion.Euler(0, heading, 0);
             spin += speed / 0.4f * Mathf.Rad2Deg * dt;
             float sy = steer * 28f;
+            if (!kenney)
             for (int i = 0; i < 4; i++)
             {
                 float yaw = i < 2 ? sy : 0f;
                 wheels[i].localRotation = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(spin, 0, 0);
+            }
+            else
+            {
+                for (int i = 0; i < 4; i++)
+                    if (kWheels[i] != null)
+                        kWheels[i].localRotation = Quaternion.Euler(0, i < 2 ? sy : 0f, 0) * Quaternion.Euler(spin, 0, 0) * kWheelBase[i];
+                kenneyMat.SetFloat("_ClipY", pos.y + clipH);
             }
             steeringPivot.localRotation = Quaternion.Euler(-20, 0, 0) * Quaternion.AngleAxis(-steer * 140f, Vector3.forward);
 
