@@ -1,0 +1,14 @@
+name: Probe Unity licensing client
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Licensing client help + hub headless help
+        run: |
+          docker run --rm unityci/editor:ubuntu-6000.0.62f1-android-4 bash -c '
+            find / -iname "Unity.Licensing.Client*" -type f 2>/dev/null | head -5
+            LC=$(find / -iname "Unity.Licensing.Client" -type f 2>/dev/null | head -1)
+            echo "=== licensing client help ==="
+            "$LC" --help 2>&1 | head -80
+          ' 2>&1 | tail -90
