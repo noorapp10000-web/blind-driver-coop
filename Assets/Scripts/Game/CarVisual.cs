@@ -59,7 +59,7 @@ namespace BlindDriver.Game
 
         static Material Mat(Color c)
         {
-            var m = new Material(Shader.Find("Standard"));
+            var m = new Material(Shader.Find("BlindDriver/FlatLit"));
             m.color = c;
             return m;
         }
