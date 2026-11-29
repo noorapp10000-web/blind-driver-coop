@@ -1,0 +1,8 @@
+{
+  "name": "blind-driver-relay",
+  "version": "1.0.0",
+  "description": "2-player room relay for Blind Driver Coop",
+  "main": "relay.js",
+  "scripts": { "start": "node relay.js" },
+  "dependencies": { "ws": "^8.18.0" }
+}

@@ -1,0 +1,30 @@
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+namespace BlindDriver.EditorTools
+{
+    public static class BuildScript
+    {
+        public static void BuildAndroid()
+        {
+            PlayerSettings.productName = "Blind Driver Coop";
+            PlayerSettings.companyName = "Seif";
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.seif.blinddriver");
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.Mono2x);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+
+            var report = BuildPipeline.BuildPlayer(
+                new[] { "Assets/Scenes/Main.unity" },
+                "build/BlindDriver.apk",
+                BuildTarget.Android,
+                BuildOptions.None);
+
+            if (report.summary.result != BuildResult.Succeeded)
+                EditorApplication.Exit(1);
+        }
+    }
+}

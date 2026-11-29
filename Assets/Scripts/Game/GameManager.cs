@@ -1,0 +1,388 @@
+using BlindDriver.Net;
+using BlindDriver.UI;
+using UnityEngine;
+
+namespace BlindDriver.Game
+{
+    public class GameManager : MonoBehaviour
+    {
+        public const string RELAY_URL = "wss://blind-driver-relay.up.railway.app";
+
+        enum Phase { Lobby, Countdown, Racing, Finished }
+
+        RelayClient net;
+        LobbyUI lobby;
+        DriverHUD driverHUD;
+        NavigatorHUD navHUD;
+        GameAudio audio_;
+        Canvas canvas;
+
+        Phase phase = Phase.Lobby;
+        string myRole;            // "pedals" | "wheel"
+        string peerRole;
+        bool Master { get { return myRole == "wheel"; } }
+
+        Track track;
+        CarSim sim = new CarSim();
+        CarVisual car;
+        GameObject worldRoot;
+        Camera cam;
+        int levelIdx;
+        int nextCheckpoint;       // index into checkpoint stations
+        float raceTime;
+        float countdown;
+        float stateTimer, inputTimer;
+        float invuln;
+        MsgState lastRemote;
+        float finishTime;
+
+        Material roadMat, groundMat, obMat, cpMat, bodyMat, darkMat;
+
+        void Start()
+        {
+            Application.targetFrameRate = 60;
+            Screen.sleepTimeout = SleepTimeout.NeverSleep;
+
+            canvas = UIFactory.EnsureCanvas();
+            audio_ = new GameAudio(gameObject);
+
+            MakeMaterials();
+            SetupCameraAndLight();
+
+            lobby = new LobbyUI(canvas);
+            lobby.OnCreate += () => { lobby.ShowStatus("بيفتح الأوضة..."); EnsureNet(); net.Send(new MsgCreate()); };
+            lobby.OnJoin += (code) => { lobby.ShowStatus("بيدخل..."); EnsureNet(); net.Send(MsgJoin.Of(code)); };
+            lobby.OnRole += PickRole;
+
+            if (System.Environment.CommandLine.Contains("-bd-demo")) StartCoroutine(DemoRun());
+        }
+
+        void EnsureNet()
+        {
+            if (net != null) return;
+            net = new RelayClient(RELAY_URL);
+            net.OnJson += HandleJson;
+            net.OnErrorEvt += e => lobby.ShowStatus("مشكلة نت: حاول تاني");
+            net.OnClosed += () => { if (phase == Phase.Lobby) lobby.ShowStatus("الاتصال اتقطع"); };
+            net.Connect();
+        }
+
+        void MakeMaterials()
+        {
+            roadMat = Mat(new Color(0.25f, 0.25f, 0.28f));
+            groundMat = Mat(new Color(0.35f, 0.55f, 0.3f));
+            obMat = Mat(new Color(0.9f, 0.15f, 0.1f));
+            cpMat = Mat(new Color(1f, 0.85f, 0.1f));
+            bodyMat = Mat(new Color(0.85f, 0.2f, 0.15f));
+            darkMat = Mat(new Color(0.1f, 0.1f, 0.12f));
+        }
+        static Material Mat(Color c)
+        {
+            var m = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+            m.color = c;
+            return m;
+        }
+
+        void SetupCameraAndLight()
+        {
+            var camGo = new GameObject("MainCamera");
+            cam = camGo.AddComponent<Camera>();
+            cam.tag = "MainCamera";
+            cam.clearFlags = CameraClearFlags.Skybox;
+            var lightGo = new GameObject("Sun");
+            var l = lightGo.AddComponent<Light>();
+            l.type = LightType.Directional;
+            l.intensity = 1.2f;
+            lightGo.transform.rotation = Quaternion.Euler(50, -30, 0);
+            RenderSettings.ambientLight = new Color(0.55f, 0.6f, 0.7f);
+        }
+
+        void BuildWorld(int idx)
+        {
+            if (worldRoot != null) Destroy(worldRoot);
+            levelIdx = Mathf.Clamp(idx, 0, TrackData.Levels().Length - 1);
+            var data = TrackData.Levels()[levelIdx];
+            track = new Track(data);
+            worldRoot = track.BuildVisual(roadMat, groundMat, obMat, cpMat);
+            car = new CarVisual(bodyMat, darkMat);
+            sim.Reset(track.StartPos, track.StartHeading);
+            nextCheckpoint = 0;
+            raceTime = 0;
+            invuln = 0;
+        }
+
+        void PickRole(string role)
+        {
+            myRole = role;
+            net?.Send(MsgRole.Of(role));
+            lobby.MarkRole(role);
+            lobby.ShowStatus("مستني صاحبك يختار...");
+            CheckStart();
+        }
+
+        void CheckStart()
+        {
+            if (myRole == null || peerRole == null || myRole == peerRole) return;
+            if (Master) { net.Send(MsgEvent.Of("start:" + levelIdx)); BeginCountdown(); }
+        }
+
+        void BeginCountdown()
+        {
+            BuildWorld(levelIdx);
+            lobby.Hide();
+            phase = Phase.Countdown;
+            countdown = 3.2f;
+            SetupHud();
+        }
+
+        void SetupHud()
+        {
+            if (myRole == "pedals") { driverHUD = new DriverHUD(canvas); driverHUD.SetStatus("استعداد..."); }
+            else { navHUD = new NavigatorHUD(canvas); navHUD.SetStatus("استعداد..."); }
+            UpdateCpHud();
+        }
+
+        void HandleJson(string json)
+        {
+            var t = Proto.Type(json);
+            switch (t)
+            {
+                case "room":
+                    var room = JsonUtility.FromJson<MsgRoom>(json);
+                    lobby.ShowCode(room.code);
+                    lobby.ShowStatus("ابعت الكود لصاحبك");
+                    lobby.ShowRolePick(true);
+                    break;
+                case "peer_joined":
+                    lobby.ShowStatus("صاحبك دخل! اختاروا الأدوار");
+                    lobby.ShowRolePick(true);
+                    break;
+                case "error":
+                    lobby.ShowStatus(JsonUtility.FromJson<MsgErr>(json).msg);
+                    break;
+                case "role":
+                    peerRole = JsonUtility.FromJson<MsgRole>(json).role;
+                    lobby.MarkRole(peerRole);
+                    if (peerRole == myRole) { myRole = peerRole == "pedals" ? "wheel" : "pedals"; } // conflict: I flip
+                    CheckStart();
+                    break;
+                case "input":
+                    if (Master) { var m = JsonUtility.FromJson<MsgInput>(json); remoteTh = m.th; remoteBr = m.br; }
+                    break;
+                case "state":
+                    lastRemote = JsonUtility.FromJson<MsgState>(json);
+                    break;
+                case "event":
+                    HandleEvent(JsonUtility.FromJson<MsgEvent>(json).kind);
+                    break;
+            }
+        }
+
+        void HandleEvent(string kind)
+        {
+            if (kind.StartsWith("start:"))
+            {
+                levelIdx = int.Parse(kind.Split(':')[1]);
+                BeginCountdown();
+            }
+            else if (kind == "crash" && !Master) { audio_.Crash(30); SetStatus("خبطنا!!"); }
+            else if (kind == "checkpoint" && !Master) { audio_.Beep(); nextCheckpoint++; UpdateCpHud(); }
+            else if (kind == "finish" && !Master) { phase = Phase.Finished; audio_.Win(); SetStatus("وصلنا!! 🏁"); ShowNext(); }
+            else if (kind == "restart") { BeginCountdown(); }
+        }
+
+        float remoteTh, remoteBr;
+
+        void Update()
+        {
+            net?.Tick();
+
+            if (phase == Phase.Lobby && lobby != null)
+            {
+                var code = lobby.PollKeyboard();
+                if (code != null) { lobby.ShowStatus("بيدخل..."); EnsureNet(); net.Send(MsgJoin.Of(code)); }
+                return;
+            }
+
+            if (phase == Phase.Countdown)
+            {
+                countdown -= Time.deltaTime;
+                int n = Mathf.CeilToInt(countdown);
+                SetStatus(countdown > 0.2f ? n.ToString() : "يلا!!");
+                if (countdown <= 0) { phase = Phase.Racing; SetStatus(""); }
+                return;
+            }
+
+            if (phase != Phase.Racing) return;
+
+            raceTime += Time.deltaTime;
+            invuln -= Time.deltaTime;
+
+            if (Master) MasterTick();
+            else ClientTick();
+
+            UpdateHudAndCamera();
+        }
+
+        void MasterTick()
+        {
+            float th = remoteTh, br = remoteBr, steer = navHUD != null ? navHUD.Steer : 0f;
+
+            // input broadcast (pedals side sends; master just uses)
+            bool wrecked = sim.Step(th, br, steer, Time.deltaTime);
+
+            // off-road: heavy slowdown
+            if (track.IsOffRoad(sim.pos) && Mathf.Abs(sim.speed) > 8f)
+                sim.speed = Mathf.MoveTowards(sim.speed, 8f * Mathf.Sign(sim.speed), 20f * Time.deltaTime);
+
+            // obstacles
+            if (invuln <= 0)
+            {
+                int hit = track.HitObstacle(sim.pos);
+                if (hit >= 0)
+                {
+                    float hard = Mathf.Abs(sim.speed);
+                    sim.Crash(hard * 1.6f);
+                    invuln = 1.2f;
+                    audio_.Crash(hard);
+                    net.Send(MsgEvent.Of("crash"));
+                    SetStatus("خبطنا!!");
+                }
+            }
+
+            // checkpoints / finish
+            track.Project(sim.pos, out float s, out _);
+            if (nextCheckpoint < track.CheckpointCount)
+            {
+                float cs = track.CheckpointS(track.data.checkpointIdx[nextCheckpoint]);
+                if (s >= cs)
+                {
+                    bool last = nextCheckpoint == track.CheckpointCount - 1;
+                    nextCheckpoint++;
+                    if (last)
+                    {
+                        phase = Phase.Finished;
+                        finishTime = raceTime;
+                        audio_.Win();
+                        SetStatus("وصلنا!! 🏁");
+                        net.Send(MsgEvent.Of("finish"));
+                        ShowNext();
+                    }
+                    else
+                    {
+                        audio_.Beep();
+                        net.Send(MsgEvent.Of("checkpoint"));
+                        SetStatus("نقطة تفتيش ✓");
+                        Invoke(nameof(ClearStatus), 1.2f);
+                    }
+                    UpdateCpHud();
+                }
+            }
+
+            car.Apply(sim.pos, sim.heading, steer, sim.speed, Time.deltaTime);
+
+            stateTimer -= Time.deltaTime;
+            if (stateTimer <= 0)
+            {
+                stateTimer = 1f / 15f;
+                net.Send(new MsgState { t = "state", x = sim.pos.x, z = sim.pos.z, h = sim.heading, v = sim.speed, dmg = sim.damage, cp = nextCheckpoint, tm = raceTime });
+            }
+        }
+
+        void ClientTick()
+        {
+            inputTimer -= Time.deltaTime;
+            if (inputTimer <= 0 && net != null && net.Connected)
+            {
+                inputTimer = 1f / 20f;
+                net.Send(MsgInput.Of(driverHUD != null ? driverHUD.Throttle : 0, driverHUD != null ? driverHUD.Brake : 0));
+            }
+            if (lastRemote != null && car != null)
+            {
+                var p = new Vector3(lastRemote.x, 0.1f, lastRemote.z);
+                sim.pos = Vector3.Lerp(sim.pos, p, 0.5f);
+                sim.heading = Mathf.LerpAngle(sim.heading, lastRemote.h, 0.5f);
+                sim.speed = lastRemote.v;
+                sim.damage = lastRemote.dmg;
+                car.Apply(sim.pos, sim.heading, 0, sim.speed, Time.deltaTime);
+            }
+        }
+
+        void UpdateHudAndCamera()
+        {
+            if (navHUD != null)
+            {
+                // chase camera
+                Vector3 back = sim.pos - Quaternion.Euler(0, sim.heading, 0) * Vector3.forward * 9f + Vector3.up * 5f;
+                cam.transform.position = Vector3.Lerp(cam.transform.position, back, 0.2f);
+                cam.transform.LookAt(sim.pos + Vector3.up * 1.5f);
+                navHUD.Tick();
+                navHUD.SetSpeed(sim.speed);
+                navHUD.SetDamage(sim.damage);
+            }
+            if (driverHUD != null)
+            {
+                driverHUD.SetSpeed(sim.speed);
+                driverHUD.SetDamage(sim.damage);
+            }
+            audio_.SetSpeed(sim.speed, 27f);
+        }
+
+        void ShowNext()
+        {
+            string time = finishTime > 0 ? finishTime.ToString("0.0") + " ثانية" : "";
+            SetStatus("وصلنا!! 🏁 " + time);
+            var c = canvas.transform;
+            UIFactory.BigButton(c, levelIdx + 1 < TrackData.Levels().Length ? "اللفة الجاية" : "العب تاني",
+                new Vector2(0.5f, 0.4f), Vector2.zero, new Vector2(420, 100), new Color(0.15f, 0.5f, 0.8f), () =>
+                {
+                    levelIdx = (levelIdx + 1) % TrackData.Levels().Length;
+                    if (Master) { net.Send(MsgEvent.Of("restart")); BeginCountdown(); }
+                });
+        }
+
+        void ClearStatus() { SetStatus(""); }
+
+        void SetStatus(string s)
+        {
+            if (driverHUD != null) driverHUD.SetStatus(s);
+            if (navHUD != null) navHUD.SetStatus(s);
+        }
+
+        void UpdateCpHud()
+        {
+            if (driverHUD != null) driverHUD.SetCheckpoint(nextCheckpoint, track != null ? track.CheckpointCount : 0);
+            if (navHUD != null) navHUD.SetCheckpoint(nextCheckpoint, track != null ? track.CheckpointCount : 0);
+        }
+
+        // ---- CI demo/screenshot mode: autopilot a few seconds, capture frames ----
+        System.Collections.IEnumerator DemoRun()
+        {
+            yield return null; yield return null;
+            BuildWorld(0);
+            lobby.Hide();
+            myRole = "wheel";
+            navHUD = new NavigatorHUD(canvas);
+            float t = 0; int shot = 0;
+            while (t < 14f)
+            {
+                float dt = Time.deltaTime; t += dt;
+                track.Project(sim.pos, out float s, out float lat);
+                float steer = Mathf.Clamp(-lat * 0.15f, -1, 1);
+                float th = Mathf.Abs(sim.speed) < 12f ? 1f : 0.2f;
+                sim.Step(th, 0, steer, dt);
+                car.Apply(sim.pos, sim.heading, steer, sim.speed, dt);
+                Vector3 back = sim.pos - Quaternion.Euler(0, sim.heading, 0) * Vector3.forward * 9f + Vector3.up * 5f;
+                cam.transform.position = back;
+                cam.transform.LookAt(sim.pos + Vector3.up * 1.5f);
+                navHUD.SetSpeed(sim.speed);
+                if (t > 3 && shot == 0) { ScreenCapture.CaptureScreenshot("/tmp/bd_shot1.png"); shot++; }
+                if (t > 8 && shot == 1) { ScreenCapture.CaptureScreenshot("/tmp/bd_shot2.png"); shot++; }
+                if (t > 12.5f && shot == 2) { ScreenCapture.CaptureScreenshot("/tmp/bd_shot3.png"); shot++; }
+                yield return null;
+            }
+            yield return new WaitForSeconds(0.5f);
+            Application.Quit();
+        }
+    }
+}
