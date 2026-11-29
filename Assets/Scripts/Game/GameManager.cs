@@ -562,9 +562,15 @@ namespace BlindDriver.Game
                 float steer2 = Mathf.Clamp(-lat2 * 0.15f, -1, 1);
                 float tt = Time.time;
                 vehTimer += Time.deltaTime;
+                var fa = Resources.Load<TextAsset>("demo_focus");
+                string focus = fa != null ? fa.text.Trim() : "";
+                int target = -1;
+                if (focus.StartsWith("veh")) int.TryParse(focus.Substring(3), out target);
+                else if (focus.StartsWith("char")) target = 0;
+                if (target >= 0 && target != vehicleIdx) vehTimer = 99f;
                 if (vehTimer > 3f)
                 {
-                    vehTimer = 0; vehicleIdx = (vehicleIdx + 1) % CarVisual.Vehicles.Length;
+                    vehTimer = 0; vehicleIdx = target >= 0 ? target : (vehicleIdx + 1) % CarVisual.Vehicles.Length;
                     Object.Destroy(car.root);
                     car = new CarVisual(bodyMat, darkMat, vehicleIdx);
                     Debug.Log("[BD-DEMO] vehicle " + CarVisual.Vehicles[vehicleIdx].name);
@@ -578,7 +584,7 @@ namespace BlindDriver.Game
                 car.Apply(sim.pos, sim.heading, showSteer, sim.speed, Time.deltaTime);
                 Quaternion hq = Quaternion.Euler(0, sim.heading, 0);
                 int camMode = ((int)(tt / 5f)) % 4;
-                bool pedalPhase = camMode == 3;
+                bool pedalPhase = camMode == 3 && focus == "";
                 if (pedalPhase && driverHUD == null)
                 {
                     if (navHUD != null) { navHUD.Destroy(); navHUD = null; }
@@ -590,12 +596,25 @@ namespace BlindDriver.Game
                     driverHUD.Destroy(); driverHUD = null;
                     navHUD = new NavigatorHUD(canvas);
                 }
+                if (focus != "" && navHUD != null) { navHUD.Destroy(); navHUD = null; }
                 if (driverHUD != null)
                 {
                     pedalView.Apply(gasIn, brakeIn, Time.deltaTime);
                     cam.transform.position = pedalView.camPos;
                     cam.transform.LookAt(pedalView.camLook);
                     driverHUD.SetSpeed(sim.speed);
+                }
+                else if (focus.StartsWith("char"))
+                {
+                    float m = focus == "charR" ? 1f : -1f; // which seat
+                    int shot = ((int)(tt / 4f)) % 4;
+                    Vector3 cp, lk;
+                    if (shot == 0) { cp = new Vector3(m * 0.62f, 1.78f, 1.7f); lk = new Vector3(m * 0.62f, 1.62f, -0.26f); }
+                    else if (shot == 1) { cp = new Vector3(m * 2.3f, 1.9f, 0.9f); lk = new Vector3(m * 0.62f, 1.4f, -0.2f); }
+                    else if (shot == 2) { cp = new Vector3(m * 1.2f, 2.0f, -1.9f); lk = new Vector3(m * 0.62f, 1.2f, 0.3f); }
+                    else { cp = new Vector3(0f, 1.9f, 2.4f); lk = new Vector3(0f, 1.4f, -0.2f); }
+                    cam.transform.position = sim.pos + hq * cp;
+                    cam.transform.LookAt(sim.pos + hq * lk);
                 }
                 else if (camMode == 0)
                 {

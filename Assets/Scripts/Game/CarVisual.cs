@@ -160,11 +160,42 @@ namespace BlindDriver.Game
                 Sph(head, new Vector3(0.27f, 0.04f, -0.02f), new Vector3(0.08f, 0.2f, 0.14f), mHair);
             }
 
+            // ---- extra detail: cheeks, chin, collar, buttons, seatbelt, glasses, fingers ----
+            var mCheek = Mat(Color.Lerp(skin, new Color(1f, 0.4f, 0.4f), 0.45f));
+            Sph(head, new Vector3(-0.17f, -0.07f, 0.2f), new Vector3(0.1f, 0.06f, 0.05f), mCheek);
+            Sph(head, new Vector3(0.17f, -0.07f, 0.2f), new Vector3(0.1f, 0.06f, 0.05f), mCheek);
+            Sph(head, new Vector3(0, -0.2f, 0.16f), new Vector3(0.2f, 0.1f, 0.16f), mSkin); // chin
+            Cube(g, new Vector3(-0.1f, 0.57f, 0.14f), new Vector3(0.16f, 0.05f, 0.03f), mWhite, new Vector3(0, 0, 35));
+            Cube(g, new Vector3(0.1f, 0.57f, 0.14f), new Vector3(0.16f, 0.05f, 0.03f), mWhite, new Vector3(0, 0, -35));
+            for (int bi = 0; bi < 3; bi++) Sph(g, new Vector3(0, 0.46f - bi * 0.1f, 0.19f), Vector3.one * 0.035f, mBlack);
+            Cube(g, new Vector3(0.0f, 0.36f, 0.2f), new Vector3(0.07f, 0.62f, 0.02f), Mat(new Color(0.05f, 0.05f, 0.06f)), new Vector3(0, 0, -32)); // seatbelt
+            Cube(g, new Vector3(-0.13f, 0.2f, 0.205f), new Vector3(0.06f, 0.05f, 0.02f), Mat(new Color(0.8f, 0.8f, 0.85f))); // buckle
+            if (!cap)
+            {
+                var mFrame = Mat(new Color(0.05f, 0.05f, 0.07f));
+                foreach (float gx in new[] { -0.115f, 0.115f })
+                {
+                    for (int k = 0; k < 10; k++)
+                    {
+                        float a = k / 10f * Mathf.PI * 2f;
+                        Cube(head, new Vector3(gx + Mathf.Cos(a) * 0.1f, 0.06f + Mathf.Sin(a) * 0.1f, 0.255f), new Vector3(0.07f, 0.022f, 0.02f), mFrame, new Vector3(0, 0, a * Mathf.Rad2Deg + 90f));
+                    }
+                }
+                Cube(head, new Vector3(0, 0.07f, 0.255f), new Vector3(0.05f, 0.02f, 0.02f), mFrame);
+            }
+            foreach (var hnd in new[] { f.handL, f.handR })
+            {
+                // handled below after hands are created
+            }
+
             // limbs + hands + shoes (placed every frame)
             f.upL = Limb(g, mShirt); f.foreL = Limb(g, mSkin); f.upR = Limb(g, mShirt); f.foreR = Limb(g, mSkin);
             f.thighL = Limb(g, mPants); f.shinL = Limb(g, mPants); f.thighR = Limb(g, mPants); f.shinR = Limb(g, mPants);
             f.handL = Sph(g, Vector3.zero, Vector3.one * 0.19f, mSkin); f.handR = Sph(g, Vector3.zero, Vector3.one * 0.19f, mSkin);
             f.shoeL = Shoe(g, mShoe, mSole); f.shoeR = Shoe(g, mShoe, mSole);
+            foreach (var hnd in new[] { f.handL, f.handR })
+                for (int fi = 0; fi < 4; fi++)
+                    Sph(hnd, new Vector3(-0.28f + fi * 0.19f, 0.2f, 0.42f), new Vector3(0.28f, 0.28f, 0.5f), mSkin);
             return f;
         }
 
