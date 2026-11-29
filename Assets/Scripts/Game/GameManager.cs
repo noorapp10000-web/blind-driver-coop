@@ -610,12 +610,12 @@ namespace BlindDriver.Game
                 {
                     bool left = focus != "studioR";
                     if (!car.studio) car.StudioOnly(left);
-                    Vector3 P = car.FigT(left).position;
+                    Vector3 P = car.FigT(left).position; float fsc = car.FigT(left).lossyScale.y;
                     int st = ((int)(tt / 3f)) % 7;
                     Vector3[] offs = { new Vector3(0, 0.55f, 3.2f), new Vector3(0, 0.55f, -3.2f), new Vector3(-3.2f, 0.55f, 0), new Vector3(3.2f, 0.55f, 0), new Vector3(0.05f, 3.6f, 0.5f), new Vector3(2.3f, 0.8f, 2.3f), new Vector3(0, 0.95f, 1.2f) };
-                    Vector3 lookAt = st == 6 ? new Vector3(0, 0.9f, 0) : new Vector3(0, 0.45f, 0);
-                    cam.transform.position = P + hq * offs[st];
-                    cam.transform.LookAt(P + hq * lookAt);
+                    Vector3 lookAt = st == 6 ? new Vector3(0, 0.92f, 0) : new Vector3(0, 0.32f, 0);
+                    cam.transform.position = P + hq * (offs[st] * fsc);
+                    cam.transform.LookAt(P + hq * (lookAt * fsc));
                     if (studioBack == null)
                     {
                         studioBack = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -634,9 +634,9 @@ namespace BlindDriver.Game
                         studioFloor.transform.localScale = new Vector3(40, 40, 1);
                         studioFloor.transform.rotation = Quaternion.Euler(90, 0, 0);
                     }
-                    studioFloor.transform.position = P + new Vector3(0, -0.45f, 0);
+                    studioFloor.transform.position = P + new Vector3(0, -0.45f * fsc, 0);
                     Vector3 dirb = (P - cam.transform.position).normalized;
-                    studioBack.transform.position = P + dirb * 4.5f;
+                    studioBack.transform.position = P + dirb * 4.5f * fsc;
                     studioBack.transform.rotation = Quaternion.LookRotation(dirb);
                 }
                 else if (focus.StartsWith("char"))
