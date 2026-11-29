@@ -35,15 +35,15 @@ namespace BlindDriver.UI
             var hit = new GameObject("WheelHit", typeof(RectTransform), typeof(Image), typeof(EventTrigger));
             hit.transform.SetParent(parent, false);
             var hrt = (RectTransform)hit.transform;
-            hrt.anchorMin = hrt.anchorMax = new Vector2(0.5f, 0.21f);
-            hrt.sizeDelta = new Vector2(560, 560);
+            hrt.anchorMin = hrt.anchorMax = new Vector2(0.5f, 0.15f);
+            hrt.sizeDelta = new Vector2(440, 440);
             hit.GetComponent<Image>().color = new Color(1, 1, 1, 0.01f);
             var wheelGo = new GameObject("Wheel", typeof(RectTransform), typeof(Image));
             wheelGo.transform.SetParent(hrt, false);
             wheel = (RectTransform)wheelGo.transform;
             wheel.anchorMin = wheel.anchorMax = new Vector2(0.5f, 0.5f);
             wheel.anchoredPosition = Vector2.zero;
-            wheel.sizeDelta = new Vector2(380, 380);
+            wheel.sizeDelta = new Vector2(280, 280);
             var wimg = wheelGo.GetComponent<Image>();
             wimg.raycastTarget = false;
             var tex = Resources.Load<Texture2D>("UI/wheel");
