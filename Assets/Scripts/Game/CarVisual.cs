@@ -230,7 +230,7 @@ namespace BlindDriver.Game
             var segs = new System.Collections.Generic.Dictionary<string, Transform>();
             segs["torso"] = g;
             var head = new GameObject("Head").transform; head.SetParent(g, false); head.localPosition = new Vector3(0, 0.59f, -0.01f); f.head = head; segs["head"] = head;
-            foreach (var nm in new[] { "upL", "foreL", "handL", "thighL", "shinL", "footL", "upR", "foreR", "handR", "thighR", "shinR", "footR" })
+            foreach (var nm in new[] { "upL", "foreL", "handL", "gripL", "thighL", "shinL", "footL", "upR", "foreR", "handR", "gripR", "thighR", "shinR", "footR" })
             { var t = new GameObject(nm).transform; t.SetParent(g, false); segs[nm] = t; }
             foreach (var kv in ModMeshes())
             {
@@ -243,8 +243,10 @@ namespace BlindDriver.Game
             }
             f.eyeL = new GameObject("EyeL").transform; f.eyeR = new GameObject("EyeR").transform; f.mouth = new GameObject("Mouth").transform;
             f.eyeL.SetParent(head, false); f.eyeR.SetParent(head, false); f.mouth.SetParent(head, false);
-            f.upL = segs["upL"]; f.foreL = segs["foreL"]; f.handL = segs["handL"]; f.thighL = segs["thighL"]; f.shinL = segs["shinL"]; f.shoeL = segs["footL"];
-            f.upR = segs["upR"]; f.foreR = segs["foreR"]; f.handR = segs["handR"]; f.thighR = segs["thighR"]; f.shinR = segs["shinR"]; f.shoeR = segs["footR"];
+            bool gripH = !recolor;
+            segs[gripH ? "handL" : "gripL"].gameObject.SetActive(false); segs[gripH ? "handR" : "gripR"].gameObject.SetActive(false);
+            f.upL = segs["upL"]; f.foreL = segs["foreL"]; f.handL = segs[gripH ? "gripL" : "handL"]; f.thighL = segs["thighL"]; f.shinL = segs["shinL"]; f.shoeL = segs["footL"];
+            f.upR = segs["upR"]; f.foreR = segs["foreR"]; f.handR = segs[gripH ? "gripR" : "handR"]; f.thighR = segs["thighR"]; f.shinR = segs["shinR"]; f.shoeR = segs["footR"];
             var skin = Mat(new Color(0.91f, 0.72f, 0.58f)); var jeans = Mat(new Color(recolor ? 0.16f : 0.18f, recolor ? 0.16f : 0.29f, recolor ? 0.18f : 0.38f)); var tee = Mat(recolor ? new Color(0.88f, 0.1f, 0.12f) : new Color(0.82f, 0.86f, 0.87f));
             f.elbL = Sph(g, Vector3.zero, Vector3.one * 0.14f, skin); f.elbR = Sph(g, Vector3.zero, Vector3.one * 0.14f, skin);
             f.kneeL = Sph(g, Vector3.zero, Vector3.one * 0.2f, jeans); f.kneeR = Sph(g, Vector3.zero, Vector3.one * 0.2f, jeans);
@@ -276,6 +278,29 @@ namespace BlindDriver.Game
             PlaceM(up, sh, el, MUP); PlaceM(fore, el, wrc, MFO);
             (side < 0 ? f.elbL : f.elbR).localPosition = el;
             h.localPosition = wrc; h.localRotation = fore.localRotation;
+        }
+
+
+        static void ArmGrip(Fig f, float side, Transform pivot, Vector3 H)
+        {
+            Transform g = f.g;
+            Vector3 nw = g.InverseTransformDirection(pivot.forward).normalized;
+            Vector3 cw = g.InverseTransformPoint(pivot.position);
+            Vector3 ur = cw - H; ur -= Vector3.Dot(ur, nw) * nw;
+            if (ur.sqrMagnitude < 1e-6f) ur = new Vector3(-side, 0, 0);
+            ur.Normalize();
+            Vector3 zw = -Vector3.Cross(nw, ur);
+            Quaternion qw = Quaternion.LookRotation(zw, ur);
+            Quaternion ql = Quaternion.LookRotation(new Vector3(0, 0, 1), new Vector3(-side, 0, 0));
+            Quaternion Q = qw * Quaternion.Inverse(ql);
+            Vector3 cg = new Vector3(-side * 0.025f, 0.124f, -0.016f);
+            Vector3 wrist = H - Q * cg;
+            Vector3 sh = new Vector3(side * MSX, MSY, MSZ), wrc;
+            Vector3 el = IK2(sh, wrist, MUP, MFO, new Vector3(side * 0.6f, -1f, -0.4f), out wrc);
+            var up = side < 0 ? f.upL : f.upR; var fore = side < 0 ? f.foreL : f.foreR; var h = side < 0 ? f.handL : f.handR;
+            PlaceM(up, sh, el, MUP); PlaceM(fore, el, wrc, MFO);
+            (side < 0 ? f.elbL : f.elbR).localPosition = el;
+            h.localPosition = wrc; h.localRotation = Q;
         }
 
         static void LegMod(Fig f, float side, Vector3 foot, float pitch)
@@ -1031,6 +1056,7 @@ namespace BlindDriver.Game
 
         // ---------- animation ----------
         public bool studio;
+        public Transform SteerT { get { return steeringPivot; } }
         public Transform FigT(bool left) { return left ? wheelFig.g : pedalsFig.g; }
         // studio view for character close-ups: hide the car shell, keep one figure + its controls
         public void StudioOnly(bool left)
@@ -1092,8 +1118,12 @@ namespace BlindDriver.Game
             // wheel figure: hands follow the rim, feet rest
             Vector3 hl = wheelFig.g.InverseTransformPoint(steeringPivot.TransformPoint(new Vector3(-handRad, 0.04f, 0)));
             Vector3 hr = wheelFig.g.InverseTransformPoint(steeringPivot.TransformPoint(new Vector3(handRad, 0.04f, 0)));
-            Arm(wheelFig, -1, hl, 0.02f);
-            Arm(wheelFig, 1, hr, 0.02f);
+            if (wheelFig.mod)
+            {
+                ArmGrip(wheelFig, -1, steeringPivot, wheelFig.g.InverseTransformPoint(steeringPivot.TransformPoint(new Vector3(-handRad, 0f, 0))));
+                ArmGrip(wheelFig, 1, steeringPivot, wheelFig.g.InverseTransformPoint(steeringPivot.TransformPoint(new Vector3(handRad, 0f, 0))));
+            }
+            else { Arm(wheelFig, -1, hl, 0.02f); Arm(wheelFig, 1, hr, 0.02f); }
             Leg(wheelFig, -1, new Vector3(-0.1f, -0.34f, 0.72f), 10f);
             Leg(wheelFig, 1, new Vector3(0.1f, -0.34f, 0.72f), 10f);
 
