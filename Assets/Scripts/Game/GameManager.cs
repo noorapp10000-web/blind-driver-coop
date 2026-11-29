@@ -607,11 +607,11 @@ namespace BlindDriver.Game
                 else if (focus.StartsWith("char"))
                 {
                     float m = focus == "charR" ? 1f : -1f; // which seat
-                    int shot = ((int)(tt / 4f)) % 4;
+                    int cshot = ((int)(tt / 4f)) % 4;
                     Vector3 cp, lk;
-                    if (shot == 0) { cp = new Vector3(m * 0.62f, 1.78f, 1.7f); lk = new Vector3(m * 0.62f, 1.62f, -0.26f); }
-                    else if (shot == 1) { cp = new Vector3(m * 2.3f, 1.9f, 0.9f); lk = new Vector3(m * 0.62f, 1.4f, -0.2f); }
-                    else if (shot == 2) { cp = new Vector3(m * 1.2f, 2.0f, -1.9f); lk = new Vector3(m * 0.62f, 1.2f, 0.3f); }
+                    if (cshot == 0) { cp = new Vector3(m * 0.62f, 1.78f, 1.7f); lk = new Vector3(m * 0.62f, 1.62f, -0.26f); }
+                    else if (cshot == 1) { cp = new Vector3(m * 2.3f, 1.9f, 0.9f); lk = new Vector3(m * 0.62f, 1.4f, -0.2f); }
+                    else if (cshot == 2) { cp = new Vector3(m * 1.2f, 2.0f, -1.9f); lk = new Vector3(m * 0.62f, 1.2f, 0.3f); }
                     else { cp = new Vector3(0f, 1.9f, 2.4f); lk = new Vector3(0f, 1.4f, -0.2f); }
                     cam.transform.position = sim.pos + hq * cp;
                     cam.transform.LookAt(sim.pos + hq * lk);
