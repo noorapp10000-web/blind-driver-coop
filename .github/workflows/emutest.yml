@@ -48,22 +48,38 @@ jobs:
             sleep 20
             adb shell input tap 2150 520
             adb shell pidof com.seif.blinddriver > /tmp/pid.txt || echo NOPID > /tmp/pid.txt
-            sleep 4
+            sleep 3
             adb exec-out screencap -p > /tmp/emu_1.png
-            sleep 4
+            sleep 3
             adb exec-out screencap -p > /tmp/emu_2.png
-            sleep 4
+            sleep 3
             adb exec-out screencap -p > /tmp/emu_3.png
-            sleep 4
+            sleep 3
             adb exec-out screencap -p > /tmp/emu_4.png
-            sleep 4
+            sleep 3
             adb exec-out screencap -p > /tmp/emu_5.png
-            sleep 4
+            sleep 3
             adb exec-out screencap -p > /tmp/emu_6.png
-            sleep 4
+            sleep 3
             adb exec-out screencap -p > /tmp/emu_7.png
-            sleep 4
+            sleep 3
             adb exec-out screencap -p > /tmp/emu_8.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_9.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_10.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_11.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_12.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_13.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_14.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_15.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_16.png
             adb logcat -d -v threadtime > /tmp/logcat.txt
             grep -iE 'AndroidRuntime|FATAL|Crash|BD-DEMO' /tmp/logcat.txt | tail -80 || true
 

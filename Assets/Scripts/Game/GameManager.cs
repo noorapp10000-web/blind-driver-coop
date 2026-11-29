@@ -562,7 +562,7 @@ namespace BlindDriver.Game
                 float steer2 = Mathf.Clamp(-lat2 * 0.15f, -1, 1);
                 float tt = Time.time;
                 vehTimer += Time.deltaTime;
-                if (vehTimer > 7f)
+                if (vehTimer > 3f)
                 {
                     vehTimer = 0; vehicleIdx = (vehicleIdx + 1) % CarVisual.Vehicles.Length;
                     Object.Destroy(car.root);
@@ -577,7 +577,7 @@ namespace BlindDriver.Game
                 sim.Step(0.7f, 0, steer2, Time.deltaTime);
                 car.Apply(sim.pos, sim.heading, showSteer, sim.speed, Time.deltaTime);
                 Quaternion hq = Quaternion.Euler(0, sim.heading, 0);
-                int camMode = ((int)(tt / 4f)) % 4;
+                int camMode = ((int)(tt / 5f)) % 4;
                 bool pedalPhase = camMode == 3;
                 if (pedalPhase && driverHUD == null)
                 {
@@ -604,8 +604,8 @@ namespace BlindDriver.Game
                 }
                 else if (camMode == 1)
                 {
-                    cam.transform.position = sim.pos + hq * new Vector3(0.9f, 2.5f, -2.6f);
-                    cam.transform.LookAt(sim.pos + hq * new Vector3(0f, 0.95f, 0.1f));
+                    cam.transform.position = sim.pos + hq * new Vector3(0.5f, 2.3f, -2.3f);
+                    cam.transform.LookAt(sim.pos + hq * new Vector3(0f, 0.9f, 0.3f));
                 }
                 else
                 {
