@@ -619,7 +619,7 @@ namespace BlindDriver.Game
                 else if (focus.StartsWith("studio"))
                 {
                     bool left = focus != "studioR";
-                    int wantStyle = ((int)(tt / 21f)) % 2 == 0 ? 2 : 1;
+                    int wantStyle = 3;
                     if (wantStyle != CarVisual.FigStyle) { CarVisual.FigStyle = wantStyle; vehTimer = 99f; Object.Destroy(car.root); car = new CarVisual(bodyMat, darkMat, vehicleIdx); vehTimer = 0; }
                     if (!car.studio) car.StudioOnly(left);
                     Vector3 P = car.FigT(left).position; float fsc = car.FigT(left).lossyScale.y;

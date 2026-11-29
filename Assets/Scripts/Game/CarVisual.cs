@@ -102,11 +102,11 @@ namespace BlindDriver.Game
         {
             public Transform g, upL, foreL, upR, foreR, thighL, shinL, thighR, shinR, handL, handR, shoeL, shoeR;
             public Transform eyeL, eyeR, mouth, head, elbL, elbR, kneeL, kneeR;
-            public bool mesh;
+            public bool mesh, mod;
         }
 
         // Human-Fall-Flat style mannequin: one smooth tinted material, rounded blobby parts, simple face, solid connected body
-        public static int FigStyle = 2; // 0 = detailed clothes, 1 = plain mannequin
+        public static int FigStyle = 3; // 0 = detailed clothes, 1 = plain mannequin
 
 
         // ---- Human Fall Flat Player 1 model (Sketchfab, CC-BY, YourBoy), split into parts ----
@@ -180,6 +180,117 @@ namespace BlindDriver.Game
             return f;
         }
 
+
+        // ---- Modular Humanoid Male (Sketchfab, CC-BY, joaobaltieri), split into parts with texture ----
+        static System.Collections.Generic.Dictionary<string, Mesh> modMeshes;
+        static System.Collections.Generic.Dictionary<string, Mesh> ModMeshes()
+        {
+            if (modMeshes != null) return modMeshes;
+            modMeshes = new System.Collections.Generic.Dictionary<string, Mesh>();
+            var ta = Resources.Load<TextAsset>("Fig/modular");
+            using (var br = new System.IO.BinaryReader(new System.IO.MemoryStream(ta.bytes)))
+            {
+                int n = br.ReadInt32();
+                for (int i = 0; i < n; i++)
+                {
+                    int nl = br.ReadInt32();
+                    string name = System.Text.Encoding.UTF8.GetString(br.ReadBytes(nl));
+                    int vc = br.ReadInt32(); int ic = br.ReadInt32();
+                    var v = new Vector3[vc]; var nr = new Vector3[vc]; var uv = new Vector2[vc]; var tr = new int[ic];
+                    for (int k = 0; k < vc; k++) v[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
+                    for (int k = 0; k < vc; k++) nr[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
+                    for (int k = 0; k < vc; k++) uv[k] = new Vector2(br.ReadSingle(), br.ReadSingle());
+                    for (int k = 0; k < ic; k++) tr[k] = (int)br.ReadUInt32();
+                    var m = new Mesh(); m.name = name; m.vertices = v; m.normals = nr; m.uv = uv; m.triangles = tr; m.RecalculateBounds();
+                    modMeshes[name] = m;
+                }
+            }
+            return modMeshes;
+        }
+
+        const float MSX = 0.177f, MSY = 0.511f, MSZ = -0.011f, MUP = 0.293f, MFO = 0.451f, MHX = 0.098f, MHY = -0.066f, MHZ = -0.009f, MTH = 0.623f, MSH = 0.579f, MANK = 0.13f;
+
+        static Color Retint(Color target, Color baseC)
+        {
+            return new Color(target.r / Mathf.Max(baseC.r, 0.06f), target.g / Mathf.Max(baseC.g, 0.06f), target.b / Mathf.Max(baseC.b, 0.06f), 1f);
+        }
+
+        Fig MakeFigMod(Transform parent, Vector3 pos, bool recolor)
+        {
+            var f = new Fig(); f.mesh = true; f.mod = true;
+            var g = new GameObject("Figure").transform;
+            g.SetParent(parent, false); g.localPosition = pos; f.g = g;
+            var tex = Resources.Load<Texture2D>("Fig/modular");
+            var mBase = Mat(Color.white); mBase.mainTexture = tex;
+            Color shirtBase = new Color(0.82f, 0.86f, 0.87f), pantsBase = new Color(0.18f, 0.29f, 0.38f);
+            Color shirtT = recolor ? Retint(new Color(0.88f, 0.1f, 0.12f), shirtBase) : Color.white;
+            Color pantsT = recolor ? Retint(new Color(0.16f, 0.16f, 0.18f), pantsBase) : Color.white;
+            var mShirt = Mat(shirtT); mShirt.mainTexture = tex;
+            var mPants = Mat(pantsT); mPants.mainTexture = tex;
+            var segs = new System.Collections.Generic.Dictionary<string, Transform>();
+            segs["torso"] = g;
+            var head = new GameObject("Head").transform; head.SetParent(g, false); head.localPosition = new Vector3(0, 0.59f, -0.01f); f.head = head; segs["head"] = head;
+            foreach (var nm in new[] { "upL", "foreL", "handL", "thighL", "shinL", "footL", "upR", "foreR", "handR", "thighR", "shinR", "footR" })
+            { var t = new GameObject(nm).transform; t.SetParent(g, false); segs[nm] = t; }
+            foreach (var kv in ModMeshes())
+            {
+                int dot = kv.Key.IndexOf('.');
+                string sg = kv.Key.Substring(0, dot), cat = kv.Key.Substring(dot + 1);
+                var o = new GameObject(kv.Key);
+                o.transform.SetParent(segs[sg], false);
+                o.AddComponent<MeshFilter>().sharedMesh = kv.Value;
+                o.AddComponent<MeshRenderer>().sharedMaterial = cat == "shirt" ? mShirt : cat == "pants" ? mPants : mBase;
+            }
+            f.eyeL = new GameObject("EyeL").transform; f.eyeR = new GameObject("EyeR").transform; f.mouth = new GameObject("Mouth").transform;
+            f.eyeL.SetParent(head, false); f.eyeR.SetParent(head, false); f.mouth.SetParent(head, false);
+            f.upL = segs["upL"]; f.foreL = segs["foreL"]; f.handL = segs["handL"]; f.thighL = segs["thighL"]; f.shinL = segs["shinL"]; f.shoeL = segs["footL"];
+            f.upR = segs["upR"]; f.foreR = segs["foreR"]; f.handR = segs["handR"]; f.thighR = segs["thighR"]; f.shinR = segs["shinR"]; f.shoeR = segs["footR"];
+            var skin = Mat(new Color(0.91f, 0.72f, 0.58f)); var jeans = Mat(new Color(recolor ? 0.16f : 0.18f, recolor ? 0.16f : 0.29f, recolor ? 0.18f : 0.38f)); var tee = Mat(recolor ? new Color(0.88f, 0.1f, 0.12f) : new Color(0.82f, 0.86f, 0.87f));
+            f.elbL = Sph(g, Vector3.zero, Vector3.one * 0.14f, skin); f.elbR = Sph(g, Vector3.zero, Vector3.one * 0.14f, skin);
+            f.kneeL = Sph(g, Vector3.zero, Vector3.one * 0.2f, jeans); f.kneeR = Sph(g, Vector3.zero, Vector3.one * 0.2f, jeans);
+            Sph(g, new Vector3(-MSX, MSY, MSZ), Vector3.one * 0.2f, tee); Sph(g, new Vector3(MSX, MSY, MSZ), Vector3.one * 0.2f, tee);
+            Sph(g, new Vector3(0, 0.0f, 0.0f), new Vector3(0.3f, 0.2f, 0.26f), jeans);
+            return f;
+        }
+
+        static Vector3 IK2(Vector3 P, Vector3 T, float L1, float L2, Vector3 pole, out Vector3 end)
+        {
+            Vector3 d = T - P; float dist = d.magnitude; float maxd = (L1 + L2) * 0.995f;
+            if (dist > maxd) { T = P + d / dist * maxd; dist = maxd; d = T - P; }
+            if (dist < 0.05f) { dist = 0.05f; }
+            Vector3 dir = d.normalized;
+            float a = (L1 * L1 - L2 * L2 + dist * dist) / (2f * dist);
+            float h = Mathf.Sqrt(Mathf.Max(0f, L1 * L1 - a * a));
+            Vector3 pp = pole - Vector3.Dot(pole, dir) * dir;
+            if (pp.sqrMagnitude < 1e-6f) pp = Vector3.up; pp.Normalize();
+            end = T;
+            return P + dir * a + pp * h;
+        }
+
+        static void ArmMod(Fig f, float side, Vector3 hand)
+        {
+            Vector3 sh = new Vector3(side * MSX, MSY, MSZ);
+            Vector3 wr = hand - (hand - sh).normalized * 0.12f, wrc;
+            Vector3 el = IK2(sh, wr, MUP, MFO, new Vector3(side * 0.6f, -1f, -0.4f), out wrc);
+            var up = side < 0 ? f.upL : f.upR; var fore = side < 0 ? f.foreL : f.foreR; var h = side < 0 ? f.handL : f.handR;
+            PlaceM(up, sh, el, MUP); PlaceM(fore, el, wrc, MFO);
+            (side < 0 ? f.elbL : f.elbR).localPosition = el;
+            h.localPosition = wrc; h.localRotation = fore.localRotation;
+        }
+
+        static void LegMod(Fig f, float side, Vector3 foot, float pitch)
+        {
+            Vector3 hip = new Vector3(side * MHX, MHY, MHZ);
+            Vector3 sole = foot + new Vector3(0, -0.02f, 0);
+            Quaternion q = Quaternion.Euler(pitch, 0, 0);
+            Vector3 ank = sole + q * new Vector3(0, MANK, 0), ankc;
+            Vector3 kn = IK2(hip, ank, MTH, MSH, new Vector3(side * 0.15f, 1f, 0.5f), out ankc);
+            var th = side < 0 ? f.thighL : f.thighR; var sh = side < 0 ? f.shinL : f.shinR; var shoe = side < 0 ? f.shoeL : f.shoeR;
+            PlaceM(th, hip, kn, MTH); PlaceM(sh, kn, ankc, MSH);
+            (side < 0 ? f.kneeL : f.kneeR).localPosition = kn;
+            shoe.localPosition = sole; shoe.localRotation = q;
+        }
+
         static void PlaceM(Transform t, Vector3 a, Vector3 b, float len0)
         {
             Vector3 d = b - a; float len = d.magnitude;
@@ -247,6 +358,7 @@ namespace BlindDriver.Game
 
         Fig MakeFig(Transform parent, Vector3 pos, Color shirt, Color stripe, Color pants, Color skin, Color hair, bool cap)
         {
+            if (FigStyle == 3) return MakeFigMod(parent, pos, cap);
             if (FigStyle == 2) return MakeFigModel(parent, pos, cap ? new Color(0.93f, 0.12f, 0.14f) : new Color(0.96f, 0.96f, 0.97f), cap ? new Color(0.97f, 0.97f, 0.97f) : new Color(0.93f, 0.12f, 0.14f));
             if (FigStyle == 1) return MakeFigHFF(parent, pos, shirt, cap);
             var f = new Fig();
@@ -400,6 +512,7 @@ namespace BlindDriver.Game
 
         static void Arm(Fig f, float side, Vector3 hand, float sag)
         {
+            if (f.mod) { ArmMod(f, side, hand); return; }
             Vector3 shoulder = new Vector3(side * 0.25f, 0.5f, 0.02f);
             Vector3 elbow = (shoulder + hand) * 0.5f + new Vector3(side * 0.12f, -0.1f - sag, -0.03f);
             var up = side < 0 ? f.upL : f.upR; var fore = side < 0 ? f.foreL : f.foreR; var h = side < 0 ? f.handL : f.handR;
@@ -411,6 +524,7 @@ namespace BlindDriver.Game
 
         static void Leg(Fig f, float side, Vector3 foot, float shoePitch)
         {
+            if (f.mod) { LegMod(f, side, foot, shoePitch); return; }
             Vector3 hip = new Vector3(side * (f.mesh ? 0.17f : 0.14f), 0.02f, 0.05f);
             Vector3 mid = (hip + foot) * 0.5f;
             Vector3 knee = new Vector3(side * (f.mesh ? 0.17f : 0.14f), Mathf.Max(mid.y + 0.22f, 0.12f), mid.z);
