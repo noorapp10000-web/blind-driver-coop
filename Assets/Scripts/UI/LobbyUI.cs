@@ -8,12 +8,14 @@ namespace BlindDriver.UI
     {
         public event System.Action OnCreate;
         public event System.Action<string> OnJoin;
+        public event System.Action OnShare;
         public event System.Action<string> OnRole;   // "pedals" | "wheel"
 
         readonly GameObject root;
         readonly Text statusTxt, codeTxt;
         readonly GameObject rolePanel;
         Button pedalsBtn, wheelBtn;
+        GameObject shareBtn;
 
         public LobbyUI(Canvas canvas)
         {
@@ -37,6 +39,8 @@ namespace BlindDriver.UI
             UIFactory.Label(rolePanel.transform, "اختار دورك:", 36, new Vector2(0.5f, 0.85f), Vector2.zero, Color.white);
             pedalsBtn = UIFactory.BigButton(rolePanel.transform, "أنا البنزين والفرامل", new Vector2(0.25f, 0.35f), Vector2.zero, new Vector2(430, 110), new Color(0.8f, 0.45f, 0.1f), () => OnRole?.Invoke("pedals"));
             wheelBtn = UIFactory.BigButton(rolePanel.transform, "أنا الدريكسيون", new Vector2(0.75f, 0.35f), Vector2.zero, new Vector2(430, 110), new Color(0.5f, 0.2f, 0.7f), () => OnRole?.Invoke("wheel"));
+            shareBtn = UIFactory.BigButton(bg, "ابعت دعوة بلينك", new Vector2(0.5f, 0.28f), Vector2.zero, new Vector2(420, 90), new Color(0.1f, 0.6f, 0.45f), () => OnShare?.Invoke()).gameObject;
+            shareBtn.SetActive(false);
             rolePanel.SetActive(false);
             codeTxt.gameObject.SetActive(false);
         }
@@ -67,6 +71,7 @@ namespace BlindDriver.UI
         {
             codeTxt.gameObject.SetActive(true);
             codeTxt.text = code;
+            if (shareBtn != null) shareBtn.SetActive(true);
         }
         public void ShowRolePick(bool show) { rolePanel.SetActive(show); }
         public void MarkRole(string role)
@@ -76,5 +81,6 @@ namespace BlindDriver.UI
             if (role == "wheel" && wheelBtn != null) wheelBtn.interactable = false;
         }
         public void Hide() { root.SetActive(false); }
+        public void Show() { root.SetActive(true); rolePanel.SetActive(false); codeTxt.gameObject.SetActive(false); if (shareBtn != null) shareBtn.SetActive(false); }
     }
 }

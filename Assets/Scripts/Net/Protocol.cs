@@ -6,7 +6,8 @@ namespace BlindDriver.Net
     [Serializable] public class MsgBase { public string t; }
     [Serializable] public class MsgCreate : MsgBase { public MsgCreate(){ t="create"; } }
     [Serializable] public class MsgJoin : MsgBase { public string code; public static MsgJoin Of(string c){ return new MsgJoin{ t="join", code=c }; } }
-    [Serializable] public class MsgRoom : MsgBase { public string code; }          // server -> creator
+    [Serializable] public class MsgRoom : MsgBase { public string code; public string sid; public bool peer; }
+    [Serializable] public class MsgRejoin : MsgBase { public string code; public string sid; }          // server -> creator
     [Serializable] public class MsgPeer : MsgBase { public int count; }            // server -> both: peer_joined / peer_left
     [Serializable] public class MsgErr : MsgBase { public string msg; }            // server error
 

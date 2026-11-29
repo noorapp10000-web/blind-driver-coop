@@ -8,7 +8,9 @@ namespace BlindDriver.Game
     {
         public const string RELAY_URL = "wss://relay-production-4900ba11.up.railway.app";
 
-        enum Phase { Lobby, Countdown, Racing, Finished }
+        enum Phase { Lobby, Countdown, Racing, Finished, Paused }
+        Phase pausedFrom = Phase.Racing;
+        public const string INVITE_BASE = "https://relay-production-4900ba11.up.railway.app/j/";
 
         RelayClient net;
         LobbyUI lobby;
@@ -54,6 +56,9 @@ namespace BlindDriver.Game
             lobby.OnCreate += () => { lobby.ShowStatus("بيفتح الأوضة..."); EnsureNet(); net.Send(new MsgCreate()); };
             lobby.OnJoin += (code) => { lobby.ShowStatus("بيدخل..."); EnsureNet(); net.Send(MsgJoin.Of(code)); };
             lobby.OnRole += PickRole;
+            lobby.OnShare += () => { if (net != null && net.RoomCode != null) ShareInvite(net.RoomCode); };
+            Application.deepLinkActivated += OnDeepLink;
+            if (!string.IsNullOrEmpty(Application.absoluteURL)) OnDeepLink(Application.absoluteURL);
 
 #if BD_DEMO_AUTOSTART
             StartCoroutine(DemoRun());
@@ -69,6 +74,9 @@ namespace BlindDriver.Game
             net.OnJson += HandleJson;
             net.OnErrorEvt += e => lobby.ShowStatus("مشكلة نت: حاول تاني");
             net.OnClosed += () => { if (phase == Phase.Lobby) lobby.ShowStatus("الاتصال اتقطع"); };
+            net.OnDropped += () => PauseGame("النت فصل عندك... بحاول أرجع");
+            net.OnRestored += () => ResumeGame();
+            net.OnRejoinFailed += () => BackToLobby("الاتصال راح، ابدأوا أوضة جديدة");
             net.Connect();
         }
 
@@ -155,6 +163,74 @@ namespace BlindDriver.Game
             if (Master) { net.Send(MsgEvent.Of("start:" + levelIdx)); BeginCountdown(); }
         }
 
+        public bool IsPaused { get { return phase == Phase.Paused; } }
+
+        void PauseGame(string msg)
+        {
+            if (phase == Phase.Lobby) { lobby.ShowStatus(msg); return; }
+            if (phase == Phase.Finished) return;
+            if (phase != Phase.Paused) pausedFrom = phase;
+            phase = Phase.Paused;
+            remoteTh = 0; remoteBr = 0; remoteGear = 1;
+            if (audio_ != null) audio_.SetSpeed(0, 27f);
+            SetStatus(msg);
+        }
+
+        void ResumeGame()
+        {
+            if (phase != Phase.Paused) { if (phase == Phase.Lobby) lobby.ShowStatus("صاحبك رجع"); return; }
+            // short countdown so nobody is surprised, held inputs are cleared
+            remoteTh = 0; remoteBr = 0; remoteGear = 1;
+            phase = Phase.Countdown;
+            countdown = 3.2f;
+            resumeToRacing = pausedFrom == Phase.Racing;
+        }
+        bool resumeToRacing;
+
+        void BackToLobby(string msg)
+        {
+            phase = Phase.Lobby;
+            if (driverHUD != null) { driverHUD.Destroy(); driverHUD = null; }
+            if (navHUD != null) { navHUD.Destroy(); navHUD = null; }
+            lobby.Show();
+            lobby.ShowStatus(msg);
+            myRole = null; peerRole = null;
+            if (net != null) { net.Close(); net = null; }
+        }
+
+        public void ShareInvite(string code)
+        {
+            string link = INVITE_BASE + code;
+            string text = "تعالى نلعب السواق الأعمى! دوس على اللينك وادخل الأوضة (كود " + code + "): " + link;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                var intentClass = new AndroidJavaClass("android.content.Intent");
+                var intent = new AndroidJavaObject("android.content.Intent");
+                intent.Call<AndroidJavaObject>("setAction", intentClass.GetStatic<string>("ACTION_SEND"));
+                intent.Call<AndroidJavaObject>("setType", "text/plain");
+                intent.Call<AndroidJavaObject>("putExtra", intentClass.GetStatic<string>("EXTRA_TEXT"), text);
+                var chooser = intentClass.CallStatic<AndroidJavaObject>("createChooser", intent, "ابعت الدعوة");
+                var up = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+                up.GetStatic<AndroidJavaObject>("currentActivity").Call("startActivity", chooser);
+            }
+            catch (System.Exception e) { Debug.Log("share failed " + e.Message); }
+#else
+            GUIUtility.systemCopyBuffer = text;
+#endif
+        }
+
+        // blinddriver://join/1234  (opened from the https invite page)
+        void OnDeepLink(string url)
+        {
+            if (string.IsNullOrEmpty(url) || phase != Phase.Lobby) return;
+            var m = System.Text.RegularExpressions.Regex.Match(url, @"join/(\d{4})");
+            if (!m.Success) return;
+            lobby.ShowStatus("بيدخل الأوضة من الدعوة...");
+            EnsureNet();
+            net.Send(MsgJoin.Of(m.Groups[1].Value));
+        }
+
         void BeginCountdown()
         {
             BuildWorld(levelIdx);
@@ -196,6 +272,15 @@ namespace BlindDriver.Game
                     lobby.ShowCode(room.code);
                     lobby.ShowStatus("ابعت الكود لصاحبك");
                     lobby.ShowRolePick(true);
+                    break;
+                case "peer_left":
+                    PauseGame("صاحبك فصل... مستنيينه");
+                    break;
+                case "peer_back":
+                    ResumeGame();
+                    break;
+                case "peer_gone":
+                    BackToLobby("صاحبك مرجعش. اعملوا أوضة جديدة");
                     break;
                 case "peer_joined":
                     lobby.ShowStatus("صاحبك دخل! اختاروا الأدوار");
@@ -254,7 +339,7 @@ namespace BlindDriver.Game
                 countdown -= Time.deltaTime;
                 int n = Mathf.CeilToInt(countdown);
                 SetStatus(countdown > 0.2f ? n.ToString() : "يلا!!");
-                if (countdown <= 0) { phase = Phase.Racing; SetStatus(""); }
+                if (countdown <= 0) { phase = Phase.Racing; SetStatus(""); resumeToRacing = false; }
                 return;
             }
 
