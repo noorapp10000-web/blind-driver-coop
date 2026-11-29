@@ -55,7 +55,11 @@ namespace BlindDriver.Game
             lobby.OnJoin += (code) => { lobby.ShowStatus("بيدخل..."); EnsureNet(); net.Send(MsgJoin.Of(code)); };
             lobby.OnRole += PickRole;
 
+#if BD_DEMO_AUTOSTART
+            StartCoroutine(DemoRun());
+#else
             if (System.Environment.CommandLine.Contains("-bd-demo")) StartCoroutine(DemoRun());
+#endif
         }
 
         void EnsureNet()
@@ -420,13 +424,22 @@ namespace BlindDriver.Game
                 cam.transform.position = back;
                 cam.transform.LookAt(sim.pos + Vector3.up * 1.5f);
                 navHUD.SetSpeed(sim.speed);
+#if !UNITY_ANDROID
                 if (t > 3 && shot == 0) { Debug.Log("[BD-DEMO] shot1"); ScreenCapture.CaptureScreenshot("/tmp/bd_shot1.png"); shot++; }
                 if (t > 8 && shot == 1) { Debug.Log("[BD-DEMO] shot2"); ScreenCapture.CaptureScreenshot("/tmp/bd_shot2.png"); shot++; }
                 if (t > 12.5f && shot == 2) { Debug.Log("[BD-DEMO] shot3"); ScreenCapture.CaptureScreenshot("/tmp/bd_shot3.png"); shot++; }
+#else
+                if (t > 3 && shot == 0) { Debug.Log("[BD-DEMO] shot1"); shot++; }
+                if (t > 8 && shot == 1) { Debug.Log("[BD-DEMO] shot2"); shot++; }
+                if (t > 12.5f && shot == 2) { Debug.Log("[BD-DEMO] shot3"); shot++; }
+#endif
                 yield return null;
             }
             yield return new WaitForSeconds(0.5f);
+#if !UNITY_ANDROID
             Application.Quit();
+#endif
+            while (true) { sim.Step(0.5f, 0, Mathf.Sin(Time.time * 0.5f) * 0.3f, Time.deltaTime); car.Apply(sim.pos, sim.heading, 0, sim.speed, Time.deltaTime); cam.transform.position = sim.pos - Quaternion.Euler(0, sim.heading, 0) * Vector3.forward * 9f + Vector3.up * 5f; cam.transform.LookAt(sim.pos + Vector3.up * 1.5f); yield return null; }
         }
     }
 }

@@ -29,6 +29,28 @@ namespace BlindDriver.EditorTools
                 EditorApplication.Exit(1);
         }
 
+        public static void BuildAndroidX86()
+        {
+            PlayerSettings.productName = "Blind Driver Coop";
+            PlayerSettings.companyName = "Seif";
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.seif.blinddriver");
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.X86_64;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.Android, "BD_DEMO_AUTOSTART");
+            AssetDatabase.SaveAssets();
+
+            var report = BuildPipeline.BuildPlayer(
+                new[] { "Assets/Scenes/Main.unity" },
+                "build/BlindDriver-x86.apk",
+                BuildTarget.Android,
+                BuildOptions.None);
+
+            if (report.summary.result != BuildResult.Succeeded)
+                EditorApplication.Exit(1);
+        }
+
         public static void BuildLinux()
         {
             PlayerSettings.productName = "Blind Driver Coop";
