@@ -156,39 +156,64 @@ namespace BlindDriver.Game
             Sph(head, Vector3.zero, new Vector3(0.5f, 0.54f, 0.5f), mSkin);
             Sph(head, new Vector3(0, -0.14f, 0.05f), new Vector3(0.4f, 0.3f, 0.38f), mSkin);      // jaw
             Sph(head, new Vector3(0, -0.2f, 0.17f), new Vector3(0.17f, 0.1f, 0.12f), mSkin);      // chin
-            // ---- simple, friendly face ----
-            Sph(head, new Vector3(0, -0.03f, 0.245f), new Vector3(0.07f, 0.065f, 0.06f), mDarkSkin);   // small round nose
+            // ---- simple, friendly face: eyes, brows, smile line (no nose) ----
+            var mHair2 = Mat(Color.Lerp(hair, Color.white, 0.18f));
             f.eyeL = new GameObject("EyeL").transform; f.eyeR = new GameObject("EyeR").transform;
             f.eyeL.SetParent(head, false); f.eyeR.SetParent(head, false);
-            f.eyeL.localPosition = new Vector3(-0.092f, 0.045f, 0.205f); f.eyeR.localPosition = new Vector3(0.092f, 0.045f, 0.205f);
+            f.eyeL.localPosition = new Vector3(-0.098f, 0.03f, 0.2f); f.eyeR.localPosition = new Vector3(0.098f, 0.03f, 0.2f);
+            int eyeSide = -1;
             foreach (var e in new[] { f.eyeL, f.eyeR })
             {
-                Sph(e, Vector3.zero, new Vector3(0.095f, 0.115f, 0.05f), mWhite);
-                Sph(e, new Vector3(0, -0.003f, 0.02f), new Vector3(0.062f, 0.075f, 0.03f), mBlack);
-                Sph(e, new Vector3(0.012f, 0.016f, 0.036f), new Vector3(0.02f, 0.02f, 0.01f), mWhite);
+                Sph(e, Vector3.zero, new Vector3(0.115f, 0.135f, 0.05f), mWhite);                              // eye white
+                Sph(e, new Vector3(0, -0.004f, 0.02f), new Vector3(0.082f, 0.098f, 0.03f), mIris);            // iris
+                Sph(e, new Vector3(0, -0.004f, 0.033f), new Vector3(0.045f, 0.055f, 0.02f), mBlack);           // pupil
+                Sph(e, new Vector3(0.017f, 0.026f, 0.046f), new Vector3(0.026f, 0.03f, 0.012f), mWhite);       // big highlight
+                Sph(e, new Vector3(-0.015f, -0.02f, 0.046f), new Vector3(0.013f, 0.013f, 0.01f), mWhite);      // small highlight
+                Cube(e, new Vector3(0, 0.067f, 0.025f), new Vector3(0.125f, 0.014f, 0.02f), mBlack, new Vector3(0, 0, eyeSide * -4f)); // upper lash line
+                eyeSide = 1;
             }
             foreach (float ex in new[] { -1f, 1f })
             {
-                Cube(head, new Vector3(ex * 0.092f, 0.14f, 0.215f), new Vector3(0.1f, 0.022f, 0.02f), mHair, new Vector3(0, 0, -ex * 7f));  // brow
-                Sph(head, new Vector3(ex * 0.15f, -0.065f, 0.19f), new Vector3(0.07f, 0.045f, 0.03f), Mat(Color.Lerp(skin, new Color(1f, 0.45f, 0.45f), 0.35f)));  // cheek
-                Sph(head, new Vector3(ex * 0.252f, -0.02f, 0), new Vector3(0.06f, 0.13f, 0.1f), mSkin);   // ear
+                Cube(head, new Vector3(ex * 0.098f, 0.135f, 0.215f), new Vector3(0.11f, 0.024f, 0.02f), mHair, new Vector3(0, 0, -ex * 8f));  // brow
+                Sph(head, new Vector3(ex * 0.16f, -0.07f, 0.185f), new Vector3(0.07f, 0.045f, 0.03f), Mat(Color.Lerp(skin, new Color(1f, 0.45f, 0.45f), 0.35f)));  // cheek
+                // ears: outer rim, inner hollow, lobe
+                Sph(head, new Vector3(ex * 0.248f, -0.015f, -0.01f), new Vector3(0.06f, 0.15f, 0.115f), mSkin);
+                Sph(head, new Vector3(ex * 0.268f, -0.012f, 0.0f), new Vector3(0.025f, 0.095f, 0.065f), mDarkSkin);
+                Sph(head, new Vector3(ex * 0.245f, -0.1f, 0.0f), new Vector3(0.05f, 0.05f, 0.06f), mSkin);
             }
-            f.mouth = Sph(head, new Vector3(0, -0.13f, 0.222f), new Vector3(0.1f, 0.035f, 0.03f), mMouth);
+            // smile line: a thin dark arc (deepens a little with speed)
+            f.mouth = new GameObject("Smile").transform; f.mouth.SetParent(head, false);
+            f.mouth.localPosition = new Vector3(0, -0.12f, 0.222f);
+            for (int k = 0; k < 9; k++)
+            {
+                float t = k / 8f * 2f - 1f;                      // -1..1
+                Cube(f.mouth, new Vector3(t * 0.06f, 0.028f * t * t - 0.012f, 0f), new Vector3(0.026f, 0.011f, 0.012f), mMouth, new Vector3(0, 0, -t * 22f));
+            }
             // hair
             if (cap)
             {
                 Sph(head, new Vector3(0, 0.1f, -0.01f), new Vector3(0.53f, 0.32f, 0.53f), mHair);
                 Cube(head, new Vector3(0, 0.1f, 0.29f), new Vector3(0.4f, 0.03f, 0.24f), mHair, new Vector3(14, 0, 0));
                 Sph(head, new Vector3(0, 0.26f, 0), new Vector3(0.07f, 0.05f, 0.07f), mStripe);
-                Sph(head, new Vector3(0, -0.02f, -0.22f), new Vector3(0.36f, 0.24f, 0.12f), Mat(new Color(0.1f, 0.06f, 0.04f)));
+                var mHairDk = Mat(new Color(0.1f, 0.06f, 0.04f));
+                Sph(head, new Vector3(0, -0.02f, -0.22f), new Vector3(0.38f, 0.26f, 0.12f), mHairDk);
+                Sph(head, new Vector3(-0.235f, 0.04f, -0.06f), new Vector3(0.06f, 0.15f, 0.14f), mHairDk);
+                Sph(head, new Vector3(0.235f, 0.04f, -0.06f), new Vector3(0.06f, 0.15f, 0.14f), mHairDk);
             }
             else
             {
-                Sph(head, new Vector3(0, 0.15f, -0.03f), new Vector3(0.53f, 0.3f, 0.5f), mHair);
-                Sph(head, new Vector3(0.05f, 0.2f, 0.1f), new Vector3(0.3f, 0.13f, 0.22f), mHair);
-                Sph(head, new Vector3(-0.245f, 0.05f, -0.03f), new Vector3(0.07f, 0.2f, 0.16f), mHair);
-                Sph(head, new Vector3(0.245f, 0.05f, -0.03f), new Vector3(0.07f, 0.2f, 0.16f), mHair);
-                Sph(head, new Vector3(0, -0.01f, -0.22f), new Vector3(0.4f, 0.3f, 0.16f), mHair);
+                Sph(head, new Vector3(0, 0.14f, -0.035f), new Vector3(0.535f, 0.3f, 0.5f), mHair);          // scalp
+                Sph(head, new Vector3(0, -0.01f, -0.22f), new Vector3(0.42f, 0.32f, 0.16f), mHair);          // back
+                Sph(head, new Vector3(-0.245f, 0.07f, -0.04f), new Vector3(0.07f, 0.2f, 0.18f), mHair);      // sides above ears
+                Sph(head, new Vector3(0.245f, 0.07f, -0.04f), new Vector3(0.07f, 0.2f, 0.18f), mHair);
+                // swept fringe: overlapping tufts across the forehead, longer on the left
+                float[] fx = { -0.17f, -0.09f, 0f, 0.09f, 0.17f };
+                float[] fz = { 0.12f, 0.15f, 0.16f, 0.15f, 0.1f };
+                float[] fy = { 0.19f, 0.2f, 0.205f, 0.2f, 0.185f };
+                for (int k = 0; k < 5; k++)
+                    Sph(head, new Vector3(fx[k], fy[k], fz[k]), new Vector3(0.14f, 0.075f, 0.1f), k % 2 == 0 ? mHair : mHair2, new Vector3(-10f, 0, (k - 2) * -12f));
+                Sph(head, new Vector3(0.03f, 0.27f, 0.02f), new Vector3(0.28f, 0.1f, 0.3f), mHair2);       // top highlight tuft
+                Sph(head, new Vector3(-0.2f, 0.12f, 0.12f), new Vector3(0.1f, 0.12f, 0.08f), mHair);       // left side lock
             }
 
             // ---- limbs, hands, shoes (placed every frame) ----
@@ -710,7 +735,7 @@ namespace BlindDriver.Game
             foreach (var f in new[] { wheelFig, pedalsFig })
             {
                 f.eyeL.localScale = new Vector3(1, blink, 1); f.eyeR.localScale = new Vector3(1, blink, 1);
-                f.mouth.localScale = new Vector3(0.1f, 0.035f * mouth, 0.03f);
+                f.mouth.localScale = new Vector3(1f, 0.8f + 0.35f * mouth, 1f);
                 f.head.localRotation = Quaternion.Euler(-brakeInput * 8f + gasInput * 4f, steer * 20f, -lean * 8f);
             }
 
