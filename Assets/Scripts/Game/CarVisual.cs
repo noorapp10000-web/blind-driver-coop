@@ -20,6 +20,9 @@ namespace BlindDriver.Game
             new VehicleDef("m_pickup2", "Lifted pickup", Kind.Model, new Color(0.6f, 0.6f, 0.6f)),
             new VehicleDef("m_cop", "Police", Kind.Model, new Color(0.1f, 0.1f, 0.3f)),
             new VehicleDef("m_van", "Truck", Kind.Model, new Color(0.9f, 0.9f, 0.9f)),
+            new VehicleDef("m_miata", "Roadster", Kind.Model, new Color(0.8f, 0.1f, 0.1f)),
+            new VehicleDef("m_fire", "Fire truck", Kind.Model, new Color(0.85f, 0.08f, 0.08f)),
+            new VehicleDef("m_pickup", "Classic pickup", Kind.Model, new Color(0.14f, 0.35f, 0.78f)),
             new VehicleDef("sedan", "Sedan", Kind.Sedan, new Color(0.82f, 0.12f, 0.14f)),
             new VehicleDef("taxi", "Taxi", Kind.Taxi, new Color(1f, 0.78f, 0.08f)),
             new VehicleDef("suv", "SUV", Kind.SUV, new Color(0.12f, 0.45f, 0.28f)),
@@ -690,6 +693,7 @@ namespace BlindDriver.Game
         {
             var mW = Mat(new Color(0.07f, 0.07f, 0.08f)); var mS = Mat(new Color(0.2f, 0.2f, 0.22f));
             int n = 36;
+            var ring = new GameObject("Ring").transform; ring.SetParent(t, false); ring.localRotation = steerTilt; t = ring;
             for (int i = 0; i < n; i++)
             {
                 float a = i / (float)n * Mathf.PI * 2f;
