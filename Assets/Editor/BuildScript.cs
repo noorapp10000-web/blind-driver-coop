@@ -26,5 +26,22 @@ namespace BlindDriver.EditorTools
             if (report.summary.result != BuildResult.Succeeded)
                 EditorApplication.Exit(1);
         }
+
+        public static void BuildLinux()
+        {
+            PlayerSettings.productName = "Blind Driver Coop";
+            PlayerSettings.companyName = "Seif";
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+
+            var report = BuildPipeline.BuildPlayer(
+                new[] { "Assets/Scenes/Main.unity" },
+                "build/BlindDriver.x86_64",
+                BuildTarget.StandaloneLinux64,
+                BuildOptions.None);
+
+            if (report.summary.result != BuildResult.Succeeded)
+                EditorApplication.Exit(1);
+        }
     }
 }

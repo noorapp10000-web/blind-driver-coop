@@ -1,0 +1,37 @@
+name: Demo screenshots (Linux player + xvfb)
+on: workflow_dispatch
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Linux player
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          targetPlatform: StandaloneLinux64
+          unityVersion: 6000.0.62f1
+          buildMethod: BlindDriver.EditorTools.BuildScript.BuildLinux
+
+      - name: Install xvfb + mesa
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libgl1-mesa-dri
+
+      - name: Run demo and capture screenshots
+        run: |
+          chmod +x build/BlindDriver.x86_64
+          cd build
+          xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo -force-glcore || \
+          xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo || true
+          ls -la /tmp/bd_shot*.png || echo NO_SHOTS
+          cp /tmp/bd_shot*.png . 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-shots
+          path: build/bd_shot*.png
+          if-no-files-found: warn
