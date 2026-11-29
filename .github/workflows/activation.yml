@@ -5,21 +5,19 @@ jobs:
   activation:
     runs-on: ubuntu-22.04
     steps:
-      - name: Activate personal license via licensing client
+      - name: Generate Unity_lic.ulf (entitlement now exists on account)
         env:
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: |
           docker run --rm -e UNITY_EMAIL -e UNITY_PASSWORD -v "$PWD:/out" \
             unityci/editor:ubuntu-6000.0.62f1-android-4 bash -c '
-              LC=/opt/unity/Editor/Data/Resources/Licensing/Client/Unity.Licensing.Client
-              "$LC" --activate-all --include-personal --username "$UNITY_EMAIL" --password "$UNITY_PASSWORD" 2>&1 | tail -20
+              unity-editor -batchmode -nographics -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" -quit -logFile /dev/stdout 2>&1 | tail -15
               echo "=== ulf search ==="
-              find / -name "*.ulf" 2>/dev/null | head -5
-              find ~/.local/share/unity3d /root/.local/share/unity3d -type f 2>/dev/null | head -20
-              F=$(find / -name "*.ulf" 2>/dev/null | head -1)
+              find / \( -name "*.ulf" -o -name "UnityEntitlementLicense.xml" \) 2>/dev/null | grep -v proc | head -10
+              F=$(find / -name "Unity_lic.ulf" 2>/dev/null | head -1)
               if [ -n "$F" ]; then cp "$F" /out/Unity_lic.ulf; echo GOT_ULF; else echo NO_ULF; fi
-            ' 2>&1 | tail -45
+            ' 2>&1 | tail -40
           ls -la Unity_lic.ulf 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
