@@ -120,6 +120,7 @@ namespace BlindDriver.Game
         }
 
         int vehicleIdx = 0;
+        GameObject studioBack;
         float vehTimer;
 
         void BuildWorld(int idx)
@@ -611,10 +612,21 @@ namespace BlindDriver.Game
                     if (!car.studio) car.StudioOnly(left);
                     Vector3 P = car.FigT(left).position;
                     int st = ((int)(tt / 3f)) % 7;
-                    Vector3[] offs = { new Vector3(0, 0.6f, 2.4f), new Vector3(0, 0.6f, -2.4f), new Vector3(-2.4f, 0.6f, 0), new Vector3(2.4f, 0.6f, 0), new Vector3(0.05f, 3.0f, 0.5f), new Vector3(1.7f, 0.8f, 1.7f), new Vector3(0, 0.95f, 1.0f) };
-                    Vector3 lookAt = st == 6 ? new Vector3(0, 0.9f, 0) : new Vector3(0, 0.5f, 0);
+                    Vector3[] offs = { new Vector3(0, 0.55f, 2.0f), new Vector3(0, 0.55f, -2.0f), new Vector3(-2.0f, 0.55f, 0), new Vector3(2.0f, 0.55f, 0), new Vector3(0.05f, 2.6f, 0.4f), new Vector3(1.4f, 0.8f, 1.4f), new Vector3(0, 0.95f, 0.8f) };
+                    Vector3 lookAt = st == 6 ? new Vector3(0, 0.9f, 0) : new Vector3(0, 0.45f, 0);
                     cam.transform.position = P + hq * offs[st];
                     cam.transform.LookAt(P + hq * lookAt);
+                    if (studioBack == null)
+                    {
+                        studioBack = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                        Object.Destroy(studioBack.GetComponent<Collider>());
+                        var bm = new Material(Shader.Find("BlindDriver/FlatLit")); bm.color = new Color(0.8f, 0.82f, 0.86f);
+                        studioBack.GetComponent<Renderer>().sharedMaterial = bm;
+                        studioBack.transform.localScale = new Vector3(40, 40, 1);
+                    }
+                    Vector3 dirb = (P - cam.transform.position).normalized;
+                    studioBack.transform.position = P + dirb * 2.5f;
+                    studioBack.transform.rotation = Quaternion.LookRotation(dirb);
                 }
                 else if (focus.StartsWith("char"))
                 {
