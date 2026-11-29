@@ -97,7 +97,7 @@ namespace BlindDriver.UI
             Pedal(root, new Vector2(0.16f, 0.2f), false, v => Brake = v);
         }
 
-        void SetGear(int g)
+        public void SetGear(int g)
         {
             Gear = g;
             knobTarget = SlotStep - (g + 1) * SlotStep;
@@ -200,7 +200,7 @@ namespace BlindDriver.UI
                 }
                 // slot (knob rides in it, left of centre)
                 float sx = (x - 51f), sy = (y - h / 2f);
-                float halfH = 128f - 24f;
+                float halfH = 112f;
                 float dy2 = Mathf.Max(0, Mathf.Abs(sy) - (halfH - 22f));
                 float sd = Mathf.Sqrt(sx * sx * 0.0f + 0f);
                 float dist = Mathf.Sqrt(Mathf.Pow(Mathf.Max(0, Mathf.Abs(sx) - 0f), 2) + dy2 * dy2);

@@ -637,6 +637,20 @@ namespace BlindDriver.Game
         }
 
         // ---------- animation ----------
+        public bool studio;
+        public Transform FigT(bool left) { return left ? wheelFig.g : pedalsFig.g; }
+        // studio view for character close-ups: hide the car shell, keep one figure + its controls
+        public void StudioOnly(bool left)
+        {
+            studio = true;
+            var fig = FigT(left);
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                bool keep = r.transform.IsChildOf(fig) || (left && r.transform.IsChildOf(steeringPivot)) || (!left && (r.transform.IsChildOf(gasPedal) || r.transform.IsChildOf(brakePedal)));
+                r.enabled = keep;
+            }
+        }
+
         public void Apply(Vector3 pos, float heading, float steer, float speed, float dt)
         {
             root.transform.position = pos;
