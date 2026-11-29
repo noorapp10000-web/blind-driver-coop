@@ -450,15 +450,34 @@ namespace BlindDriver.Game
                     Debug.Log("[BD-DEMO] chapter " + ch);
                     sim.pos = UnityEngine.Vector3.zero; sim.speed = 0;
                     BuildWorld(ch);
-                    navHUD = new NavigatorHUD(canvas);
                     ch++; chTimer = 0;
                 }
                 track.Project(sim.pos, out float s2, out float lat2);
                 float steer2 = Mathf.Clamp(-lat2 * 0.15f, -1, 1);
+                float tt = Time.time;
+                float showSteer = Mathf.Clamp(steer2 + Mathf.Sin(tt * 1.2f) * 0.5f, -1, 1);
+                float gasIn = Mathf.Sin(tt * 0.8f) > -0.3f ? 1f : 0f;
+                float brakeIn = Mathf.Sin(tt * 0.8f) > 0.6f ? 1f : 0f;
+                car.gasInput = gasIn; car.brakeInput = brakeIn;
                 sim.Step(0.7f, 0, steer2, Time.deltaTime);
-                car.Apply(sim.pos, sim.heading, steer2, sim.speed, Time.deltaTime);
-                cam.transform.position = sim.pos - Quaternion.Euler(0, sim.heading, 0) * Vector3.forward * 9f + Vector3.up * 5f;
-                cam.transform.LookAt(sim.pos + Vector3.up * 1.5f);
+                car.Apply(sim.pos, sim.heading, showSteer, sim.speed, Time.deltaTime);
+                Quaternion hq = Quaternion.Euler(0, sim.heading, 0);
+                int camMode = ((int)(tt / 4f)) % 3;
+                if (camMode == 0)
+                {
+                    cam.transform.position = sim.pos - hq * Vector3.forward * 9f + Vector3.up * 5f;
+                    cam.transform.LookAt(sim.pos + Vector3.up * 1.5f);
+                }
+                else if (camMode == 1)
+                {
+                    cam.transform.position = sim.pos + hq * new Vector3(0.9f, 2.5f, -2.6f);
+                    cam.transform.LookAt(sim.pos + hq * new Vector3(0f, 0.95f, 0.1f));
+                }
+                else
+                {
+                    cam.transform.position = sim.pos + hq * new Vector3(3.6f, 1.7f, 4.6f);
+                    cam.transform.LookAt(sim.pos + hq * new Vector3(0f, 0.9f, 0f));
+                }
                 yield return null;
             }
         }

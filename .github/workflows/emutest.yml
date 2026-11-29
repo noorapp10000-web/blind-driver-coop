@@ -46,16 +46,24 @@ jobs:
             adb shell wm size
             adb shell monkey -p com.seif.blinddriver -c android.intent.category.LAUNCHER 1
             sleep 20
-            adb exec-out screencap -p > /tmp/emu_launch.png
             adb shell input tap 2150 520
-            sleep 3
             adb shell pidof com.seif.blinddriver > /tmp/pid.txt || echo NOPID > /tmp/pid.txt
-            sleep 15
-            adb exec-out screencap -p > /tmp/emu_drive1.png
-            sleep 15
-            adb exec-out screencap -p > /tmp/emu_drive2.png
-            sleep 10
-            adb exec-out screencap -p > /tmp/emu_drive3.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_1.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_2.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_3.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_4.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_5.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_6.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_7.png
+            sleep 3
+            adb exec-out screencap -p > /tmp/emu_8.png
             adb logcat -d -v threadtime > /tmp/logcat.txt
             grep -iE 'AndroidRuntime|FATAL|Crash|BD-DEMO' /tmp/logcat.txt | tail -80 || true
 
@@ -65,9 +73,6 @@ jobs:
           name: emu-test
           path: |
             /tmp/logcat.txt
-            /tmp/emu_launch.png
-            /tmp/emu_drive1.png
-            /tmp/emu_drive2.png
-            /tmp/emu_drive3.png
+            /tmp/emu_*.png
             /tmp/pid.txt
           if-no-files-found: warn

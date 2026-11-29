@@ -2,60 +2,25 @@ using UnityEngine;
 
 namespace BlindDriver.Game
 {
-    // Box car built from primitives: body, cabin, 4 wheels. Steer/spin visuals.
+    // Open-top cartoon car built from primitives, with two floppy passengers:
+    // left seat = steers (hands on the wheel), right seat = pedals (feet on gas/brake).
     public class CarVisual
     {
         public readonly GameObject root;
+        // set by the game each frame (0..1) so the pedals and feet animate
+        public float gasInput, brakeInput;
+
         readonly Transform[] wheels = new Transform[4];
         readonly Transform wheelFL, wheelFR;
-        readonly Transform wheelFigure, pedalsFigure;   // doughy characters, left = wheel, right = pedals
-        readonly Transform steeringWheel;
-        float spin;
-        float wobble;
-        readonly Material skinMat;
+        readonly Transform wheelFigure, pedalsFigure;
+        readonly Transform steeringPivot;
+        readonly Transform gasPedal, brakePedal;
+        readonly Material skinMat, shirtBlue, shirtOrange, darkMat, whiteMat, blackMat;
+        float spin, wobble;
 
-        public CarVisual(Material body, Material dark)
-        {
-            root = new GameObject("Car");
-            var b = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.Destroy(b.GetComponent<Collider>());
-            b.transform.localScale = new Vector3(1.8f, 0.55f, 3.6f);
-            b.transform.position = new Vector3(0, 0.62f, 0);
-            b.GetComponent<Renderer>().sharedMaterial = body;
-            b.transform.SetParent(root.transform, false);
-
-            var cab = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.Destroy(cab.GetComponent<Collider>());
-            cab.transform.localScale = new Vector3(1.5f, 0.5f, 1.7f);
-            cab.transform.position = new Vector3(0, 1.12f, -0.25f);
-            cab.GetComponent<Renderer>().sharedMaterial = dark;
-            cab.transform.SetParent(root.transform, false);
-
-            wheels[0] = Wheel(dark, -0.85f, 1.15f); wheels[1] = Wheel(dark, 0.85f, 1.15f);
-            wheels[2] = Wheel(dark, -0.85f, -1.15f); wheels[3] = Wheel(dark, 0.85f, -1.15f);
-            wheelFL = wheels[0]; wheelFR = wheels[1];
-
-            skinMat = Mat(new Color(0.98f, 0.96f, 0.92f));
-
-            // steering wheel in the cabin (left side)
-            var sw = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Object.Destroy(sw.GetComponent<Collider>());
-            sw.transform.localScale = new Vector3(0.42f, 0.03f, 0.42f);
-            sw.transform.SetParent(root.transform, false);
-            sw.transform.localPosition = new Vector3(-0.45f, 1.05f, 0.35f);
-            sw.transform.localRotation = Quaternion.Euler(70, 0, 0);
-            sw.GetComponent<Renderer>().sharedMaterial = dark;
-            var spoke = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Object.Destroy(spoke.GetComponent<Collider>());
-            spoke.transform.localScale = new Vector3(0.85f, 1.2f, 0.12f);
-            spoke.transform.SetParent(sw.transform, false);
-            spoke.transform.localPosition = Vector3.zero;
-            spoke.GetComponent<Renderer>().sharedMaterial = dark;
-            steeringWheel = sw.transform;
-
-            wheelFigure = Figure(new Vector3(-0.45f, 0.95f, -0.35f));
-            pedalsFigure = Figure(new Vector3(0.45f, 0.95f, -0.35f));
-        }
+        // limbs: capsule transforms updated every frame
+        Transform wThighL, wShinL, wThighR, wShinR, wUpL, wForeL, wUpR, wForeR;
+        Transform pThighL, pShinL, pThighR, pShinR, pUpL, pForeL, pUpR, pForeR;
 
         static Material Mat(Color c)
         {
@@ -64,71 +29,226 @@ namespace BlindDriver.Game
             return m;
         }
 
-        // doughy Human-Fall-Flat-ish figure: capsule body + sphere head + stub arms
-        Transform Figure(Vector3 localPos)
+        static Transform Prim(PrimitiveType t, Transform parent, Vector3 pos, Vector3 scale, Material m)
         {
-            var g = new GameObject("Figure");
-            g.transform.SetParent(root.transform, false);
-            g.transform.localPosition = localPos;
-
-            var bodyT = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            Object.Destroy(bodyT.GetComponent<Collider>());
-            bodyT.transform.localScale = new Vector3(0.55f, 0.42f, 0.5f);
-            bodyT.transform.SetParent(g.transform, false);
-            bodyT.transform.localPosition = new Vector3(0, 0.1f, 0);
-            bodyT.GetComponent<Renderer>().sharedMaterial = skinMat;
-
-            var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            Object.Destroy(head.GetComponent<Collider>());
-            head.transform.localScale = Vector3.one * 0.34f;
-            head.transform.SetParent(g.transform, false);
-            head.transform.localPosition = new Vector3(0, 0.62f, 0.05f);
-            head.GetComponent<Renderer>().sharedMaterial = skinMat;
-
-            foreach (int side in new[]{ -1, 1 })
-            {
-                var arm = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                Object.Destroy(arm.GetComponent<Collider>());
-                arm.transform.localScale = new Vector3(0.14f, 0.22f, 0.14f);
-                arm.transform.SetParent(g.transform, false);
-                arm.transform.localPosition = new Vector3(side * 0.33f, 0.15f, 0.25f);
-                arm.transform.localRotation = Quaternion.Euler(70, 0, side * 15);
-                arm.GetComponent<Renderer>().sharedMaterial = skinMat;
-            }
+            var g = GameObject.CreatePrimitive(t);
+            var col = g.GetComponent<Collider>();
+            if (col != null) Object.Destroy(col);
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = pos;
+            g.transform.localScale = scale;
+            g.GetComponent<Renderer>().sharedMaterial = m;
             return g.transform;
         }
 
-        Transform Wheel(Material m, float x, float z)
+        static Transform Limb(Transform parent, Material m)
         {
-            var w = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            Object.Destroy(w.GetComponent<Collider>());
-            w.transform.localScale = new Vector3(0.62f, 0.16f, 0.62f);
-            w.transform.SetParent(root.transform, false);
-            w.transform.localPosition = new Vector3(x, 0.31f, z);
-            w.transform.localRotation = Quaternion.Euler(0, 0, 90);
-            w.GetComponent<Renderer>().sharedMaterial = m;
-            return w.transform;
+            return Prim(PrimitiveType.Capsule, parent, Vector3.zero, Vector3.one * 0.1f, m);
+        }
+
+        // stretch a capsule between two points in the parent's local space
+        static void Place(Transform t, Vector3 a, Vector3 b, float radius)
+        {
+            Vector3 d = b - a;
+            float len = d.magnitude;
+            if (len < 0.001f) return;
+            t.localPosition = (a + b) * 0.5f;
+            t.localRotation = Quaternion.FromToRotation(Vector3.up, d);
+            t.localScale = new Vector3(radius * 2f, len * 0.5f, radius * 2f);
+        }
+
+        public CarVisual(Material body, Material dark)
+        {
+            darkMat = dark;
+            skinMat = Mat(new Color(0.98f, 0.84f, 0.72f));
+            shirtBlue = Mat(new Color(0.2f, 0.45f, 0.95f));
+            shirtOrange = Mat(new Color(1f, 0.55f, 0.1f));
+            whiteMat = Mat(Color.white);
+            blackMat = Mat(new Color(0.05f, 0.05f, 0.05f));
+            var seatMat = Mat(new Color(0.22f, 0.2f, 0.24f));
+            var chrome = Mat(new Color(0.8f, 0.82f, 0.85f));
+            var lampY = Mat(new Color(1f, 0.95f, 0.5f));
+            var lampR = Mat(new Color(0.9f, 0.1f, 0.1f));
+            var glass = Mat(new Color(0.6f, 0.8f, 0.95f));
+            var trim = Mat(new Color(0.95f, 0.95f, 0.95f));
+
+            root = new GameObject("Car");
+            var r = root.transform;
+
+            // chassis, hood, trunk, door panels, bumpers
+            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.5f, 0), new Vector3(1.9f, 0.35f, 4.1f), body);
+            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.78f, 1.45f), new Vector3(1.8f, 0.3f, 1.25f), body);
+            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.78f, -1.55f), new Vector3(1.8f, 0.3f, 0.95f), body);
+            Prim(PrimitiveType.Cube, r, new Vector3(-0.93f, 0.85f, -0.1f), new Vector3(0.14f, 0.5f, 1.9f), body);
+            Prim(PrimitiveType.Cube, r, new Vector3(0.93f, 0.85f, -0.1f), new Vector3(0.14f, 0.5f, 1.9f), body);
+            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.38f, 2.12f), new Vector3(1.95f, 0.22f, 0.18f), dark);
+            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.38f, -2.12f), new Vector3(1.95f, 0.22f, 0.18f), dark);
+            // racing stripe
+            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.95f, 1.45f), new Vector3(0.35f, 0.02f, 1.2f), trim);
+            // floor inside
+            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.62f, -0.1f), new Vector3(1.6f, 0.05f, 1.9f), dark);
+            // headlights, tail lights, grille
+            Prim(PrimitiveType.Sphere, r, new Vector3(-0.6f, 0.82f, 2.04f), new Vector3(0.3f, 0.3f, 0.2f), lampY);
+            Prim(PrimitiveType.Sphere, r, new Vector3(0.6f, 0.82f, 2.04f), new Vector3(0.3f, 0.3f, 0.2f), lampY);
+            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.72f, 2.08f), new Vector3(0.7f, 0.2f, 0.06f), chrome);
+            Prim(PrimitiveType.Cube, r, new Vector3(-0.6f, 0.85f, -2.06f), new Vector3(0.3f, 0.14f, 0.06f), lampR);
+            Prim(PrimitiveType.Cube, r, new Vector3(0.6f, 0.85f, -2.06f), new Vector3(0.3f, 0.14f, 0.06f), lampR);
+            // windshield frame + glass
+            Prim(PrimitiveType.Cube, r, new Vector3(-0.88f, 1.2f, 0.85f), new Vector3(0.08f, 0.7f, 0.08f), chrome).localRotation = Quaternion.Euler(-25, 0, 0);
+            Prim(PrimitiveType.Cube, r, new Vector3(0.88f, 1.2f, 0.85f), new Vector3(0.08f, 0.7f, 0.08f), chrome).localRotation = Quaternion.Euler(-25, 0, 0);
+            Prim(PrimitiveType.Cube, r, new Vector3(0, 1.52f, 0.72f), new Vector3(1.84f, 0.07f, 0.07f), chrome);
+            Prim(PrimitiveType.Cube, r, new Vector3(0, 1.2f, 0.85f), new Vector3(1.7f, 0.62f, 0.02f), glass).localRotation = Quaternion.Euler(-25, 0, 0);
+            // roll bar behind seats
+            Prim(PrimitiveType.Cube, r, new Vector3(0, 1.28f, -0.78f), new Vector3(1.75f, 0.07f, 0.07f), chrome);
+            Prim(PrimitiveType.Cube, r, new Vector3(-0.8f, 1.05f, -0.78f), new Vector3(0.07f, 0.5f, 0.07f), chrome);
+            Prim(PrimitiveType.Cube, r, new Vector3(0.8f, 1.05f, -0.78f), new Vector3(0.07f, 0.5f, 0.07f), chrome);
+            // dashboard
+            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.98f, 0.8f), new Vector3(1.7f, 0.28f, 0.3f), dark);
+            Prim(PrimitiveType.Cube, r, new Vector3(-0.45f, 1.16f, 0.82f), new Vector3(0.45f, 0.14f, 0.06f), glass);
+            // seats
+            foreach (int s in new[] { -1, 1 })
+            {
+                Prim(PrimitiveType.Cube, r, new Vector3(s * 0.45f, 0.72f, -0.25f), new Vector3(0.62f, 0.14f, 0.62f), seatMat);
+                Prim(PrimitiveType.Cube, r, new Vector3(s * 0.45f, 1.0f, -0.58f), new Vector3(0.62f, 0.55f, 0.12f), seatMat);
+            }
+
+            wheels[0] = Wheel(dark, chrome, -0.98f, 1.3f); wheels[1] = Wheel(dark, chrome, 0.98f, 1.3f);
+            wheels[2] = Wheel(dark, chrome, -0.98f, -1.3f); wheels[3] = Wheel(dark, chrome, 0.98f, -1.3f);
+            wheelFL = wheels[0]; wheelFR = wheels[1];
+
+            // steering wheel: ring of cubes + spokes, in a tilted pivot
+            var sp = new GameObject("SteeringPivot");
+            sp.transform.SetParent(r, false);
+            sp.transform.localPosition = new Vector3(-0.45f, 1.18f, 0.5f);
+            steeringPivot = sp.transform;
+            for (int i = 0; i < 14; i++)
+            {
+                float a = i / 14f * Mathf.PI * 2f;
+                var seg = Prim(PrimitiveType.Cube, steeringPivot, new Vector3(Mathf.Cos(a) * 0.24f, Mathf.Sin(a) * 0.24f, 0), new Vector3(0.12f, 0.07f, 0.07f), dark);
+                seg.localRotation = Quaternion.Euler(0, 0, a * Mathf.Rad2Deg + 90f);
+            }
+            Prim(PrimitiveType.Cube, steeringPivot, Vector3.zero, new Vector3(0.48f, 0.05f, 0.05f), dark);
+            Prim(PrimitiveType.Cube, steeringPivot, new Vector3(0, -0.12f, 0), new Vector3(0.05f, 0.24f, 0.05f), dark);
+            Prim(PrimitiveType.Sphere, steeringPivot, Vector3.zero, new Vector3(0.14f, 0.14f, 0.1f), Mat(new Color(0.9f, 0.7f, 0.1f)));
+            steeringPivot.localRotation = Quaternion.Euler(-20, 0, 0);
+
+            // pedals on the floor under the right seat
+            brakePedal = Prim(PrimitiveType.Cube, r, new Vector3(0.28f, 0.7f, 0.58f), new Vector3(0.2f, 0.04f, 0.2f), Mat(new Color(0.85f, 0.1f, 0.1f)));
+            gasPedal = Prim(PrimitiveType.Cube, r, new Vector3(0.62f, 0.7f, 0.58f), new Vector3(0.13f, 0.04f, 0.28f), Mat(new Color(0.2f, 0.2f, 0.22f)));
+            brakePedal.localRotation = Quaternion.Euler(-35, 0, 0);
+            gasPedal.localRotation = Quaternion.Euler(-35, 0, 0);
+
+            wheelFigure = Figure(new Vector3(-0.45f, 0.82f, -0.28f), shirtBlue, new Color(0.35f, 0.2f, 0.1f),
+                out wUpL, out wForeL, out wUpR, out wForeR, out wThighL, out wShinL, out wThighR, out wShinR);
+            pedalsFigure = Figure(new Vector3(0.45f, 0.82f, -0.28f), shirtOrange, new Color(1f, 0.35f, 0.1f),
+                out pUpL, out pForeL, out pUpR, out pForeR, out pThighL, out pShinL, out pThighR, out pShinR);
+        }
+
+        Transform Wheel(Material tyre, Material rim, float x, float z)
+        {
+            var hub = new GameObject("Wheel").transform;
+            hub.SetParent(root.transform, false);
+            hub.localPosition = new Vector3(x, 0.4f, z);
+            var w = Prim(PrimitiveType.Cylinder, hub, Vector3.zero, new Vector3(0.8f, 0.2f, 0.8f), tyre);
+            w.localRotation = Quaternion.Euler(0, 0, 90);
+            var cap = Prim(PrimitiveType.Cylinder, hub, new Vector3(Mathf.Sign(x) * 0.1f, 0, 0), new Vector3(0.42f, 0.22f, 0.42f), rim);
+            cap.localRotation = Quaternion.Euler(0, 0, 90);
+            // a bar on the rim so the wheel visibly spins
+            Prim(PrimitiveType.Cube, hub, new Vector3(Mathf.Sign(x) * 0.2f, 0, 0), new Vector3(0.04f, 0.5f, 0.1f), tyre);
+            return hub;
+        }
+
+        // Human-Fall-Flat-ish: big round head with face, soft torso, floppy limbs
+        Transform Figure(Vector3 pos, Material shirt, Color hairColor,
+            out Transform upL, out Transform foreL, out Transform upR, out Transform foreR,
+            out Transform thighL, out Transform shinL, out Transform thighR, out Transform shinR)
+        {
+            var g = new GameObject("Figure").transform;
+            g.SetParent(root.transform, false);
+            g.localPosition = pos;
+
+            Prim(PrimitiveType.Capsule, g, new Vector3(0, 0.34f, 0), new Vector3(0.5f, 0.32f, 0.36f), shirt);
+            Prim(PrimitiveType.Sphere, g, new Vector3(0, 0.02f, 0), new Vector3(0.46f, 0.26f, 0.34f), Mat(new Color(0.25f, 0.28f, 0.45f)));
+            Prim(PrimitiveType.Sphere, g, new Vector3(0, 0.88f, 0.02f), Vector3.one * 0.46f, skinMat);
+            // hair/cap
+            Prim(PrimitiveType.Sphere, g, new Vector3(0, 1.02f, -0.02f), new Vector3(0.47f, 0.2f, 0.47f), Mat(hairColor));
+            // face
+            foreach (int s in new[] { -1, 1 })
+            {
+                Prim(PrimitiveType.Sphere, g, new Vector3(s * 0.095f, 0.92f, 0.185f), Vector3.one * 0.115f, whiteMat);
+                Prim(PrimitiveType.Sphere, g, new Vector3(s * 0.095f, 0.92f, 0.235f), Vector3.one * 0.055f, blackMat);
+            }
+            Prim(PrimitiveType.Sphere, g, new Vector3(0, 0.8f, 0.205f), new Vector3(0.14f, 0.05f, 0.05f), Mat(new Color(0.55f, 0.15f, 0.15f)));
+
+            upL = Limb(g, shirt); foreL = Limb(g, skinMat);
+            upR = Limb(g, shirt); foreR = Limb(g, skinMat);
+            thighL = Limb(g, Mat(new Color(0.25f, 0.28f, 0.45f))); shinL = Limb(g, Mat(new Color(0.25f, 0.28f, 0.45f)));
+            thighR = Limb(g, Mat(new Color(0.25f, 0.28f, 0.45f))); shinR = Limb(g, Mat(new Color(0.25f, 0.28f, 0.45f)));
+            return g;
+        }
+
+        static void Arm(Transform fig, Transform up, Transform fore, float side, Vector3 hand, float sag)
+        {
+            Vector3 shoulder = new Vector3(side * 0.28f, 0.5f, 0.02f);
+            Vector3 elbow = (shoulder + hand) * 0.5f + new Vector3(side * 0.1f, -0.1f - sag, -0.02f);
+            Place(up, shoulder, elbow, 0.07f);
+            Place(fore, elbow, hand, 0.06f);
+        }
+
+        static void Leg(Transform thigh, Transform shin, float side, Vector3 foot)
+        {
+            Vector3 hip = new Vector3(side * 0.13f, 0.02f, 0.05f);
+            Vector3 knee = new Vector3(side * 0.13f, 0.2f, 0.5f);
+            // pull knee toward the foot when it is far away
+            Vector3 mid = (hip + foot) * 0.5f;
+            knee = new Vector3(side * 0.13f, Mathf.Max(mid.y + 0.22f, 0.12f), mid.z);
+            Place(thigh, hip, knee, 0.085f);
+            Place(shin, knee, foot, 0.075f);
         }
 
         public void Apply(Vector3 pos, float heading, float steer, float speed, float dt)
         {
             root.transform.position = pos;
             root.transform.rotation = Quaternion.Euler(0, heading, 0);
-            spin += speed / 0.31f * Mathf.Rad2Deg * dt;
-            foreach (var w in wheels) w.localRotation = Quaternion.Euler(spin, 0, 90);
+            spin += speed / 0.4f * Mathf.Rad2Deg * dt;
             float sy = steer * 28f;
-            wheelFL.localRotation = Quaternion.Euler(spin, sy, 90);
-            wheelFR.localRotation = Quaternion.Euler(spin, sy, 90);
-            steeringWheel.localRotation = Quaternion.Euler(70, 0, 0) * Quaternion.AngleAxis(-steer * 120f, Vector3.up);
+            for (int i = 0; i < 4; i++)
+            {
+                float yaw = i < 2 ? sy : 0f;
+                wheels[i].localRotation = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(spin, 0, 0);
+            }
+            steeringPivot.localRotation = Quaternion.Euler(-20, 0, 0) * Quaternion.AngleAxis(-steer * 140f, Vector3.forward);
+
+            // pedals depress
+            gasPedal.localRotation = Quaternion.Euler(-35 + gasInput * 14f, 0, 0);
+            brakePedal.localRotation = Quaternion.Euler(-35 + brakeInput * 14f, 0, 0);
 
             // figures wobble with speed and steering for comedy
             wobble += dt * (3f + Mathf.Abs(speed) * 0.35f);
-            float lean = steer * Mathf.Clamp01(Mathf.Abs(speed) / 10f) * 0.35f;
+            float lean = steer * Mathf.Clamp01(Mathf.Abs(speed) / 10f);
             float bob = Mathf.Sin(wobble) * 0.03f * Mathf.Clamp01(Mathf.Abs(speed) / 8f);
-            wheelFigure.localRotation = Quaternion.Euler(0, 0, -lean * 40f);
-            pedalsFigure.localRotation = Quaternion.Euler(bob * 90f, 0, -lean * 30f);
-            wheelFigure.localPosition = new Vector3(-0.45f, 0.95f + bob, -0.35f);
-            pedalsFigure.localPosition = new Vector3(0.45f, 0.95f + bob, -0.35f);
+            float sway = Mathf.Sin(wobble * 0.7f) * 4f * Mathf.Clamp01(Mathf.Abs(speed) / 12f);
+            wheelFigure.localRotation = Quaternion.Euler(sway * 0.5f, 0, -lean * 14f + sway);
+            pedalsFigure.localRotation = Quaternion.Euler(-gasInput * 6f + brakeInput * 12f, 0, -lean * 10f - sway);
+            wheelFigure.localPosition = new Vector3(-0.45f, 0.82f + bob, -0.28f);
+            pedalsFigure.localPosition = new Vector3(0.45f, 0.82f + bob, -0.28f);
+
+            // wheel figure: hands follow the rim
+            Vector3 hl = wheelFigure.InverseTransformPoint(steeringPivot.TransformPoint(new Vector3(-0.22f, 0.04f, 0)));
+            Vector3 hr = wheelFigure.InverseTransformPoint(steeringPivot.TransformPoint(new Vector3(0.22f, 0.04f, 0)));
+            Arm(wheelFigure, wUpL, wForeL, -1, hl, 0.02f);
+            Arm(wheelFigure, wUpR, wForeR, 1, hr, 0.02f);
+            Vector3 fl = new Vector3(-0.1f, -0.34f, 0.72f), fr = new Vector3(0.1f, -0.34f, 0.72f);
+            Leg(wThighL, wShinL, -1, fl); Leg(wThighR, wShinR, 1, fr);
+
+            // pedals figure: arms flail a little, feet press pedals
+            float fa = Mathf.Sin(wobble * 1.3f) * 0.05f;
+            Arm(pedalsFigure, pUpL, pForeL, -1, new Vector3(-0.3f, 0.7f + fa, 0.4f), 0.0f);
+            Arm(pedalsFigure, pUpR, pForeR, 1, new Vector3(0.3f, 0.78f - fa, 0.42f), 0.0f);
+            Vector3 brakeFoot = pedalsFigure.InverseTransformPoint(root.transform.TransformPoint(brakePedal.localPosition + new Vector3(0, 0.08f - brakeInput * 0.04f, 0.03f + brakeInput * 0.0f)));
+            Vector3 gasFoot = pedalsFigure.InverseTransformPoint(root.transform.TransformPoint(gasPedal.localPosition + new Vector3(0, 0.08f - gasInput * 0.05f, 0.03f)));
+            Leg(pThighL, pShinL, -1, brakeFoot);
+            Leg(pThighR, pShinR, 1, gasFoot);
         }
     }
 }
