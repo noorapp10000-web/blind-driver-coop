@@ -12,7 +12,7 @@ namespace BlindDriver.EditorTools
             PlayerSettings.productName = "Blind Driver Coop";
             PlayerSettings.companyName = "Seif";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.seif.blinddriver");
-            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.Mono2x);
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
