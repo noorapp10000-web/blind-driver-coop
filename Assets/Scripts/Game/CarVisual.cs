@@ -7,7 +7,7 @@ namespace BlindDriver.Game
     // and two cartoon passengers: left seat steers, right seat works the pedals.
     public class CarVisual
     {
-        public enum Kind { Sedan, Taxi, SUV, Pickup, Sports, Police, Van, Fire, Tractor }
+        public enum Kind { Sedan, Taxi, SUV, Pickup, Sports, Police, Van, Fire, Tractor, Model }
 
         public struct VehicleDef
         {
@@ -16,6 +16,7 @@ namespace BlindDriver.Game
         }
 
         public static readonly VehicleDef[] Vehicles = {
+            new VehicleDef("m_taxi", "Taxi", Kind.Model, new Color(1f, 0.78f, 0.08f)),
             new VehicleDef("sedan", "Sedan", Kind.Sedan, new Color(0.82f, 0.12f, 0.14f)),
             new VehicleDef("taxi", "Taxi", Kind.Taxi, new Color(1f, 0.78f, 0.08f)),
             new VehicleDef("suv", "SUV", Kind.SUV, new Color(0.12f, 0.45f, 0.28f)),
@@ -35,6 +36,7 @@ namespace BlindDriver.Game
         readonly Transform[] spinT = new Transform[4];
         int wheelCount;
         Transform cockpit, steeringPivot, gasPedal, brakePedal;
+        bool modelCar; Vector3 modelWheelPos, modelWheelN; float modelWheelR = 0.19f, modelCs = 0.62f; Quaternion steerTilt = Quaternion.Euler(-20, 0, 0); float handRad = 0.22f; Transform modelSteer;
         Fig wheelFig, pedalsFig;
         Material tailMat, beamMat, glowMat;
         Transform beamL, beamR, groundGlow;
@@ -456,6 +458,7 @@ namespace BlindDriver.Game
             switch (d.kind)
             {
                 case Kind.Tractor: BuildTractor(r, d, mBody, mDark, mChrome, mTire, mRim, mGlass, mHead, out cs, out cz, out floorY); break;
+                case Kind.Model: BuildModelCar(r, d, mTire, out cs, out cz, out floorY); break;
                 case Kind.Fire: BuildFire(r, d, mBody, mDark, mChrome, mTire, mRim, mGlass, mHead, mWhite, out cs, out cz, out floorY); break;
                 default: BuildCar(r, d, mBody, mTrim, mDark, mChrome, mGlass, mTire, mRim, mWhite, mHead, mAmber, out cs, out cz, out floorY); break;
             }
@@ -464,13 +467,86 @@ namespace BlindDriver.Game
             BuildCockpit(r, cs, cz, floorY, mDark, mChrome);
         }
 
+
+        // ---------- Sketchfab models converted to game data ----------
+        [System.Serializable] class MMat { public float[] col; public string tex; public string alpha; }
+        [System.Serializable] class MMeta { public MMat[] m; public float[] swC; public float[] swN; public float swR; }
+
+        void BuildModelCar(Transform r, VehicleDef d, Material mTire, out float cs, out float cz, out float floorY)
+        {
+            string nm = d.name.Substring(2);
+            cs = 0.62f; cz = 0; floorY = 0; modelCs = cs;
+            var meta = JsonUtility.FromJson<MMeta>(Resources.Load<TextAsset>("Cars/" + nm + "/mats").text);
+            var mats = new Material[meta.m.Length];
+            for (int i = 0; i < mats.Length; i++)
+            {
+                var mm = meta.m[i];
+                var m = new Material(Shader.Find("BlindDriver/FlatLit"));
+                Color col = new Color(mm.col[0], mm.col[1], mm.col[2], mm.col[3]);
+                if (!string.IsNullOrEmpty(mm.tex)) m.mainTexture = Resources.Load<Texture2D>("Cars/" + nm + "/" + mm.tex);
+                if (mm.alpha == "BLEND" && col.a < 0.99f) { col.a = 0.22f; m.SetFloat("_ZW", 0f); m.renderQueue = 3000; }
+                m.color = col; mats[i] = m;
+            }
+            var model = new GameObject("Model").transform; model.SetParent(r, false);
+            using (var br = new System.IO.BinaryReader(new System.IO.MemoryStream(Resources.Load<TextAsset>("Cars/" + nm + "/model").bytes)))
+            {
+                int n = br.ReadInt32();
+                for (int i = 0; i < n; i++)
+                {
+                    int nl = br.ReadInt32(); int mi = br.ReadInt32();
+                    string pn = System.Text.Encoding.UTF8.GetString(br.ReadBytes(nl));
+                    int vc = br.ReadInt32(); int ic = br.ReadInt32();
+                    var v = new Vector3[vc]; var nr = new Vector3[vc]; var uv = new Vector2[vc]; var tr = new int[ic];
+                    for (int k = 0; k < vc; k++) v[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
+                    for (int k = 0; k < vc; k++) nr[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
+                    for (int k = 0; k < vc; k++) uv[k] = new Vector2(br.ReadSingle(), br.ReadSingle());
+                    for (int k = 0; k < ic; k++) tr[k] = (int)br.ReadUInt32();
+                    string ln = pn.ToLower();
+                    if (ln.Contains("numberplate") || ln.Contains("badges")) continue;
+                    bool wheel = ln.Contains("wheel") && !ln.Contains("steering");
+                    bool steer = ln.Contains("steering");
+                    Vector3 ctr = Vector3.zero;
+                    if (wheel || steer)
+                    {
+                        Vector3 mn = v[0], mx = v[0];
+                        for (int k = 0; k < vc; k++) { mn = Vector3.Min(mn, v[k]); mx = Vector3.Max(mx, v[k]); }
+                        ctr = (mn + mx) * 0.5f;
+                        for (int k = 0; k < vc; k++) v[k] -= ctr;
+                    }
+                    var mesh = new Mesh(); mesh.name = pn;
+                    if (vc > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                    mesh.vertices = v; mesh.normals = nr; mesh.uv = uv; mesh.triangles = tr; mesh.RecalculateBounds();
+                    var go = new GameObject(pn);
+                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    go.AddComponent<MeshRenderer>().sharedMaterial = mi >= 0 && mi < mats.Length ? mats[mi] : mTire;
+                    if (steer) { modelSteer = go.transform; continue; }
+                    if (wheel)
+                    {
+                        int fi = ln.EndsWith("_fl_") || ln.Contains("_fl_") ? 0 : ln.Contains("_fr_") ? 1 : ln.Contains("_rl_") ? 2 : 3;
+                        var h = new GameObject("Wheel").transform; h.SetParent(model, false); h.localPosition = ctr;
+                        var sp = new GameObject("Spin").transform; sp.SetParent(h, false);
+                        go.transform.SetParent(sp, false);
+                        hub[fi] = h; spinT[fi] = sp; if (fi + 1 > wheelCount) wheelCount = fi + 1;
+                        continue;
+                    }
+                    go.transform.SetParent(model, false);
+                }
+            }
+            modelCar = true;
+            modelWheelPos = new Vector3(meta.swC[0], meta.swC[1], meta.swC[2]);
+            modelWheelN = new Vector3(meta.swN[0], meta.swN[1], meta.swN[2]).normalized;
+            modelWheelR = meta.swR;
+            frontZ = 2.4f;
+            if (modelSteer == null) { modelSteer = new GameObject("NoWheel").transform; }
+        }
+
         // ---------- cockpit: interior + characters ----------
         void BuildCockpit(Transform r, float cs, float cz, float floorY, Material mDark, Material mChrome)
         {
             cockpit = new GameObject("Cockpit").transform;
             cockpit.SetParent(r, false);
             cockpit.localScale = Vector3.one * cs;
-            cockpit.localPosition = new Vector3(0, floorY - 0.62f * cs, cz);
+            cockpit.localPosition = modelCar ? modelWheelPos - cs * new Vector3(-SX, 1.18f, 0.5f) : new Vector3(0, floorY - 0.62f * cs, cz);
             var c = cockpit;
             var mSeat = Mat(new Color(0.24f, 0.2f, 0.2f));
             var mSeatHi = Mat(new Color(0.36f, 0.3f, 0.28f));
@@ -478,6 +554,7 @@ namespace BlindDriver.Game
             var mDial = Mat(new Color(0.25f, 0.9f, 1f), 0.9f);
             var mMetal = Mat(new Color(0.65f, 0.67f, 0.7f));
 
+            if (!modelCar) {
             Cube(c, new Vector3(0, 0.6f, -0.1f), new Vector3(1.9f, 0.05f, 2.0f), Mat(new Color(0.2f, 0.2f, 0.22f)));
             foreach (int s in new[] { -1, 1 })
             {
@@ -496,12 +573,23 @@ namespace BlindDriver.Game
             // door panels
             Cube(c, new Vector3(-1.0f, 0.88f, -0.1f), new Vector3(0.1f, 0.5f, 1.9f), mDash);
             Cube(c, new Vector3(1.0f, 0.88f, -0.1f), new Vector3(0.1f, 0.5f, 1.9f), mDash);
+            }
 
             // steering wheel
             var sp = new GameObject("SteeringPivot");
             sp.transform.SetParent(c, false);
             sp.transform.localPosition = new Vector3(-SX, 1.18f, 0.5f);
             steeringPivot = sp.transform;
+            if (modelCar)
+            {
+                steerTilt = Quaternion.FromToRotation(Vector3.forward, modelWheelN);
+                steeringPivot.localRotation = steerTilt;
+                modelSteer.SetParent(steeringPivot, false);
+                modelSteer.localPosition = Vector3.zero;
+                modelSteer.localRotation = Quaternion.Inverse(steerTilt);
+                handRad = Mathf.Clamp(modelWheelR / cs * 0.92f, 0.12f, 0.3f);
+            }
+            else {
             var mWheel = Mat(new Color(0.07f, 0.07f, 0.08f));
             var mSpoke = Mat(new Color(0.72f, 0.74f, 0.78f));
             var mInsert = Mat(new Color(0.1f, 0.1f, 0.11f));
@@ -523,6 +611,7 @@ namespace BlindDriver.Game
             Sph(steeringPivot, new Vector3(0, 0, 0.03f), new Vector3(0.12f, 0.12f, 0.04f), Mat(new Color(0.16f, 0.16f, 0.18f)));
             Cube(c, new Vector3(-SX, 1.05f, 0.62f), new Vector3(0.07f, 0.07f, 0.3f), mMetal, new Vector3(20, 0, 0)); // column
             steeringPivot.localRotation = Quaternion.Euler(-20, 0, 0);
+            }
 
             // pedals under the right seat player's feet
             brakePedal = BuildPad(c, new Vector3(SX - 0.17f, 0.7f, 0.58f), 0.2f, 0.17f, new Color(1f, 0.1f, 0.1f));
@@ -854,7 +943,7 @@ namespace BlindDriver.Game
                 tailMat.SetFloat("_Emis", Mathf.Lerp(0.15f, 1f, brakeInput));
             }
             if (steeringPivot == null) return;
-            steeringPivot.localRotation = Quaternion.Euler(-20, 0, 0) * Quaternion.AngleAxis(-steer * 140f, Vector3.forward);
+            steeringPivot.localRotation = steerTilt * Quaternion.AngleAxis(-steer * 140f, Vector3.forward);
 
             gasPedal.localRotation = Quaternion.Euler(-35 + gasInput * 14f, 0, 0);
             brakePedal.localRotation = Quaternion.Euler(-35 + brakeInput * 14f, 0, 0);
@@ -882,8 +971,8 @@ namespace BlindDriver.Game
             }
 
             // wheel figure: hands follow the rim, feet rest
-            Vector3 hl = wheelFig.g.InverseTransformPoint(steeringPivot.TransformPoint(new Vector3(-0.22f, 0.04f, 0)));
-            Vector3 hr = wheelFig.g.InverseTransformPoint(steeringPivot.TransformPoint(new Vector3(0.22f, 0.04f, 0)));
+            Vector3 hl = wheelFig.g.InverseTransformPoint(steeringPivot.TransformPoint(new Vector3(-handRad, 0.04f, 0)));
+            Vector3 hr = wheelFig.g.InverseTransformPoint(steeringPivot.TransformPoint(new Vector3(handRad, 0.04f, 0)));
             Arm(wheelFig, -1, hl, 0.02f);
             Arm(wheelFig, 1, hr, 0.02f);
             Leg(wheelFig, -1, new Vector3(-0.1f, -0.34f, 0.72f), 10f);
