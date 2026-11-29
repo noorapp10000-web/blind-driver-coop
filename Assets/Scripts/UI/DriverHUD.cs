@@ -27,7 +27,7 @@ namespace BlindDriver.UI
             var dmgBg = UIFactory.Panel(root, new Vector2(0.88f, 0.88f), new Vector2(200, 18), Color.black);
             dmgFill = UIFactory.Panel(dmgBg, new Vector2(0, 0.5f), new Vector2(200, 18), new Color(0.2f, 0.9f, 0.3f));
             dmgFill.pivot = new Vector2(0, 0.5f);
-            dmgFill.anchoredPosition = new Vector2(-100, 0);
+            dmgFill.anchoredPosition = Vector2.zero;
 
             statusTxt = UIFactory.Label(root, "", 34, new Vector2(0.5f, 0.55f), Vector2.zero, new Color(1f, 0.6f, 0.2f));
 
