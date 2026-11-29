@@ -30,7 +30,7 @@ namespace BlindDriver.UI
             var strip = UIFactory.Panel(root, new Vector2(0.5f, 1f), new Vector2(4000, 250), new Color(0.04f, 0.04f, 0.07f, 0.92f));
             strip.pivot = new Vector2(0.5f, 1f); strip.anchoredPosition = Vector2.zero;
 
-            UIFactory.Label(root, "انت السواق - مش شايف الطريق!", 26, new Vector2(0.5f, 0.97f), Vector2.zero, new Color(1f, 0.85f, 0.3f));
+            UIFactory.Label(root, "انت السواق - مش شايف الطريق!", 22, new Vector2(0.2f, 0.95f), Vector2.zero, new Color(1f, 0.85f, 0.3f));
 
             // speedometer dial
             var dial = new GameObject("Dial", typeof(RectTransform), typeof(Image));
@@ -67,8 +67,8 @@ namespace BlindDriver.UI
             }
             SetGear(1);
 
-            gasImg = Pedal(root, "بنزين", new Vector2(0.84f, 0.27f), new Color(0.15f, 0.7f, 0.2f, 0.5f), v => Throttle = v);
-            brakeImg = Pedal(root, "فرامل", new Vector2(0.16f, 0.27f), new Color(0.8f, 0.15f, 0.15f, 0.5f), v => Brake = v);
+            gasImg = Pedal(root, "بنزين", new Vector2(0.84f, 0.27f), new Color(0.15f, 0.7f, 0.2f, 0.35f), v => Throttle = v);
+            brakeImg = Pedal(root, "فرامل", new Vector2(0.16f, 0.27f), new Color(0.8f, 0.15f, 0.15f, 0.35f), v => Brake = v);
         }
 
         void SetGear(int g)
@@ -83,7 +83,7 @@ namespace BlindDriver.UI
             go.transform.SetParent(parent, false);
             var rt = (RectTransform)go.transform;
             rt.anchorMin = rt.anchorMax = anchor;
-            rt.sizeDelta = new Vector2(300, 400);
+            rt.sizeDelta = new Vector2(260, 300);
             var img = go.GetComponent<Image>();
             img.color = color;
             UIFactory.Label(rt, label, 44, new Vector2(0.5f, 0.5f), Vector2.zero, new Color(1, 1, 1, 0.85f));

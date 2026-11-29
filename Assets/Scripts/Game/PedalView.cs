@@ -25,13 +25,15 @@ namespace BlindDriver.Game
             root = new GameObject("PedalView");
             root.transform.position = new Vector3(0, 600, 0);
             var r = root.transform;
-            var wall = Mat(new Color(0.16f, 0.16f, 0.2f));
-            var carpet = Mat(new Color(0.22f, 0.2f, 0.24f));
+            var wall = Mat(new Color(0.3f, 0.3f, 0.38f));
+            var carpet = Mat(new Color(0.4f, 0.37f, 0.42f));
             Prim(PrimitiveType.Cube, r, new Vector3(0, 2.5f, 0), new Vector3(12, 6, 12), wall);          // room (Cull Off shader, seen from inside)
             Prim(PrimitiveType.Cube, r, new Vector3(0, -0.05f, 0.8f), new Vector3(5, 0.1f, 4), carpet);  // floor
             Prim(PrimitiveType.Cube, r, new Vector3(0, 0.9f, 2.7f), new Vector3(5, 2.2f, 0.2f), Mat(new Color(0.1f, 0.1f, 0.12f)));
             Prim(PrimitiveType.Cube, r, new Vector3(-1.6f, 0.6f, 1.1f), new Vector3(0.2f, 1.2f, 3f), Mat(new Color(0.3f, 0.3f, 0.34f)));
             Prim(PrimitiveType.Cube, r, new Vector3(1.6f, 0.6f, 1.1f), new Vector3(0.2f, 1.2f, 3f), Mat(new Color(0.3f, 0.3f, 0.34f)));
+            var lg = new GameObject("PedalLight"); lg.transform.SetParent(r, false); lg.transform.localPosition = new Vector3(0, 2.8f, 0.2f);
+            var li = lg.AddComponent<Light>(); li.type = LightType.Point; li.range = 14; li.intensity = 1.6f;
             var metal = Mat(new Color(0.65f, 0.67f, 0.7f));
             var red = Mat(new Color(0.85f, 0.12f, 0.12f));
             var dark = Mat(new Color(0.12f, 0.12f, 0.14f));
@@ -57,7 +59,7 @@ namespace BlindDriver.Game
             var sh = Prim(PrimitiveType.Capsule, f, new Vector3(0, 0.55f, -0.15f), new Vector3(0.34f, 0.7f, 0.34f), jeans);
             sh.localRotation = Quaternion.Euler(-25, 0, 0);
             shin = sh;
-            footX = 0; footY = 0.9f; footZ = 0.5f;
+            footX = 0; footY = 0.7f; footZ = 0.9f;
             camPos = r.position + new Vector3(0, 2.1f, -1.6f);
             camLook = r.position + new Vector3(0, 0.1f, 1.3f);
         }
@@ -65,8 +67,8 @@ namespace BlindDriver.Game
         public void Apply(float gasIn, float brakeIn, float dt)
         {
             float tx = brakeIn > 0.1f ? -0.7f : (gasIn > 0.1f ? 0.7f : footX * 0.9f);
-            float ty = (brakeIn > 0.1f || gasIn > 0.1f) ? 0.38f : 0.95f;
-            float tz = brakeIn > 0.1f ? 0.95f : (gasIn > 0.1f ? 0.85f : 0.4f);
+            float ty = (brakeIn > 0.1f || gasIn > 0.1f) ? 0.38f : 0.7f;
+            float tz = brakeIn > 0.1f ? 0.95f : (gasIn > 0.1f ? 0.85f : 0.9f);
             footX = Mathf.Lerp(footX, tx, 1f - Mathf.Exp(-14f * dt));
             footY = Mathf.Lerp(footY, ty, 1f - Mathf.Exp(-14f * dt));
             footZ = Mathf.Lerp(footZ, tz, 1f - Mathf.Exp(-14f * dt));

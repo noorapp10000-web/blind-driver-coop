@@ -475,6 +475,7 @@ namespace BlindDriver.Game
                     car = new CarVisual(bodyMat, darkMat, vehicleIdx);
                     Debug.Log("[BD-DEMO] vehicle " + CarVisual.Vehicles[vehicleIdx].name);
                 }
+                if (navHUD != null) { navHUD.SetSpeed(sim.speed); navHUD.Tick(); }
                 float showSteer = Mathf.Clamp(steer2 + Mathf.Sin(tt * 1.2f) * 0.5f, -1, 1);
                 float gasIn = Mathf.Sin(tt * 0.8f) > -0.3f ? 1f : 0f;
                 float brakeIn = Mathf.Sin(tt * 0.8f) > 0.6f ? 1f : 0f;
