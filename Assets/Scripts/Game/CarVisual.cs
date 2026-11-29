@@ -286,26 +286,53 @@ namespace BlindDriver.Game
             sp.transform.SetParent(c, false);
             sp.transform.localPosition = new Vector3(-SX, 1.18f, 0.5f);
             steeringPivot = sp.transform;
-            var mWheel = Mat(new Color(0.09f, 0.09f, 0.1f));
-            for (int i = 0; i < 18; i++)
+            var mWheel = Mat(new Color(0.07f, 0.07f, 0.08f));
+            var mSpoke = Mat(new Color(0.72f, 0.74f, 0.78f));
+            var mInsert = Mat(new Color(0.1f, 0.1f, 0.11f));
+            for (int i = 0; i < 28; i++)
             {
-                float a = i / 18f * Mathf.PI * 2f;
-                Cube(steeringPivot, new Vector3(Mathf.Cos(a) * 0.25f, Mathf.Sin(a) * 0.25f, 0), new Vector3(0.12f, 0.07f, 0.075f), mWheel, new Vector3(0, 0, a * Mathf.Rad2Deg + 90f));
+                float a = i / 28f * Mathf.PI * 2f;
+                if (Mathf.Abs(a - Mathf.PI / 2f) < 0.08f) continue; // gap for the red marker
+                Cube(steeringPivot, new Vector3(Mathf.Cos(a) * 0.25f, Mathf.Sin(a) * 0.25f, 0), new Vector3(0.1f, 0.07f, 0.08f), mWheel, new Vector3(0, 0, a * Mathf.Rad2Deg + 90f));
             }
-            Cube(steeringPivot, Vector3.zero, new Vector3(0.5f, 0.05f, 0.05f), mWheel);
-            Cube(steeringPivot, new Vector3(0, -0.125f, 0), new Vector3(0.05f, 0.25f, 0.05f), mWheel);
-            Sph(steeringPivot, Vector3.zero, new Vector3(0.16f, 0.16f, 0.1f), Mat(new Color(0.95f, 0.75f, 0.1f)));
+            Cube(steeringPivot, new Vector3(0, 0.25f, 0), new Vector3(0.05f, 0.075f, 0.085f), Mat(new Color(0.9f, 0.08f, 0.08f), 0.6f));
+            // three metal spokes: left, right (slightly below horizontal) and bottom
+            Cube(steeringPivot, new Vector3(-0.13f, -0.02f, 0), new Vector3(0.2f, 0.07f, 0.035f), mSpoke, new Vector3(0, 0, 8));
+            Cube(steeringPivot, new Vector3(0.13f, -0.02f, 0), new Vector3(0.2f, 0.07f, 0.035f), mSpoke, new Vector3(0, 0, -8));
+            Cube(steeringPivot, new Vector3(0, -0.13f, 0), new Vector3(0.08f, 0.2f, 0.035f), mSpoke);
+            Cube(steeringPivot, new Vector3(-0.17f, -0.03f, 0.02f), new Vector3(0.07f, 0.04f, 0.02f), mInsert);
+            Cube(steeringPivot, new Vector3(0.17f, -0.03f, 0.02f), new Vector3(0.07f, 0.04f, 0.02f), mInsert);
+            Cube(steeringPivot, new Vector3(0, -0.17f, 0.02f), new Vector3(0.04f, 0.07f, 0.02f), mInsert);
+            Sph(steeringPivot, new Vector3(0, 0, 0.01f), new Vector3(0.17f, 0.17f, 0.08f), mWheel);
+            Sph(steeringPivot, new Vector3(0, 0, 0.03f), new Vector3(0.12f, 0.12f, 0.04f), Mat(new Color(0.16f, 0.16f, 0.18f)));
             Cube(c, new Vector3(-SX, 1.05f, 0.62f), new Vector3(0.07f, 0.07f, 0.3f), mMetal, new Vector3(20, 0, 0)); // column
             steeringPivot.localRotation = Quaternion.Euler(-20, 0, 0);
 
             // pedals under the right seat player's feet
-            brakePedal = Cube(c, new Vector3(SX - 0.17f, 0.7f, 0.58f), new Vector3(0.2f, 0.04f, 0.2f), Mat(new Color(0.85f, 0.1f, 0.1f)));
-            gasPedal = Cube(c, new Vector3(SX + 0.18f, 0.7f, 0.58f), new Vector3(0.13f, 0.04f, 0.28f), Mat(new Color(0.2f, 0.2f, 0.22f)));
+            brakePedal = BuildPad(c, new Vector3(SX - 0.17f, 0.7f, 0.58f), 0.2f, 0.17f, new Color(1f, 0.1f, 0.1f));
+            gasPedal = BuildPad(c, new Vector3(SX + 0.18f, 0.7f, 0.58f), 0.14f, 0.26f, new Color(0.1f, 1f, 0.2f));
             brakePedal.localRotation = Quaternion.Euler(-35, 0, 0);
             gasPedal.localRotation = Quaternion.Euler(-35, 0, 0);
 
             wheelFig = MakeFig(c, new Vector3(-SX, 0.82f, -0.28f), new Color(0.2f, 0.45f, 0.95f), new Color(1f, 1f, 1f), new Color(0.2f, 0.25f, 0.45f), new Color(0.82f, 0.6f, 0.45f), new Color(0.18f, 0.1f, 0.06f), false);
             pedalsFig = MakeFig(c, new Vector3(SX, 0.82f, -0.28f), new Color(1f, 0.55f, 0.1f), new Color(0.2f, 0.2f, 0.2f), new Color(0.35f, 0.3f, 0.25f), new Color(1f, 0.85f, 0.72f), new Color(1f, 0.35f, 0.1f), true);
+        }
+
+        // brushed-metal pedal pad with dark rubber slats and a glowing coloured border
+        public static Transform BuildPad(Transform parent, Vector3 pos, float w, float len, Color glow)
+        {
+            var g = new GameObject("Pad").transform; g.SetParent(parent, false); g.localPosition = pos;
+            P(PrimitiveType.Cube, g, Vector3.zero, new Vector3(w * 1.14f, 0.03f, len * 1.1f), Mat(glow, 0.9f));
+            P(PrimitiveType.Cube, g, new Vector3(0, 0.012f, 0), new Vector3(w, 0.03f, len * 0.94f), Mat(new Color(0.7f, 0.72f, 0.76f)));
+            var dark = Mat(new Color(0.07f, 0.07f, 0.08f));
+            int n = len > 0.2f ? 6 : 4;
+            for (int i = 0; i < n; i++)
+            {
+                float z = Mathf.Lerp(-len * 0.38f, len * 0.38f, i / (float)(n - 1));
+                float ww = w * (0.55f + 0.3f * i / (float)(n - 1));
+                P(PrimitiveType.Cube, g, new Vector3(0, 0.03f, z), new Vector3(ww, 0.02f, len * 0.07f), dark, default(Vector3), false);
+            }
+            return g;
         }
 
         // ---------- headlight beams (lights on) ----------

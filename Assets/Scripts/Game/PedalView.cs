@@ -42,12 +42,10 @@ namespace BlindDriver.Game
             Prim(PrimitiveType.Cube, r, new Vector3(0.7f, 0.6f, 1.9f), new Vector3(0.1f, 0.1f, 1.8f), metal).localRotation = Quaternion.Euler(-20, 0, 0);
             var bp = new GameObject("BrakePivot").transform; bp.SetParent(r, false); bp.localPosition = new Vector3(-0.7f, 0.15f, 1.1f);
             brake = bp;
-            Prim(PrimitiveType.Cube, bp, new Vector3(0, 0.12f, 0), new Vector3(0.62f, 0.1f, 0.42f), red);
-            Prim(PrimitiveType.Cube, bp, new Vector3(0, 0.18f, 0), new Vector3(0.5f, 0.03f, 0.3f), Mat(new Color(1f, 0.4f, 0.4f)));
+            CarVisual.BuildPad(bp, new Vector3(0, 0.12f, 0), 0.62f, 0.42f, new Color(1f, 0.1f, 0.1f));
             var gp = new GameObject("GasPivot").transform; gp.SetParent(r, false); gp.localPosition = new Vector3(0.7f, 0.15f, 1.15f);
             gas = gp;
-            Prim(PrimitiveType.Cube, gp, new Vector3(0, 0.12f, 0), new Vector3(0.36f, 0.1f, 0.7f), dark);
-            Prim(PrimitiveType.Cube, gp, new Vector3(0, 0.18f, 0), new Vector3(0.28f, 0.03f, 0.6f), Mat(new Color(0.2f, 0.85f, 0.3f)));
+            CarVisual.BuildPad(gp, new Vector3(0, 0.12f, 0), 0.4f, 0.78f, new Color(0.1f, 1f, 0.2f));
             // foot + shin
             var shoeMat = Mat(new Color(0.95f, 0.95f, 0.95f));
             var sole = Mat(new Color(0.1f, 0.1f, 0.12f));

@@ -85,14 +85,28 @@ namespace BlindDriver.UI
             rt.anchorMin = rt.anchorMax = anchor;
             rt.sizeDelta = new Vector2(260, 300);
             var img = go.GetComponent<Image>();
-            img.color = color;
-            UIFactory.Label(rt, label, 44, new Vector2(0.5f, 0.5f), Vector2.zero, new Color(1, 1, 1, 0.85f));
+            var glow = new Color(color.r * 1.4f, color.g * 1.4f, color.b * 1.4f, 1f);
+            img.color = new Color(glow.r, glow.g, glow.b, 0.35f);
+            color = img.color;
+            Sub(rt, new Vector2(0.06f, 0.05f), new Vector2(0.94f, 0.95f), new Color(0.04f, 0.04f, 0.05f, 0.9f));
+            Sub(rt, new Vector2(0.12f, 0.1f), new Vector2(0.88f, 0.9f), new Color(0.68f, 0.7f, 0.74f, 1f));
+            for (int i = 0; i < 5; i++)
+                Sub(rt, new Vector2(0.2f, 0.17f + i * 0.145f), new Vector2(0.8f, 0.17f + i * 0.145f + 0.085f), new Color(0.08f, 0.08f, 0.09f, 1f));
+            UIFactory.Label(rt, label, 40, new Vector2(0.5f, 0.5f), Vector2.zero, new Color(1, 1, 1, 0.95f));
             var trig = go.GetComponent<EventTrigger>();
             var c2 = new Color(color.r, color.g, color.b, 0.85f);
             Add(trig, EventTriggerType.PointerDown, () => { set(1f); img.color = c2; });
             Add(trig, EventTriggerType.PointerUp, () => { set(0f); img.color = color; });
             Add(trig, EventTriggerType.PointerExit, () => { set(0f); img.color = color; });
             return img;
+        }
+
+        static void Sub(RectTransform parent, Vector2 mn, Vector2 mx, Color c)
+        {
+            var g = new GameObject("p", typeof(RectTransform), typeof(Image));
+            g.transform.SetParent(parent, false);
+            var r = (RectTransform)g.transform; r.anchorMin = mn; r.anchorMax = mx; r.offsetMin = r.offsetMax = Vector2.zero;
+            var im = g.GetComponent<Image>(); im.color = c; im.raycastTarget = false;
         }
 
         static void Add(EventTrigger t, EventTriggerType type, System.Action act)
