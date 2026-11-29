@@ -111,7 +111,7 @@ namespace BlindDriver.Game
             var mWhite = Mat(Color.white); var mBlack = Mat(new Color(0.04f, 0.04f, 0.05f));
             var mShoe = Mat(new Color(0.96f, 0.96f, 0.98f)); var mSole = Mat(new Color(0.12f, 0.12f, 0.14f));
             var mDarkSkin = Mat(Shade(skin, 0.82f));
-            var mMouth = Mat(new Color(0.5f, 0.08f, 0.1f));
+            var mMouth = Mat(new Color(0.28f, 0.07f, 0.07f));
 
             // ---- body ----
             var mShirtDk = Mat(Shade(shirt, 0.78f));
@@ -157,19 +157,19 @@ namespace BlindDriver.Game
             Sph(head, new Vector3(0, -0.14f, 0.05f), new Vector3(0.4f, 0.3f, 0.38f), mSkin);      // jaw
             Sph(head, new Vector3(0, -0.2f, 0.17f), new Vector3(0.17f, 0.1f, 0.12f), mSkin);      // chin
             // ---- simple, friendly face: eyes, brows, smile line (no nose) ----
-            var mHair2 = Mat(Color.Lerp(hair, Color.white, 0.18f));
+            var mHair2 = Mat(Shade(hair, 1.25f));
             f.eyeL = new GameObject("EyeL").transform; f.eyeR = new GameObject("EyeR").transform;
             f.eyeL.SetParent(head, false); f.eyeR.SetParent(head, false);
             f.eyeL.localPosition = new Vector3(-0.098f, 0.03f, 0.2f); f.eyeR.localPosition = new Vector3(0.098f, 0.03f, 0.2f);
             int eyeSide = -1;
             foreach (var e in new[] { f.eyeL, f.eyeR })
             {
-                Sph(e, Vector3.zero, new Vector3(0.115f, 0.135f, 0.05f), mWhite);                              // eye white
-                Sph(e, new Vector3(0, -0.004f, 0.02f), new Vector3(0.082f, 0.098f, 0.03f), mIris);            // iris
-                Sph(e, new Vector3(0, -0.004f, 0.033f), new Vector3(0.045f, 0.055f, 0.02f), mBlack);           // pupil
+                Sph(e, Vector3.zero, new Vector3(0.13f, 0.155f, 0.05f), mWhite);                              // eye white
+                Sph(e, new Vector3(0, -0.004f, 0.02f), new Vector3(0.095f, 0.113f, 0.03f), mIris);            // iris
+                Sph(e, new Vector3(0, -0.004f, 0.033f), new Vector3(0.052f, 0.063f, 0.02f), mBlack);           // pupil
                 Sph(e, new Vector3(0.017f, 0.026f, 0.046f), new Vector3(0.026f, 0.03f, 0.012f), mWhite);       // big highlight
                 Sph(e, new Vector3(-0.015f, -0.02f, 0.046f), new Vector3(0.013f, 0.013f, 0.01f), mWhite);      // small highlight
-                Cube(e, new Vector3(0, 0.067f, 0.025f), new Vector3(0.125f, 0.014f, 0.02f), mBlack, new Vector3(0, 0, eyeSide * -4f)); // upper lash line
+                Cube(e, new Vector3(0, 0.077f, 0.025f), new Vector3(0.14f, 0.016f, 0.02f), mBlack, new Vector3(0, 0, eyeSide * -4f)); // upper lash line
                 eyeSide = 1;
             }
             foreach (float ex in new[] { -1f, 1f })
@@ -187,7 +187,7 @@ namespace BlindDriver.Game
             for (int k = 0; k < 9; k++)
             {
                 float t = k / 8f * 2f - 1f;                      // -1..1
-                Cube(f.mouth, new Vector3(t * 0.06f, 0.028f * t * t - 0.012f, 0f), new Vector3(0.026f, 0.011f, 0.012f), mMouth, new Vector3(0, 0, -t * 22f));
+                Cube(f.mouth, new Vector3(t * 0.06f, 0.028f * t * t - 0.012f, 0f), new Vector3(0.028f, 0.015f, 0.012f), mMouth, new Vector3(0, 0, t * 32f));
             }
             // hair
             if (cap)
@@ -211,8 +211,7 @@ namespace BlindDriver.Game
                 float[] fz = { 0.12f, 0.15f, 0.16f, 0.15f, 0.1f };
                 float[] fy = { 0.19f, 0.2f, 0.205f, 0.2f, 0.185f };
                 for (int k = 0; k < 5; k++)
-                    Sph(head, new Vector3(fx[k], fy[k], fz[k]), new Vector3(0.14f, 0.075f, 0.1f), k % 2 == 0 ? mHair : mHair2, new Vector3(-10f, 0, (k - 2) * -12f));
-                Sph(head, new Vector3(0.03f, 0.27f, 0.02f), new Vector3(0.28f, 0.1f, 0.3f), mHair2);       // top highlight tuft
+                    Sph(head, new Vector3(fx[k], fy[k], fz[k]), new Vector3(0.17f, 0.1f, 0.13f), k % 2 == 0 ? mHair : mHair2, new Vector3(-10f, 0, (k - 2) * -12f));
                 Sph(head, new Vector3(-0.2f, 0.12f, 0.12f), new Vector3(0.1f, 0.12f, 0.08f), mHair);       // left side lock
             }
 
