@@ -16,6 +16,8 @@ namespace BlindDriver.EditorTools
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[BuildScript] backend={PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android)} arch={PlayerSettings.Android.targetArchitectures}");
 
             var report = BuildPipeline.BuildPlayer(
                 new[] { "Assets/Scenes/Main.unity" },
@@ -33,6 +35,8 @@ namespace BlindDriver.EditorTools
             PlayerSettings.companyName = "Seif";
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.IL2CPP);
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[BuildScript] linux backend={PlayerSettings.GetScriptingBackend(NamedBuildTarget.Standalone)}");
 
             var report = BuildPipeline.BuildPlayer(
                 new[] { "Assets/Scenes/Main.unity" },

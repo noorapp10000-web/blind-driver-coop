@@ -22,7 +22,7 @@ jobs:
             unityci/editor:ubuntu-6000.0.62f1-android-4 \
             unity-editor -batchmode -nographics -buildTarget Android \
               -executeMethod BlindDriver.EditorTools.BuildScript.BuildAndroid \
-              -quit -logFile /dev/stdout 2>&1 | tail -80
+              -quit -logFile /dev/stdout 2>&1 | tail -400
           ls -la build/BlindDriver.apk
 
       - uses: actions/upload-artifact@v4
