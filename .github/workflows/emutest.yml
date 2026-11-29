@@ -42,10 +42,12 @@ jobs:
             adb devices
             adb install -r build/BlindDriver-x86.apk
             adb logcat -c
+            adb shell settings put secure immersive_mode_confirmations confirmed
+            adb shell wm size
             adb shell monkey -p com.seif.blinddriver -c android.intent.category.LAUNCHER 1
             sleep 20
             adb exec-out screencap -p > /tmp/emu_launch.png
-            adb shell input tap 1450 350
+            adb shell input tap 2150 520
             sleep 3
             adb shell pidof com.seif.blinddriver > /tmp/pid.txt || echo NOPID > /tmp/pid.txt
             sleep 15
