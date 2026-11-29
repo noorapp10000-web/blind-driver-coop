@@ -91,16 +91,148 @@ namespace BlindDriver.Game
         }
         public int CheckpointCount { get { return data.checkpointIdx.Length; } }
 
+
+        // dashed center line + solid edge lines, one combined mesh
+        void BuildLines(Transform parent, float hw)
+        {
+            var v = new List<Vector3>(); var t = new List<int>();
+            System.Action<int, int, float, float> strip = (a, b, off, wd) =>
+            {
+                for (int i = a; i < b; i++)
+                {
+                    Vector3 tan = TangentAt(i), right = new Vector3(tan.z, 0, -tan.x);
+                    Vector3 tan2 = TangentAt(i + 1), right2 = new Vector3(tan2.z, 0, -tan2.x);
+                    int k = v.Count;
+                    v.Add(c[i] + right * (off - wd) + Vector3.up * 0.045f); v.Add(c[i] + right * (off + wd) + Vector3.up * 0.045f);
+                    v.Add(c[i + 1] + right2 * (off - wd) + Vector3.up * 0.045f); v.Add(c[i + 1] + right2 * (off + wd) + Vector3.up * 0.045f);
+                    t.Add(k); t.Add(k + 2); t.Add(k + 1); t.Add(k + 1); t.Add(k + 2); t.Add(k + 3);
+                }
+            };
+            for (int i = 0; i + 1 < c.Length; i += 6) strip(i, Mathf.Min(i + 3, c.Length - 1), 0f, 0.09f);   // dashes
+            strip(0, c.Length - 1, -hw + 0.25f, 0.07f);
+            strip(0, c.Length - 1, hw - 0.25f, 0.07f);
+            var m = new Mesh(); m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals();
+            var go = new GameObject("Lines");
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var mat = new Material(Shader.Find("BlindDriver/FlatLit")); mat.color = new Color(0.95f, 0.95f, 0.9f);
+            go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+            go.transform.SetParent(parent, false);
+        }
+
+        // roadside scenery, batched into a few meshes (cheap on mid-range phones)
+        void BuildProps(Transform parent, Theme th, float hw)
+        {
+            var rng = new System.Random(data.theme * 101 + 7);
+            var lists = new Dictionary<int, List<CombineInstance>>();
+            var mats = new List<Material>();
+            System.Func<Color, int> matIdx = col =>
+            {
+                for (int i = 0; i < mats.Count; i++) if (mats[i].color == col) return i;
+                var m = new Material(Shader.Find("BlindDriver/FlatLit")); m.color = col; mats.Add(m); return mats.Count - 1;
+            };
+            var prim = new Dictionary<PrimitiveType, Mesh>();
+            System.Func<PrimitiveType, Mesh> pm = pt =>
+            {
+                if (!prim.ContainsKey(pt)) { var g = GameObject.CreatePrimitive(pt); prim[pt] = g.GetComponent<MeshFilter>().sharedMesh; Object.Destroy(g); }
+                return prim[pt];
+            };
+            System.Action<PrimitiveType, Vector3, Vector3, Quaternion, Color> add = (pt, pos, scl, rot, col) =>
+            {
+                int k = matIdx(col);
+                if (!lists.ContainsKey(k)) lists[k] = new List<CombineInstance>();
+                lists[k].Add(new CombineInstance { mesh = pm(pt), transform = Matrix4x4.TRS(pos, rot, scl) });
+            };
+            Color trunk = new Color(0.32f, 0.22f, 0.13f);
+            for (int i = 4; i < c.Length - 1; i += 4)
+            {
+                Vector3 tan = TangentAt(i), right = new Vector3(tan.z, 0, -tan.x);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    if (rng.NextDouble() < 0.25) continue;
+                    float dist = hw + 3f + (float)rng.NextDouble() * 22f;
+                    Vector3 p = c[i] + right * side * dist + tan * ((float)rng.NextDouble() * 4f - 2f);
+                    float rs = 0.8f + (float)rng.NextDouble() * 0.8f;
+                    var rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
+                    switch (th.props)
+                    {
+                        case 0: case 5:
+                        {
+                            float h = 6f + (float)rng.NextDouble() * (th.props == 0 ? 20f : 9f), w = 5f + (float)rng.NextDouble() * 5f;
+                            Color bc = rng.NextDouble() < 0.5 ? th.propA : th.propB;
+                            add(PrimitiveType.Cube, p + Vector3.up * h / 2f, new Vector3(w, h, w), rot, bc);
+                            if (th.props == 5) add(PrimitiveType.Cube, p + Vector3.up * (h + 0.6f), new Vector3(w + 0.8f, 1.2f, w + 0.8f), rot, th.propB);
+                            if (th.props == 0 && th.sky.r < 0.2f) add(PrimitiveType.Cube, p + Vector3.up * h * 0.6f + new Vector3(0, 0, 0), new Vector3(w + 0.1f, 1.2f, w + 0.1f), rot, th.propB);
+                            break;
+                        }
+                        case 1:
+                        {
+                            float h = 4f + (float)rng.NextDouble() * 3f;
+                            add(PrimitiveType.Cylinder, p + Vector3.up * h / 2f, new Vector3(0.35f, h / 2f, 0.35f), rot, th.propB);
+                            add(PrimitiveType.Sphere, p + Vector3.up * (h + 0.3f), new Vector3(3.2f, 1.2f, 3.2f), rot, th.propA);
+                            break;
+                        }
+                        case 2:
+                        {
+                            float h = 5f + (float)rng.NextDouble() * 5f;
+                            add(PrimitiveType.Cylinder, p + Vector3.up * 0.8f, new Vector3(0.4f, 0.8f, 0.4f), rot, trunk);
+                            for (int l = 0; l < 3; l++)
+                            {
+                                float lw = (3.6f - l * 0.9f) * rs;
+                                add(PrimitiveType.Sphere, p + Vector3.up * (1.8f + l * h * 0.22f), new Vector3(lw, h * 0.34f, lw), rot, l == 2 && th.snow ? th.propB : th.propA);
+                            }
+                            break;
+                        }
+                        case 3:
+                        {
+                            float h = 3.5f + (float)rng.NextDouble() * 2f;
+                            add(PrimitiveType.Cylinder, p + Vector3.up * h / 2f, new Vector3(0.5f, h / 2f, 0.5f), rot, trunk);
+                            add(PrimitiveType.Sphere, p + Vector3.up * (h + 1.5f), new Vector3(4.5f * rs, 4f * rs, 4.5f * rs), rot, th.propA);
+                            break;
+                        }
+                        default:
+                        {
+                            float s2 = (1.5f + (float)rng.NextDouble() * 3.5f) * rs;
+                            add(PrimitiveType.Sphere, p + Vector3.up * s2 * 0.3f, new Vector3(s2 * 1.6f, s2, s2 * 1.3f), rot, rng.NextDouble() < 0.7 ? th.propA : th.propB);
+                            break;
+                        }
+                    }
+                }
+                // lamp posts near the road for city-like chapters
+                if ((th.props == 0 || th.props == 5) && i % 8 == 0)
+                {
+                    Vector3 lp = c[i] + right * (hw + 1.2f);
+                    add(PrimitiveType.Cylinder, lp + Vector3.up * 3f, new Vector3(0.12f, 3f, 0.12f), Quaternion.identity, new Color(0.2f, 0.2f, 0.22f));
+                    add(PrimitiveType.Sphere, lp + Vector3.up * 6.1f, new Vector3(0.5f, 0.3f, 0.5f), Quaternion.identity, new Color(1f, 0.95f, 0.7f));
+                }
+            }
+            foreach (var kv in lists)
+            {
+                var m = new Mesh(); m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                m.CombineMeshes(kv.Value.ToArray(), true, true);
+                var go = new GameObject("Props" + kv.Key);
+                go.AddComponent<MeshFilter>().sharedMesh = m;
+                go.AddComponent<MeshRenderer>().sharedMaterial = mats[kv.Key];
+                go.transform.SetParent(parent, false);
+            }
+        }
+
         // ---------- visuals ----------
         public GameObject BuildVisual(Material roadMat, Material groundMat, Material obMat, Material cpMat)
         {
             var root = new GameObject("Track");
 
+            var th = Theme.Get(data.theme);
+            float minX = 1e9f, maxX = -1e9f, minZ = 1e9f, maxZ = -1e9f;
+            foreach (var q in c) { minX = Mathf.Min(minX, q.x); maxX = Mathf.Max(maxX, q.x); minZ = Mathf.Min(minZ, q.z); maxZ = Mathf.Max(maxZ, q.z); }
+            float gx = (minX + maxX) / 2f, gz = (minZ + maxZ) / 2f;
+            float gsize = Mathf.Max(maxX - minX, maxZ - minZ) + 700f;
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             Object.Destroy(ground.GetComponent<Collider>());
             ground.name = "Ground";
-            ground.transform.localScale = new Vector3(40, 1, 40);
-            ground.transform.position = new Vector3(20, -0.05f, 100);
+            ground.transform.localScale = new Vector3(gsize / 10f, 1, gsize / 10f);
+            ground.transform.position = new Vector3(gx, -0.05f, gz);
+            groundMat.mainTextureScale = new Vector2(gsize / 12f, gsize / 12f);
             ground.GetComponent<Renderer>().sharedMaterial = groundMat;
             ground.transform.SetParent(root.transform, true);
 
@@ -114,7 +246,7 @@ namespace BlindDriver.Game
                 Vector3 right = new Vector3(tan.z, 0, -tan.x);
                 verts.Add(c[i] - right * hw + Vector3.up * 0.02f);
                 verts.Add(c[i] + right * hw + Vector3.up * 0.02f);
-                uvs.Add(new Vector2(0, cum[i] / 8f)); uvs.Add(new Vector2(1, cum[i] / 8f));
+                uvs.Add(new Vector2(0, cum[i] / 5f)); uvs.Add(new Vector2(1, cum[i] / 5f));
                 if (i > 0)
                 {
                     int k = i * 2;
@@ -127,6 +259,9 @@ namespace BlindDriver.Game
             var mf = road.AddComponent<MeshFilter>(); mf.sharedMesh = mesh;
             var mr = road.AddComponent<MeshRenderer>(); mr.sharedMaterial = roadMat;
             road.transform.SetParent(root.transform, false);
+
+            BuildLines(root.transform, hw);
+            BuildProps(root.transform, th, hw);
 
             // obstacles: red-white drums
             foreach (var o in data.obstacles)

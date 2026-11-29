@@ -46,6 +46,8 @@ Shader "BlindDriver/FlatLit"
             fixed4 _Color;
             sampler2D _MainTex;
             float _Emis;
+            float4 _BDFogCol;
+            float _BDFogD;
 
             v2f vert (appdata v)
             {
@@ -72,6 +74,8 @@ Shader "BlindDriver/FlatLit"
                 fixed4 tc = tex2D(_MainTex, i.uv);
                 float3 col = _Color.rgb * tc.rgb * lit;
                 col = lerp(col, _Color.rgb, saturate(_Emis));
+                float fd = distance(_WorldSpaceCameraPos, i.wpos) * _BDFogD;
+                col = lerp(col, _BDFogCol.rgb, saturate(1.0 - exp(-fd * fd)));
                 return fixed4(col, _Color.a);
             }
             ENDCG

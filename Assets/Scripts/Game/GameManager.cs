@@ -128,25 +128,14 @@ namespace BlindDriver.Game
             if (worldRoot != null) Destroy(worldRoot);
             levelIdx = Mathf.Clamp(idx, 0, TrackData.Levels().Length - 1);
 
-            // chapter themes: 1 city, 2 desert, 3 snow
-            switch (levelIdx)
-            {
-                case 1:
-                    groundMat.color = new Color(0.85f, 0.72f, 0.45f); roadMat.color = new Color(0.32f, 0.27f, 0.22f);
-                    obMat.color = new Color(0.15f, 0.5f, 0.2f); cpMat.color = new Color(1f, 0.55f, 0.1f);
-                    RenderSettings.ambientLight = new Color(0.7f, 0.6f, 0.45f);
-                    break;
-                case 2:
-                    groundMat.color = new Color(0.92f, 0.94f, 0.97f); roadMat.color = new Color(0.55f, 0.65f, 0.75f);
-                    obMat.color = new Color(0.9f, 0.35f, 0.1f); cpMat.color = new Color(0.2f, 0.5f, 0.9f);
-                    RenderSettings.ambientLight = new Color(0.75f, 0.8f, 0.9f);
-                    break;
-                default:
-                    groundMat.color = new Color(0.35f, 0.55f, 0.3f); roadMat.color = new Color(0.25f, 0.25f, 0.28f);
-                    obMat.color = new Color(0.9f, 0.15f, 0.1f); cpMat.color = new Color(1f, 0.85f, 0.1f);
-                    RenderSettings.ambientLight = new Color(0.55f, 0.6f, 0.7f);
-                    break;
-            }
+            var th = Theme.Get(TrackData.Levels()[levelIdx].theme);
+            groundMat.color = th.groundTint; roadMat.color = th.roadTint;
+            groundMat.mainTexture = Resources.Load<Texture2D>("Tex/" + th.ground);
+            roadMat.mainTexture = Resources.Load<Texture2D>("Tex/" + th.road);
+            obMat.color = th.obstacle; cpMat.color = th.checkpoint;
+            RenderSettings.ambientLight = th.ambient;
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = th.fog;
+            Shader.SetGlobalColor("_BDFogCol", th.fog); Shader.SetGlobalFloat("_BDFogD", th.fogDensity);
 
             var data = TrackData.Levels()[levelIdx];
             track = new Track(data);
@@ -501,6 +490,8 @@ namespace BlindDriver.Game
             if (navHUD != null) navHUD.SetCheckpoint(nextCheckpoint, track != null ? track.CheckpointCount : 0);
         }
 
+        bool focusIsWorld() { var f = Resources.Load<TextAsset>("demo_focus"); return f != null && f.text.Trim() == "world"; }
+
         // ---- CI demo/screenshot mode: autopilot a few seconds, capture frames ----
         System.Collections.IEnumerator DemoRun()
         {
@@ -553,7 +544,7 @@ namespace BlindDriver.Game
             while (true)
             {
                 chTimer += Time.deltaTime;
-                if (chTimer > 20f && ch < TrackData.Levels().Length)
+                if (chTimer > (focusIsWorld() ? 11f : 20f) && ch < TrackData.Levels().Length)
                 {
                     Debug.Log("[BD-DEMO] chapter " + ch);
                     BuildWorld(ch);
