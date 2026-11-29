@@ -96,7 +96,7 @@ namespace BlindDriver.Game
         class Fig
         {
             public Transform g, upL, foreL, upR, foreR, thighL, shinL, thighR, shinR, handL, handR, shoeL, shoeR;
-            public Transform eyeL, eyeR, mouth, head;
+            public Transform eyeL, eyeR, mouth, head, elbL, elbR, kneeL, kneeR;
         }
 
         Fig MakeFig(Transform parent, Vector3 pos, Color shirt, Color stripe, Color pants, Color skin, Color hair, bool cap)
@@ -156,70 +156,46 @@ namespace BlindDriver.Game
             Sph(head, Vector3.zero, new Vector3(0.5f, 0.54f, 0.5f), mSkin);
             Sph(head, new Vector3(0, -0.14f, 0.05f), new Vector3(0.4f, 0.3f, 0.38f), mSkin);      // jaw
             Sph(head, new Vector3(0, -0.2f, 0.17f), new Vector3(0.17f, 0.1f, 0.12f), mSkin);      // chin
-            foreach (float ex in new[] { -1f, 1f })
-            {
-                Sph(head, new Vector3(ex * 0.25f, -0.01f, 0), new Vector3(0.07f, 0.17f, 0.12f), mSkin);          // ear
-                Sph(head, new Vector3(ex * 0.262f, -0.01f, 0.005f), new Vector3(0.03f, 0.1f, 0.07f), mDarkSkin);  // inner ear
-                Sph(head, new Vector3(ex * 0.165f, -0.07f, 0.2f), new Vector3(0.1f, 0.06f, 0.05f), Mat(Color.Lerp(skin, new Color(1f, 0.4f, 0.4f), 0.4f))); // cheek
-            }
-            // nose: bridge, tip, nostrils
-            Cap(head, new Vector3(0, 0.005f, 0.228f), new Vector3(0.045f, 0.05f, 0.04f), mSkin);
-            Sph(head, new Vector3(0, -0.045f, 0.25f), new Vector3(0.075f, 0.06f, 0.06f), mSkin);
-            Sph(head, new Vector3(-0.025f, -0.078f, 0.275f), new Vector3(0.02f, 0.014f, 0.016f), mDarkSkin);
-            Sph(head, new Vector3(0.025f, -0.078f, 0.275f), new Vector3(0.02f, 0.014f, 0.016f), mDarkSkin);
-            // eyes (white, iris, pupil, highlight) + eyelids + brows
+            // ---- simple, friendly face ----
+            Sph(head, new Vector3(0, -0.03f, 0.245f), new Vector3(0.07f, 0.065f, 0.06f), mDarkSkin);   // small round nose
             f.eyeL = new GameObject("EyeL").transform; f.eyeR = new GameObject("EyeR").transform;
             f.eyeL.SetParent(head, false); f.eyeR.SetParent(head, false);
-            f.eyeL.localPosition = new Vector3(-0.1f, 0.06f, 0.2f); f.eyeR.localPosition = new Vector3(0.1f, 0.06f, 0.2f);
+            f.eyeL.localPosition = new Vector3(-0.092f, 0.045f, 0.205f); f.eyeR.localPosition = new Vector3(0.092f, 0.045f, 0.205f);
             foreach (var e in new[] { f.eyeL, f.eyeR })
             {
-                Sph(e, Vector3.zero, new Vector3(0.1f, 0.115f, 0.06f), mWhite);
-                Sph(e, new Vector3(0, -0.004f, 0.026f), new Vector3(0.06f, 0.07f, 0.03f), mIris);
-                Sph(e, new Vector3(0, -0.004f, 0.04f), new Vector3(0.035f, 0.04f, 0.02f), mBlack);
-                Sph(e, new Vector3(0.012f, 0.018f, 0.052f), new Vector3(0.016f, 0.016f, 0.012f), mWhite);
+                Sph(e, Vector3.zero, new Vector3(0.095f, 0.115f, 0.05f), mWhite);
+                Sph(e, new Vector3(0, -0.003f, 0.02f), new Vector3(0.062f, 0.075f, 0.03f), mBlack);
+                Sph(e, new Vector3(0.012f, 0.016f, 0.036f), new Vector3(0.02f, 0.02f, 0.01f), mWhite);
             }
             foreach (float ex in new[] { -1f, 1f })
             {
-                Sph(head, new Vector3(ex * 0.1f, 0.125f, 0.205f), new Vector3(0.12f, 0.035f, 0.06f), mDarkSkin);   // upper lid
-                Cube(head, new Vector3(ex * 0.1f, 0.16f, 0.218f), new Vector3(0.12f, 0.024f, 0.03f), mHair, new Vector3(0, 0, -ex * 9f)); // brow
+                Cube(head, new Vector3(ex * 0.092f, 0.14f, 0.215f), new Vector3(0.1f, 0.022f, 0.02f), mHair, new Vector3(0, 0, -ex * 7f));  // brow
+                Sph(head, new Vector3(ex * 0.15f, -0.065f, 0.19f), new Vector3(0.07f, 0.045f, 0.03f), Mat(Color.Lerp(skin, new Color(1f, 0.45f, 0.45f), 0.35f)));  // cheek
+                Sph(head, new Vector3(ex * 0.252f, -0.02f, 0), new Vector3(0.06f, 0.13f, 0.1f), mSkin);   // ear
             }
-            // mouth: dark opening + lips + tiny teeth
-            f.mouth = Sph(head, new Vector3(0, -0.125f, 0.225f), new Vector3(0.11f, 0.04f, 0.04f), mMouth);
-            Sph(head, new Vector3(0, -0.108f, 0.236f), new Vector3(0.12f, 0.03f, 0.04f), mLip);   // upper lip
-            Sph(head, new Vector3(0, -0.148f, 0.232f), new Vector3(0.11f, 0.036f, 0.04f), mLip);  // lower lip
-            Cube(head, new Vector3(0, -0.118f, 0.237f), new Vector3(0.08f, 0.015f, 0.01f), mWhite);
+            f.mouth = Sph(head, new Vector3(0, -0.13f, 0.222f), new Vector3(0.1f, 0.035f, 0.03f), mMouth);
             // hair
             if (cap)
             {
-                Sph(head, new Vector3(0, 0.12f, -0.01f), new Vector3(0.53f, 0.3f, 0.53f), mHair);   // cap crown
-                Cube(head, new Vector3(0, 0.1f, 0.29f), new Vector3(0.4f, 0.03f, 0.26f), mHair, new Vector3(14, 0, 0)); // brim
-                Sph(head, new Vector3(0, 0.27f, 0), new Vector3(0.07f, 0.05f, 0.07f), mStripe);
-                Sph(head, new Vector3(0, 0.0f, -0.24f), new Vector3(0.3f, 0.22f, 0.12f), Mat(new Color(0.1f, 0.06f, 0.04f))); // hair under cap
+                Sph(head, new Vector3(0, 0.1f, -0.01f), new Vector3(0.53f, 0.32f, 0.53f), mHair);
+                Cube(head, new Vector3(0, 0.1f, 0.29f), new Vector3(0.4f, 0.03f, 0.24f), mHair, new Vector3(14, 0, 0));
+                Sph(head, new Vector3(0, 0.26f, 0), new Vector3(0.07f, 0.05f, 0.07f), mStripe);
+                Sph(head, new Vector3(0, -0.02f, -0.22f), new Vector3(0.36f, 0.24f, 0.12f), Mat(new Color(0.1f, 0.06f, 0.04f)));
             }
             else
             {
-                Sph(head, new Vector3(0, 0.16f, -0.03f), new Vector3(0.53f, 0.3f, 0.5f), mHair);
-                Sph(head, new Vector3(0.09f, 0.22f, 0.1f), new Vector3(0.26f, 0.14f, 0.22f), mHair);   // fringe sweep
-                Sph(head, new Vector3(-0.1f, 0.21f, 0.12f), new Vector3(0.2f, 0.1f, 0.18f), mHair);
-                Sph(head, new Vector3(-0.245f, 0.05f, -0.03f), new Vector3(0.07f, 0.2f, 0.16f), mHair);  // sideburns
+                Sph(head, new Vector3(0, 0.15f, -0.03f), new Vector3(0.53f, 0.3f, 0.5f), mHair);
+                Sph(head, new Vector3(0.05f, 0.2f, 0.1f), new Vector3(0.3f, 0.13f, 0.22f), mHair);
+                Sph(head, new Vector3(-0.245f, 0.05f, -0.03f), new Vector3(0.07f, 0.2f, 0.16f), mHair);
                 Sph(head, new Vector3(0.245f, 0.05f, -0.03f), new Vector3(0.07f, 0.2f, 0.16f), mHair);
-                Sph(head, new Vector3(0, 0.0f, -0.22f), new Vector3(0.4f, 0.3f, 0.16f), mHair);         // back of head
-                // glasses: thin frames
-                var mFrame = Mat(new Color(0.05f, 0.05f, 0.07f));
-                foreach (float gx in new[] { -0.1f, 0.1f })
-                    for (int k = 0; k < 12; k++)
-                    {
-                        float a = k / 12f * Mathf.PI * 2f;
-                        Cube(head, new Vector3(gx + Mathf.Cos(a) * 0.075f, 0.06f + Mathf.Sin(a) * 0.075f, 0.245f), new Vector3(0.05f, 0.012f, 0.014f), mFrame, new Vector3(0, 0, a * Mathf.Rad2Deg + 90f));
-                    }
-                Cube(head, new Vector3(0, 0.07f, 0.245f), new Vector3(0.04f, 0.012f, 0.014f), mFrame);
-                Cube(head, new Vector3(-0.19f, 0.065f, 0.19f), new Vector3(0.012f, 0.012f, 0.12f), mFrame);
-                Cube(head, new Vector3(0.19f, 0.065f, 0.19f), new Vector3(0.012f, 0.012f, 0.12f), mFrame);
+                Sph(head, new Vector3(0, -0.01f, -0.22f), new Vector3(0.4f, 0.3f, 0.16f), mHair);
             }
 
             // ---- limbs, hands, shoes (placed every frame) ----
             f.upL = Limb(g, mShirt); f.foreL = Limb(g, mSkin); f.upR = Limb(g, mShirt); f.foreR = Limb(g, mSkin);
             f.thighL = Limb(g, mPants); f.shinL = Limb(g, mPants); f.thighR = Limb(g, mPants); f.shinR = Limb(g, mPants);
+            f.elbL = Sph(g, Vector3.zero, Vector3.one * 0.19f, mShirt); f.elbR = Sph(g, Vector3.zero, Vector3.one * 0.19f, mShirt);
+            f.kneeL = Sph(g, Vector3.zero, Vector3.one * 0.23f, mPants); f.kneeR = Sph(g, Vector3.zero, Vector3.one * 0.23f, mPants);
             f.handL = MakeHand(g, mSkin, mDarkSkin); f.handR = MakeHand(g, mSkin, mDarkSkin);
             f.shoeL = Shoe(g, Mat(cap ? new Color(0.95f, 0.3f, 0.15f) : new Color(0.96f, 0.96f, 0.98f)), mSole, mWhite); f.shoeR = Shoe(g, Mat(cap ? new Color(0.95f, 0.3f, 0.15f) : new Color(0.96f, 0.96f, 0.98f)), mSole, mWhite);
             return f;
@@ -228,14 +204,9 @@ namespace BlindDriver.Game
         static Transform MakeHand(Transform parent, Material skin, Material dark)
         {
             var h = new GameObject("Hand").transform; h.SetParent(parent, false);
-            Sph(h, Vector3.zero, new Vector3(0.11f, 0.06f, 0.12f), skin);                // palm
-            Sph(h, new Vector3(-0.075f, 0.0f, 0.02f), new Vector3(0.045f, 0.04f, 0.075f), skin, new Vector3(0, 25, 0)); // thumb
-            for (int i = 0; i < 4; i++)
-            {
-                float x = -0.038f + i * 0.026f; float len = (i == 1 || i == 2) ? 1.1f : 0.95f;
-                Cap(h, new Vector3(x, -0.004f, 0.085f), new Vector3(0.024f, 0.03f * len, 0.024f), skin, new Vector3(88, 0, 0));
-                Cap(h, new Vector3(x, -0.03f, 0.125f * len), new Vector3(0.021f, 0.022f * len, 0.021f), skin, new Vector3(30, 0, 0));
-            }
+            Sph(h, Vector3.zero, new Vector3(0.15f, 0.13f, 0.15f), skin);                       // fist
+            for (int i = 0; i < 4; i++) Sph(h, new Vector3(-0.045f + i * 0.03f, -0.02f, 0.075f), new Vector3(0.042f, 0.05f, 0.05f), skin);   // curled fingers
+            Sph(h, new Vector3(-0.07f, 0.035f, 0.045f), new Vector3(0.05f, 0.04f, 0.07f), skin); // thumb over the top
             return h;
         }
 
@@ -260,8 +231,9 @@ namespace BlindDriver.Game
             Vector3 shoulder = new Vector3(side * 0.29f, 0.5f, 0.02f);
             Vector3 elbow = (shoulder + hand) * 0.5f + new Vector3(side * 0.12f, -0.1f - sag, -0.03f);
             var up = side < 0 ? f.upL : f.upR; var fore = side < 0 ? f.foreL : f.foreR; var h = side < 0 ? f.handL : f.handR;
-            Place(up, shoulder, elbow, 0.085f);
-            Place(fore, elbow, hand, 0.075f);
+            Place(up, shoulder, elbow, 0.1f);
+            Place(fore, elbow, hand, 0.088f);
+            (side < 0 ? f.elbL : f.elbR).localPosition = elbow;
             h.localPosition = hand;
         }
 
@@ -271,8 +243,9 @@ namespace BlindDriver.Game
             Vector3 mid = (hip + foot) * 0.5f;
             Vector3 knee = new Vector3(side * 0.14f, Mathf.Max(mid.y + 0.22f, 0.12f), mid.z);
             var th = side < 0 ? f.thighL : f.thighR; var sh = side < 0 ? f.shinL : f.shinR; var shoe = side < 0 ? f.shoeL : f.shoeR;
-            Place(th, hip, knee, 0.1f);
-            Place(sh, knee, foot, 0.09f);
+            Place(th, hip, knee, 0.125f);
+            Place(sh, knee, foot, 0.105f);
+            (side < 0 ? f.kneeL : f.kneeR).localPosition = knee;
             shoe.localPosition = foot + new Vector3(0, -0.02f, 0);
             shoe.localRotation = Quaternion.Euler(shoePitch, 0, 0);
         }
@@ -390,8 +363,8 @@ namespace BlindDriver.Game
             brakePedal.localRotation = Quaternion.Euler(-35, 0, 0);
             gasPedal.localRotation = Quaternion.Euler(-35, 0, 0);
 
-            wheelFig = MakeFig(c, new Vector3(-SX, 0.82f, -0.28f), new Color(0.2f, 0.45f, 0.95f), new Color(1f, 1f, 1f), new Color(0.2f, 0.25f, 0.45f), new Color(0.82f, 0.6f, 0.45f), new Color(0.18f, 0.1f, 0.06f), false);
-            pedalsFig = MakeFig(c, new Vector3(SX, 0.82f, -0.28f), new Color(1f, 0.55f, 0.1f), new Color(0.2f, 0.2f, 0.2f), new Color(0.35f, 0.3f, 0.25f), new Color(1f, 0.85f, 0.72f), new Color(1f, 0.35f, 0.1f), true);
+            wheelFig = MakeFig(c, new Vector3(-SX, 0.82f, -0.14f), new Color(0.2f, 0.45f, 0.95f), new Color(1f, 1f, 1f), new Color(0.2f, 0.25f, 0.45f), new Color(0.82f, 0.6f, 0.45f), new Color(0.18f, 0.1f, 0.06f), false);
+            pedalsFig = MakeFig(c, new Vector3(SX, 0.82f, -0.14f), new Color(1f, 0.55f, 0.1f), new Color(0.2f, 0.2f, 0.2f), new Color(0.35f, 0.3f, 0.25f), new Color(1f, 0.85f, 0.72f), new Color(1f, 0.35f, 0.1f), true);
         }
 
         // brushed-metal pedal pad with dark rubber slats and a glowing coloured border
@@ -726,8 +699,8 @@ namespace BlindDriver.Game
             float sway = Mathf.Sin(wobble * 0.7f) * 4f * Mathf.Clamp01(Mathf.Abs(speed) / 12f);
             wheelFig.g.localRotation = Quaternion.Euler(sway * 0.5f, 0, -lean * 14f + sway);
             pedalsFig.g.localRotation = Quaternion.Euler(-gasInput * 6f + brakeInput * 12f, 0, -lean * 10f - sway);
-            wheelFig.g.localPosition = new Vector3(-SX, 0.82f + bob, -0.28f);
-            pedalsFig.g.localPosition = new Vector3(SX, 0.82f + bob, -0.28f);
+            wheelFig.g.localPosition = new Vector3(-SX, 0.82f + bob, -0.14f);
+            pedalsFig.g.localPosition = new Vector3(SX, 0.82f + bob, -0.14f);
 
             // faces: blink, mouth opens with speed, heads look into turns
             blinkT -= dt;
@@ -737,7 +710,7 @@ namespace BlindDriver.Game
             foreach (var f in new[] { wheelFig, pedalsFig })
             {
                 f.eyeL.localScale = new Vector3(1, blink, 1); f.eyeR.localScale = new Vector3(1, blink, 1);
-                f.mouth.localScale = new Vector3(0.11f, 0.04f * mouth, 0.04f);
+                f.mouth.localScale = new Vector3(0.1f, 0.035f * mouth, 0.03f);
                 f.head.localRotation = Quaternion.Euler(-brakeInput * 8f + gasInput * 4f, steer * 20f, -lean * 8f);
             }
 
