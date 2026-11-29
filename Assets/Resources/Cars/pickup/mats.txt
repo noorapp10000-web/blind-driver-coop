@@ -1,0 +1,1 @@
+{"m": [{"col": [1, 1, 1, 1], "tex": "tex0", "alpha": "OPAQUE"}, {"col": [1, 1, 1, 1], "tex": "tex3", "alpha": "BLEND"}, {"col": [1, 1, 1, 1], "tex": "tex5", "alpha": "OPAQUE"}], "swC": [0, 0, 0], "swN": [0, 0, 1], "swR": 0.16}

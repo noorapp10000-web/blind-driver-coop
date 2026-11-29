@@ -567,6 +567,7 @@ namespace BlindDriver.Game
                 string focus = fa != null ? fa.text.Trim() : "";
                 int target = -1;
                 if (focus.StartsWith("veh")) int.TryParse(focus.Substring(3), out target);
+                else if (focus.StartsWith("cab")) int.TryParse(focus.Substring(3), out target);
                 else if (focus.StartsWith("char") || focus.StartsWith("studio")) target = 0;
                 if (target >= 0 && target != vehicleIdx) vehTimer = 99f;
                 if (vehTimer > 3f)
@@ -605,6 +606,15 @@ namespace BlindDriver.Game
                     cam.transform.position = pedalView.camPos;
                     cam.transform.LookAt(pedalView.camLook);
                     driverHUD.SetSpeed(sim.speed);
+                }
+                else if (focus.StartsWith("cab"))
+                {
+                    Vector3 M = (car.FigT(true).position + car.FigT(false).position) * 0.5f + new Vector3(0, 0.3f, 0);
+                    Vector3[] cof = { new Vector3(0, 0.9f, 2.6f), new Vector3(-2.4f, 0.5f, 0.3f), new Vector3(2.0f, 1.3f, 2.2f), new Vector3(0, 3.0f, 0.4f), new Vector3(2.4f, 0.5f, 0.3f) };
+                    int ci = ((int)(tt / 4f)) % cof.Length;
+                    cam.transform.position = M + hq * cof[ci];
+                    cam.transform.LookAt(M);
+                    cam.fieldOfView = 42f;
                 }
                 else if (focus.StartsWith("studio"))
                 {

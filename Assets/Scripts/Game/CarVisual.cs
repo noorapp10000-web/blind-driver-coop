@@ -17,6 +17,9 @@ namespace BlindDriver.Game
 
         public static readonly VehicleDef[] Vehicles = {
             new VehicleDef("m_taxi", "Taxi", Kind.Model, new Color(1f, 0.78f, 0.08f)),
+            new VehicleDef("m_pickup2", "Lifted pickup", Kind.Model, new Color(0.6f, 0.6f, 0.6f)),
+            new VehicleDef("m_cop", "Police", Kind.Model, new Color(0.1f, 0.1f, 0.3f)),
+            new VehicleDef("m_van", "Truck", Kind.Model, new Color(0.9f, 0.9f, 0.9f)),
             new VehicleDef("sedan", "Sedan", Kind.Sedan, new Color(0.82f, 0.12f, 0.14f)),
             new VehicleDef("taxi", "Taxi", Kind.Taxi, new Color(1f, 0.78f, 0.08f)),
             new VehicleDef("suv", "SUV", Kind.SUV, new Color(0.12f, 0.45f, 0.28f)),
@@ -488,6 +491,7 @@ namespace BlindDriver.Game
                 m.color = col; mats[i] = m;
             }
             var model = new GameObject("Model").transform; model.SetParent(r, false);
+            float maxZ = 0f;
             using (var br = new System.IO.BinaryReader(new System.IO.MemoryStream(Resources.Load<TextAsset>("Cars/" + nm + "/model").bytes)))
             {
                 int n = br.ReadInt32();
@@ -516,6 +520,7 @@ namespace BlindDriver.Game
                     var mesh = new Mesh(); mesh.name = pn;
                     if (vc > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
                     mesh.vertices = v; mesh.normals = nr; mesh.uv = uv; mesh.triangles = tr; mesh.RecalculateBounds();
+                    if (!wheel && !steer) for (int k = 0; k < vc; k++) if (v[k].z > maxZ) maxZ = v[k].z;
                     var go = new GameObject(pn);
                     go.AddComponent<MeshFilter>().sharedMesh = mesh;
                     go.AddComponent<MeshRenderer>().sharedMaterial = mi >= 0 && mi < mats.Length ? mats[mi] : mTire;
@@ -536,7 +541,7 @@ namespace BlindDriver.Game
             modelWheelPos = new Vector3(meta.swC[0], meta.swC[1], meta.swC[2]);
             modelWheelN = new Vector3(meta.swN[0], meta.swN[1], meta.swN[2]).normalized;
             modelWheelR = meta.swR;
-            frontZ = 2.4f;
+            frontZ = maxZ > 1f ? maxZ - 0.1f : 2.4f;
             if (modelSteer == null) { modelSteer = new GameObject("NoWheel").transform; }
         }
 
