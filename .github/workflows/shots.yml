@@ -28,8 +28,10 @@ jobs:
         run: |
           sudo chmod +x build/BlindDriver.x86_64
           cd build
-          timeout 240 xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo -force-glcore || \
-          timeout 240 xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo || true
+          export LIBGL_ALWAYS_SOFTWARE=1
+          timeout 120 xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo -force-glcore -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -logFile /tmp/player.log || true
+          echo '==== PLAYER LOG ===='
+          cat /tmp/player.log 2>/dev/null | tail -120 || echo NO_PLAYER_LOG
           ls -la /tmp/bd_shot*.png || echo NO_SHOTS
           cp /tmp/bd_shot*.png . 2>/dev/null || true
 

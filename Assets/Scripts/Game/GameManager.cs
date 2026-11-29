@@ -391,14 +391,18 @@ namespace BlindDriver.Game
         // ---- CI demo/screenshot mode: autopilot a few seconds, capture frames ----
         System.Collections.IEnumerator DemoRun()
         {
+            Debug.Log("[BD-DEMO] start");
             yield return null; yield return null;
             BuildWorld(0);
             lobby.Hide();
             myRole = "wheel";
             navHUD = new NavigatorHUD(canvas);
+            Debug.Log("[BD-DEMO] world built");
             float t = 0; int shot = 0;
+            float realStart = Time.realtimeSinceStartup;
             while (t < 14f)
             {
+                if (Time.realtimeSinceStartup - realStart > 60f) { Debug.LogError("[BD-DEMO] frames not advancing, quitting"); Application.Quit(2); yield break; }
                 float dt = Time.deltaTime; t += dt;
                 track.Project(sim.pos, out float s, out float lat);
                 float steer = Mathf.Clamp(-lat * 0.15f, -1, 1);
@@ -409,9 +413,9 @@ namespace BlindDriver.Game
                 cam.transform.position = back;
                 cam.transform.LookAt(sim.pos + Vector3.up * 1.5f);
                 navHUD.SetSpeed(sim.speed);
-                if (t > 3 && shot == 0) { ScreenCapture.CaptureScreenshot("/tmp/bd_shot1.png"); shot++; }
-                if (t > 8 && shot == 1) { ScreenCapture.CaptureScreenshot("/tmp/bd_shot2.png"); shot++; }
-                if (t > 12.5f && shot == 2) { ScreenCapture.CaptureScreenshot("/tmp/bd_shot3.png"); shot++; }
+                if (t > 3 && shot == 0) { Debug.Log("[BD-DEMO] shot1"); ScreenCapture.CaptureScreenshot("/tmp/bd_shot1.png"); shot++; }
+                if (t > 8 && shot == 1) { Debug.Log("[BD-DEMO] shot2"); ScreenCapture.CaptureScreenshot("/tmp/bd_shot2.png"); shot++; }
+                if (t > 12.5f && shot == 2) { Debug.Log("[BD-DEMO] shot3"); ScreenCapture.CaptureScreenshot("/tmp/bd_shot3.png"); shot++; }
                 yield return null;
             }
             yield return new WaitForSeconds(0.5f);
