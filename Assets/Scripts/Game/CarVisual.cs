@@ -620,7 +620,7 @@ namespace BlindDriver.Game
         void BuildModelCar(Transform r, VehicleDef d, Material mTire, out float cs, out float cz, out float floorY)
         {
             string nm = d.name.Substring(2);
-            cs = 0.62f; cz = 0; floorY = 0; modelCs = cs;
+            cs = nm == "miata" ? 0.50f : nm == "pickup" ? 0.55f : nm == "cop" || nm == "taxi" ? 0.58f : nm == "pickup2" ? 0.56f : 0.6f; cz = 0; floorY = 0; modelCs = cs;
             var meta = JsonUtility.FromJson<MMeta>(Resources.Load<TextAsset>("Cars/" + nm + "/mats").text);
             var mats = new Material[meta.m.Length];
             for (int i = 0; i < mats.Length; i++)
