@@ -1129,8 +1129,8 @@ namespace BlindDriver.Game
 
             // pedals figure: hands flail, feet press pedals
             float fa = Mathf.Sin(wobble * 1.3f) * 0.05f;
-            Arm(pedalsFig, -1, new Vector3(-0.3f, 0.7f + fa, 0.4f), 0.0f);
-            Arm(pedalsFig, 1, new Vector3(0.3f, 0.78f - fa, 0.42f), 0.0f);
+            if (pedalsFig.mod) { Arm(pedalsFig, -1, new Vector3(-0.2f, 0.02f + fa, 0.34f), 0.0f); Arm(pedalsFig, 1, new Vector3(0.2f, 0.06f - fa, 0.36f), 0.0f); }
+            else { Arm(pedalsFig, -1, new Vector3(-0.3f, 0.7f + fa, 0.4f), 0.0f); Arm(pedalsFig, 1, new Vector3(0.3f, 0.78f - fa, 0.42f), 0.0f); }
             Vector3 brakeFoot = pedalsFig.g.InverseTransformPoint(cockpit.TransformPoint(brakePedal.localPosition + new Vector3(0, 0.09f - brakeInput * 0.04f, 0.0f)));
             Vector3 gasFoot = pedalsFig.g.InverseTransformPoint(cockpit.TransformPoint(gasPedal.localPosition + new Vector3(0, 0.09f - gasInput * 0.05f, 0.0f)));
             Leg(pedalsFig, -1, brakeFoot, -20f + brakeInput * 12f);
