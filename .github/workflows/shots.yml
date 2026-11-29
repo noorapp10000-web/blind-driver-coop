@@ -7,16 +7,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build Linux player
-        uses: game-ci/unity-builder@v4
+      - name: Build Linux player in Unity editor container
         env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          targetPlatform: StandaloneLinux64
-          unityVersion: 6000.0.62f1
-          buildMethod: BlindDriver.EditorTools.BuildScript.BuildLinux
+          UNITY_LICENSE_XML: ${{ secrets.UNITY_LICENSE_XML }}
+        run: |
+          mkdir -p lic
+          printf '%s' "$UNITY_LICENSE_XML" > lic/UnityEntitlementLicense.xml
+          docker run --rm -v "$PWD:/work" -w /work \
+            -v "$PWD/lic/UnityEntitlementLicense.xml:/root/.config/unity3d/Unity/licenses/UnityEntitlementLicense.xml:ro" \
+            unityci/editor:ubuntu-6000.0.62f1-linux-il2cpp-4 \
+            unity-editor -batchmode -nographics -buildTarget Linux64 \
+              -executeMethod BlindDriver.EditorTools.BuildScript.BuildLinux \
+              -quit -logFile /dev/stdout 2>&1 | tail -60
+          ls -la build/BlindDriver.x86_64
 
       - name: Install xvfb + mesa
         run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb mesa-vulkan-drivers libgl1-mesa-dri
@@ -25,8 +28,8 @@ jobs:
         run: |
           chmod +x build/BlindDriver.x86_64
           cd build
-          xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo -force-glcore || \
-          xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo || true
+          timeout 240 xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo -force-glcore || \
+          timeout 240 xvfb-run -a -s "-screen 0 1280x720x24" ./BlindDriver.x86_64 -bd-demo || true
           ls -la /tmp/bd_shot*.png || echo NO_SHOTS
           cp /tmp/bd_shot*.png . 2>/dev/null || true
 

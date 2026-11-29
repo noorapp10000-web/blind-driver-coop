@@ -31,7 +31,7 @@ namespace BlindDriver.EditorTools
         {
             PlayerSettings.productName = "Blind Driver Coop";
             PlayerSettings.companyName = "Seif";
-            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.IL2CPP);
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
 
             var report = BuildPipeline.BuildPlayer(
