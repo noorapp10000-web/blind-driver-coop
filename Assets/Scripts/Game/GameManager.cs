@@ -6,7 +6,7 @@ namespace BlindDriver.Game
 {
     public class GameManager : MonoBehaviour
     {
-        public const string RELAY_URL = "wss://blind-driver-relay.up.railway.app";
+        public const string RELAY_URL = "wss://relay-production-4900ba11.up.railway.app";
 
         enum Phase { Lobby, Countdown, Racing, Finished }
 
