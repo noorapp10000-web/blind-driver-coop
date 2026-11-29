@@ -2,71 +2,86 @@ using UnityEngine;
 
 namespace BlindDriver.Game
 {
-    // Open-top cartoon car built from primitives, with two floppy passengers:
-    // left seat = steers (hands on the wheel), right seat = pedals (feet on gas/brake).
+    // Every vehicle is built from primitives in code: closed cabin with see-through glass, body panels,
+    // wheel flares, rims, lights, a real interior (seats, dashboard, steering wheel, pedals)
+    // and two cartoon passengers: left seat steers, right seat works the pedals.
     public class CarVisual
     {
+        public enum Kind { Sedan, Taxi, SUV, Pickup, Sports, Police, Van, Fire, Tractor }
+
+        public struct VehicleDef
+        {
+            public string name, label; public Kind kind; public Color color;
+            public VehicleDef(string n, string l, Kind k, Color c) { name = n; label = l; kind = k; color = c; }
+        }
+
+        public static readonly VehicleDef[] Vehicles = {
+            new VehicleDef("sedan", "Sedan", Kind.Sedan, new Color(0.82f, 0.12f, 0.14f)),
+            new VehicleDef("taxi", "Taxi", Kind.Taxi, new Color(1f, 0.78f, 0.08f)),
+            new VehicleDef("suv", "SUV", Kind.SUV, new Color(0.12f, 0.45f, 0.28f)),
+            new VehicleDef("pickup", "Pickup", Kind.Pickup, new Color(0.14f, 0.35f, 0.78f)),
+            new VehicleDef("sports", "Sports", Kind.Sports, new Color(1f, 0.45f, 0.08f)),
+            new VehicleDef("police", "Police", Kind.Police, new Color(0.10f, 0.12f, 0.25f)),
+            new VehicleDef("van", "Van", Kind.Van, new Color(0.92f, 0.92f, 0.95f)),
+            new VehicleDef("fire", "Fire truck", Kind.Fire, new Color(0.85f, 0.08f, 0.08f)),
+            new VehicleDef("tractor", "Tractor", Kind.Tractor, new Color(0.2f, 0.62f, 0.2f)),
+        };
+
         public readonly GameObject root;
-        // set by the game each frame (0..1) so the pedals and feet animate
         public float gasInput, brakeInput;
 
-        readonly Transform[] wheels = new Transform[4];
-        readonly Transform wheelFL, wheelFR;
-        readonly Transform wheelFigure, pedalsFigure;
-        readonly Transform steeringPivot;
-        readonly Transform gasPedal, brakePedal;
-        readonly Material skinMat, shirtBlue, shirtOrange, darkMat, whiteMat, blackMat;
-        float spin, wobble;
+        // wheels: hub (steer) + spin child
+        readonly Transform[] hub = new Transform[4];
+        readonly Transform[] spinT = new Transform[4];
+        int wheelCount;
+        Transform cockpit, steeringPivot, gasPedal, brakePedal;
+        Fig wheelFig, pedalsFig;
+        Material tailMat, beamMat, glowMat;
+        Transform beamL, beamR, groundGlow;
+        float spin, wobble, blinkT = 2f;
+        float tailBase = 0.55f;
 
-        // Kenney Car Kit (CC0) models. name, length, clipHeight (above ground, cuts roof off), cabinZ shift
-        public struct VehicleDef { public string name, label; public float length, clip, cabinZ; public VehicleDef(string n, string l, float len, float clip, float cz) { name = n; label = l; length = len; this.clip = clip; cabinZ = cz; } }
-        public static readonly VehicleDef[] Vehicles = {
-            new VehicleDef("sedan", "Sedan", 4.3f, 0.95f, 0f),
-            new VehicleDef("taxi", "Taxi", 4.3f, 0.95f, 0f),
-            new VehicleDef("suv", "SUV", 4.5f, 1.05f, 0f),
-            new VehicleDef("truck-flat", "Pickup", 4.8f, 1.0f, 0f),
-            new VehicleDef("race", "Race", 4.2f, 1.2f, 0f),
-            new VehicleDef("tractor", "Tractor", 4.4f, 1.6f, 0f),
-            new VehicleDef("police", "Police", 4.4f, 0.95f, 0f),
-            new VehicleDef("van", "Van", 4.6f, 1.05f, 0f),
-            new VehicleDef("firetruck", "Fire truck", 5.8f, 1.3f, 0f),
-            new VehicleDef("ambulance", "Ambulance", 5.2f, 1.2f, 0f),
-        };
-        Material kenneyMat;
-        float clipH = 10000f;
-        Transform[] kWheels = new Transform[4];
-        Quaternion[] kWheelBase = new Quaternion[4];
-        bool kenney;
+        const float SX = 0.62f;
 
-        // limbs: capsule transforms updated every frame
-        Transform wThighL, wShinL, wThighR, wShinR, wUpL, wForeL, wUpR, wForeR;
-        Transform pThighL, pShinL, pThighR, pShinR, pUpL, pForeL, pUpR, pForeR;
-
-        static Material Mat(Color c)
+        // ---------- materials / primitives ----------
+        static Material Mat(Color c, float emis = 0f)
         {
             var m = new Material(Shader.Find("BlindDriver/FlatLit"));
             m.color = c;
+            if (emis > 0f) m.SetFloat("_Emis", emis);
             return m;
         }
 
-        static Transform Prim(PrimitiveType t, Transform parent, Vector3 pos, Vector3 scale, Material m)
+        static Color Shade(Color c, float k) { return new Color(c.r * k, c.g * k, c.b * k, 1f); }
+
+        static Material Glassy(Color c)
+        {
+            var m = new Material(Shader.Find("BlindDriver/FlatLit"));
+            m.color = c;
+            m.SetFloat("_ZW", 0f);
+            m.renderQueue = 3000;
+            return m;
+        }
+
+        static Transform P(PrimitiveType t, Transform parent, Vector3 pos, Vector3 scale, Material m, Vector3 euler = default(Vector3), bool cast = true)
         {
             var g = GameObject.CreatePrimitive(t);
             var col = g.GetComponent<Collider>();
             if (col != null) Object.Destroy(col);
             g.transform.SetParent(parent, false);
             g.transform.localPosition = pos;
+            g.transform.localRotation = Quaternion.Euler(euler);
             g.transform.localScale = scale;
-            g.GetComponent<Renderer>().sharedMaterial = m;
+            var rd = g.GetComponent<Renderer>();
+            rd.sharedMaterial = m;
+            if (!cast) rd.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return g.transform;
         }
+        static Transform Cube(Transform p, Vector3 pos, Vector3 s, Material m, Vector3 e = default(Vector3)) { return P(PrimitiveType.Cube, p, pos, s, m, e); }
+        static Transform Sph(Transform p, Vector3 pos, Vector3 s, Material m, Vector3 e = default(Vector3)) { return P(PrimitiveType.Sphere, p, pos, s, m, e); }
+        static Transform Cap(Transform p, Vector3 pos, Vector3 s, Material m, Vector3 e = default(Vector3)) { return P(PrimitiveType.Capsule, p, pos, s, m, e); }
+        static Transform Pane(Transform p, Vector3 pos, Vector3 s, Material m, Vector3 e = default(Vector3)) { return P(PrimitiveType.Cube, p, pos, s, m, e, false); }
 
-        static Transform Limb(Transform parent, Material m)
-        {
-            return Prim(PrimitiveType.Capsule, parent, Vector3.zero, Vector3.one * 0.1f, m);
-        }
-
-        // stretch a capsule between two points in the parent's local space
         static void Place(Transform t, Vector3 a, Vector3 b, float radius)
         {
             Vector3 d = b - a;
@@ -77,245 +92,554 @@ namespace BlindDriver.Game
             t.localScale = new Vector3(radius * 2f, len * 0.5f, radius * 2f);
         }
 
-        public CarVisual(Material body, Material dark, int vehicle = -1)
+        // ---------- characters ----------
+        class Fig
         {
-            darkMat = dark;
-            skinMat = Mat(new Color(0.98f, 0.84f, 0.72f));
-            shirtBlue = Mat(new Color(0.2f, 0.45f, 0.95f));
-            shirtOrange = Mat(new Color(1f, 0.55f, 0.1f));
-            whiteMat = Mat(Color.white);
-            blackMat = Mat(new Color(0.05f, 0.05f, 0.05f));
-            var seatMat = Mat(new Color(0.22f, 0.2f, 0.24f));
-            var chrome = Mat(new Color(0.8f, 0.82f, 0.85f));
-            var lampY = Mat(new Color(1f, 0.95f, 0.5f));
-            var lampR = Mat(new Color(0.9f, 0.1f, 0.1f));
-            var glass = Mat(new Color(0.6f, 0.8f, 0.95f));
-            var trim = Mat(new Color(0.95f, 0.95f, 0.95f));
+            public Transform g, upL, foreL, upR, foreR, thighL, shinL, thighR, shinR, handL, handR, shoeL, shoeR;
+            public Transform eyeL, eyeR, mouth, head;
+        }
 
-            root = new GameObject("Car");
+        Fig MakeFig(Transform parent, Vector3 pos, Color shirt, Color stripe, Color pants, Color skin, Color hair, bool cap)
+        {
+            var f = new Fig();
+            var g = new GameObject("Figure").transform;
+            g.SetParent(parent, false);
+            g.localPosition = pos;
+            f.g = g;
+            var mShirt = Mat(shirt); var mStripe = Mat(stripe); var mPants = Mat(pants);
+            var mSkin = Mat(skin); var mHair = Mat(hair);
+            var mWhite = Mat(Color.white); var mBlack = Mat(new Color(0.04f, 0.04f, 0.05f));
+            var mShoe = Mat(new Color(0.96f, 0.96f, 0.98f)); var mSole = Mat(new Color(0.12f, 0.12f, 0.14f));
+            var mDarkSkin = Mat(Shade(skin, 0.82f));
+            var mMouth = Mat(new Color(0.5f, 0.08f, 0.1f));
+
+            // torso, belt, hips
+            Cap(g, new Vector3(0, 0.34f, 0), new Vector3(0.54f, 0.34f, 0.38f), mShirt);
+            Sph(g, new Vector3(0, 0.40f, 0.02f), new Vector3(0.56f, 0.08f, 0.4f), mStripe);
+            Sph(g, new Vector3(0, 0.10f, 0), new Vector3(0.50f, 0.10f, 0.36f), mBlack);
+            Sph(g, new Vector3(0, 0.0f, 0), new Vector3(0.5f, 0.26f, 0.36f), mPants);
+            // collar and neck
+            Cap(g, new Vector3(0, 0.62f, 0.0f), new Vector3(0.16f, 0.1f, 0.16f), mSkin);
+            Sph(g, new Vector3(0, 0.58f, 0.0f), new Vector3(0.3f, 0.1f, 0.24f), mShirt);
+
+            // head
+            var head = new GameObject("Head").transform;
+            head.SetParent(g, false); head.localPosition = new Vector3(0, 0.9f, 0.02f);
+            f.head = head;
+            Sph(head, Vector3.zero, Vector3.one * 0.52f, mSkin);
+            Sph(head, new Vector3(-0.26f, -0.01f, 0), new Vector3(0.1f, 0.16f, 0.09f), mSkin); // ears
+            Sph(head, new Vector3(0.26f, -0.01f, 0), new Vector3(0.1f, 0.16f, 0.09f), mSkin);
+            Sph(head, new Vector3(0, -0.04f, 0.26f), new Vector3(0.1f, 0.09f, 0.1f), mDarkSkin); // nose
+            // eyes
+            f.eyeL = new GameObject("EyeL").transform; f.eyeR = new GameObject("EyeR").transform;
+            f.eyeL.SetParent(head, false); f.eyeR.SetParent(head, false);
+            f.eyeL.localPosition = new Vector3(-0.115f, 0.06f, 0.215f); f.eyeR.localPosition = new Vector3(0.115f, 0.06f, 0.215f);
+            foreach (var e in new[] { f.eyeL, f.eyeR })
+            {
+                Sph(e, Vector3.zero, new Vector3(0.14f, 0.17f, 0.08f), mWhite);
+                Sph(e, new Vector3(0, -0.005f, 0.035f), new Vector3(0.075f, 0.09f, 0.04f), mBlack);
+                Sph(e, new Vector3(0.015f, 0.025f, 0.058f), new Vector3(0.025f, 0.025f, 0.02f), mWhite);
+            }
+            Cube(head, new Vector3(-0.115f, 0.17f, 0.22f), new Vector3(0.14f, 0.025f, 0.03f), mHair, new Vector3(0, 0, -8));
+            Cube(head, new Vector3(0.115f, 0.17f, 0.22f), new Vector3(0.14f, 0.025f, 0.03f), mHair, new Vector3(0, 0, 8));
+            // mouth + teeth
+            f.mouth = Sph(head, new Vector3(0, -0.14f, 0.225f), new Vector3(0.17f, 0.06f, 0.06f), mMouth);
+            Cube(head, new Vector3(0, -0.118f, 0.255f), new Vector3(0.12f, 0.02f, 0.015f), mWhite);
+            // hair or cap
+            if (cap)
+            {
+                Sph(head, new Vector3(0, 0.12f, -0.01f), new Vector3(0.55f, 0.3f, 0.55f), mHair);
+                Cube(head, new Vector3(0, 0.1f, 0.3f), new Vector3(0.42f, 0.035f, 0.3f), mHair, new Vector3(12, 0, 0));
+                Sph(head, new Vector3(0, 0.27f, 0), new Vector3(0.08f, 0.06f, 0.08f), mStripe);
+            }
+            else
+            {
+                Sph(head, new Vector3(0, 0.15f, -0.04f), new Vector3(0.55f, 0.28f, 0.52f), mHair);
+                Sph(head, new Vector3(0.08f, 0.2f, 0.12f), new Vector3(0.26f, 0.14f, 0.2f), mHair);
+                Sph(head, new Vector3(-0.27f, 0.04f, -0.02f), new Vector3(0.08f, 0.2f, 0.14f), mHair);
+                Sph(head, new Vector3(0.27f, 0.04f, -0.02f), new Vector3(0.08f, 0.2f, 0.14f), mHair);
+            }
+
+            // limbs + hands + shoes (placed every frame)
+            f.upL = Limb(g, mShirt); f.foreL = Limb(g, mSkin); f.upR = Limb(g, mShirt); f.foreR = Limb(g, mSkin);
+            f.thighL = Limb(g, mPants); f.shinL = Limb(g, mPants); f.thighR = Limb(g, mPants); f.shinR = Limb(g, mPants);
+            f.handL = Sph(g, Vector3.zero, Vector3.one * 0.19f, mSkin); f.handR = Sph(g, Vector3.zero, Vector3.one * 0.19f, mSkin);
+            f.shoeL = Shoe(g, mShoe, mSole); f.shoeR = Shoe(g, mShoe, mSole);
+            return f;
+        }
+
+        static Transform Limb(Transform parent, Material m) { return P(PrimitiveType.Capsule, parent, Vector3.zero, Vector3.one * 0.1f, m); }
+
+        static Transform Shoe(Transform parent, Material m, Material sole)
+        {
+            var s = new GameObject("Shoe").transform;
+            s.SetParent(parent, false);
+            Sph(s, new Vector3(0, 0, 0.07f), new Vector3(0.2f, 0.15f, 0.38f), m);
+            Cube(s, new Vector3(0, -0.07f, 0.07f), new Vector3(0.2f, 0.035f, 0.36f), sole);
+            return s;
+        }
+
+        static void Arm(Fig f, float side, Vector3 hand, float sag)
+        {
+            Vector3 shoulder = new Vector3(side * 0.29f, 0.5f, 0.02f);
+            Vector3 elbow = (shoulder + hand) * 0.5f + new Vector3(side * 0.12f, -0.1f - sag, -0.03f);
+            var up = side < 0 ? f.upL : f.upR; var fore = side < 0 ? f.foreL : f.foreR; var h = side < 0 ? f.handL : f.handR;
+            Place(up, shoulder, elbow, 0.085f);
+            Place(fore, elbow, hand, 0.075f);
+            h.localPosition = hand;
+        }
+
+        static void Leg(Fig f, float side, Vector3 foot, float shoePitch)
+        {
+            Vector3 hip = new Vector3(side * 0.14f, 0.02f, 0.05f);
+            Vector3 mid = (hip + foot) * 0.5f;
+            Vector3 knee = new Vector3(side * 0.14f, Mathf.Max(mid.y + 0.22f, 0.12f), mid.z);
+            var th = side < 0 ? f.thighL : f.thighR; var sh = side < 0 ? f.shinL : f.shinR; var shoe = side < 0 ? f.shoeL : f.shoeR;
+            Place(th, hip, knee, 0.1f);
+            Place(sh, knee, foot, 0.09f);
+            shoe.localPosition = foot + new Vector3(0, -0.02f, 0);
+            shoe.localRotation = Quaternion.Euler(shoePitch, 0, 0);
+        }
+
+        // ---------- wheels ----------
+        void MakeWheel(Transform r, int idx, Vector3 pos, float rad, float width, Material tire, Material rim, Material hubcap)
+        {
+            float side = Mathf.Sign(pos.x);
+            var h = new GameObject("Wheel").transform;
+            h.SetParent(r, false); h.localPosition = pos;
+            var s = new GameObject("Spin").transform;
+            s.SetParent(h, false);
+            P(PrimitiveType.Cylinder, s, Vector3.zero, new Vector3(rad * 2f, width * 0.5f, rad * 2f), tire, new Vector3(0, 0, 90));
+            P(PrimitiveType.Cylinder, s, new Vector3(side * width * 0.28f, 0, 0), new Vector3(rad * 1.3f, width * 0.5f, rad * 1.3f), rim, new Vector3(0, 0, 90));
+            for (int i = 0; i < 5; i++)
+                Cube(s, new Vector3(side * (width * 0.5f + 0.004f), 0, 0), new Vector3(0.025f, rad * 1.18f, 0.06f), tire, new Vector3(i * 36f, 0, 0));
+            Sph(s, new Vector3(side * (width * 0.5f + 0.01f), 0, 0), new Vector3(0.09f, 0.14f, 0.14f), hubcap);
+            if (idx < 4) { hub[idx] = h; spinT[idx] = s; if (idx + 1 > wheelCount) wheelCount = idx + 1; }
+        }
+
+        // ---------- constructor ----------
+        public CarVisual(Material body, Material dark, int vehicle = 0)
+        {
+            var d = Vehicles[((vehicle % Vehicles.Length) + Vehicles.Length) % Vehicles.Length];
+            root = new GameObject("Car_" + d.name);
             var r = root.transform;
 
-            if (vehicle >= 0) TryLoadKenney(r, Vehicles[vehicle % Vehicles.Length]);
-            if (!kenney) {
-            // chassis, hood, trunk, door panels, bumpers
-            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.5f, 0), new Vector3(1.9f, 0.35f, 4.1f), body);
-            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.78f, 1.45f), new Vector3(1.8f, 0.3f, 1.25f), body);
-            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.78f, -1.55f), new Vector3(1.8f, 0.3f, 0.95f), body);
-            Prim(PrimitiveType.Cube, r, new Vector3(-0.93f, 0.85f, -0.1f), new Vector3(0.14f, 0.5f, 1.9f), body);
-            Prim(PrimitiveType.Cube, r, new Vector3(0.93f, 0.85f, -0.1f), new Vector3(0.14f, 0.5f, 1.9f), body);
-            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.38f, 2.12f), new Vector3(1.95f, 0.22f, 0.18f), dark);
-            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.38f, -2.12f), new Vector3(1.95f, 0.22f, 0.18f), dark);
-            // racing stripe
-            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.95f, 1.45f), new Vector3(0.35f, 0.02f, 1.2f), trim);
-            // floor inside
-            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.62f, -0.1f), new Vector3(1.6f, 0.05f, 1.9f), dark);
-            // headlights, tail lights, grille
-            Prim(PrimitiveType.Sphere, r, new Vector3(-0.6f, 0.82f, 2.04f), new Vector3(0.3f, 0.3f, 0.2f), lampY);
-            Prim(PrimitiveType.Sphere, r, new Vector3(0.6f, 0.82f, 2.04f), new Vector3(0.3f, 0.3f, 0.2f), lampY);
-            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.72f, 2.08f), new Vector3(0.7f, 0.2f, 0.06f), chrome);
-            Prim(PrimitiveType.Cube, r, new Vector3(-0.6f, 0.85f, -2.06f), new Vector3(0.3f, 0.14f, 0.06f), lampR);
-            Prim(PrimitiveType.Cube, r, new Vector3(0.6f, 0.85f, -2.06f), new Vector3(0.3f, 0.14f, 0.06f), lampR);
-            // windshield frame + glass
-            Prim(PrimitiveType.Cube, r, new Vector3(-0.88f, 1.2f, 0.85f), new Vector3(0.08f, 0.7f, 0.08f), chrome).localRotation = Quaternion.Euler(-25, 0, 0);
-            Prim(PrimitiveType.Cube, r, new Vector3(0.88f, 1.2f, 0.85f), new Vector3(0.08f, 0.7f, 0.08f), chrome).localRotation = Quaternion.Euler(-25, 0, 0);
-            Prim(PrimitiveType.Cube, r, new Vector3(0, 1.52f, 0.72f), new Vector3(1.84f, 0.07f, 0.07f), chrome);
-            Prim(PrimitiveType.Cube, r, new Vector3(0, 1.2f, 0.85f), new Vector3(1.7f, 0.62f, 0.02f), glass).localRotation = Quaternion.Euler(-25, 0, 0);
-            // roll bar behind seats
-            Prim(PrimitiveType.Cube, r, new Vector3(0, 1.28f, -0.78f), new Vector3(1.75f, 0.07f, 0.07f), chrome);
-            Prim(PrimitiveType.Cube, r, new Vector3(-0.8f, 1.05f, -0.78f), new Vector3(0.07f, 0.5f, 0.07f), chrome);
-            Prim(PrimitiveType.Cube, r, new Vector3(0.8f, 1.05f, -0.78f), new Vector3(0.07f, 0.5f, 0.07f), chrome);
-            } // end primitive body
-            // dashboard
-            Prim(PrimitiveType.Cube, r, new Vector3(0, 0.98f, 0.8f), new Vector3(1.7f, 0.28f, 0.3f), dark);
-            Prim(PrimitiveType.Cube, r, new Vector3(-0.45f, 1.16f, 0.82f), new Vector3(0.45f, 0.14f, 0.06f), glass);
-            // seats
+            var mBody = Mat(d.color);
+            var mTrim = Mat(Shade(d.color, 0.45f));
+            var mDark = Mat(new Color(0.1f, 0.1f, 0.12f));
+            var mChrome = Mat(new Color(0.85f, 0.87f, 0.9f));
+            var mGlass = Glassy(new Color(0.55f, 0.78f, 0.92f, 0.3f));
+            var mTire = Mat(new Color(0.07f, 0.07f, 0.08f));
+            var mRim = Mat(new Color(0.82f, 0.84f, 0.88f));
+            var mWhite = Mat(new Color(0.97f, 0.97f, 0.98f));
+            var mHead = Mat(new Color(1f, 0.97f, 0.8f), 0.9f);
+            tailMat = Mat(new Color(0.55f, 0.04f, 0.05f));
+            var mAmber = Mat(new Color(1f, 0.6f, 0.1f), 0.6f);
+
+            float cs, cz, floorY;
+            switch (d.kind)
+            {
+                case Kind.Tractor: BuildTractor(r, d, mBody, mDark, mChrome, mTire, mRim, mGlass, mHead, out cs, out cz, out floorY); break;
+                case Kind.Fire: BuildFire(r, d, mBody, mDark, mChrome, mTire, mRim, mGlass, mHead, mWhite, out cs, out cz, out floorY); break;
+                default: BuildCar(r, d, mBody, mTrim, mDark, mChrome, mGlass, mTire, mRim, mWhite, mHead, mAmber, out cs, out cz, out floorY); break;
+            }
+
+            BuildBeams(r, d);
+            BuildCockpit(r, cs, cz, floorY, mDark, mChrome);
+        }
+
+        // ---------- cockpit: interior + characters ----------
+        void BuildCockpit(Transform r, float cs, float cz, float floorY, Material mDark, Material mChrome)
+        {
+            cockpit = new GameObject("Cockpit").transform;
+            cockpit.SetParent(r, false);
+            cockpit.localScale = Vector3.one * cs;
+            cockpit.localPosition = new Vector3(0, floorY - 0.62f * cs, cz);
+            var c = cockpit;
+            var mSeat = Mat(new Color(0.24f, 0.2f, 0.2f));
+            var mSeatHi = Mat(new Color(0.36f, 0.3f, 0.28f));
+            var mDash = Mat(new Color(0.13f, 0.13f, 0.16f));
+            var mDial = Mat(new Color(0.25f, 0.9f, 1f), 0.9f);
+            var mMetal = Mat(new Color(0.65f, 0.67f, 0.7f));
+
+            Cube(c, new Vector3(0, 0.6f, -0.1f), new Vector3(1.9f, 0.05f, 2.0f), Mat(new Color(0.2f, 0.2f, 0.22f)));
             foreach (int s in new[] { -1, 1 })
             {
-                Prim(PrimitiveType.Cube, r, new Vector3(s * 0.45f, 0.72f, -0.25f), new Vector3(0.62f, 0.14f, 0.62f), seatMat);
-                Prim(PrimitiveType.Cube, r, new Vector3(s * 0.45f, 1.0f, -0.58f), new Vector3(0.62f, 0.55f, 0.12f), seatMat);
+                Cube(c, new Vector3(s * SX, 0.72f, -0.25f), new Vector3(0.62f, 0.14f, 0.62f), mSeat);
+                Cube(c, new Vector3(s * SX, 1.02f, -0.58f), new Vector3(0.62f, 0.58f, 0.12f), mSeat, new Vector3(-8, 0, 0));
+                Cube(c, new Vector3(s * SX, 1.38f, -0.6f), new Vector3(0.34f, 0.2f, 0.1f), mSeatHi);
             }
+            // dashboard with gauge cluster and vents
+            Cube(c, new Vector3(0, 0.98f, 0.85f), new Vector3(2.0f, 0.28f, 0.32f), mDash);
+            Cube(c, new Vector3(0, 1.14f, 0.78f), new Vector3(2.0f, 0.06f, 0.4f), mDash);
+            Cube(c, new Vector3(-SX, 1.17f, 0.64f), new Vector3(0.36f, 0.12f, 0.03f), mDial);
+            for (int i = 0; i < 3; i++) Cube(c, new Vector3(0.1f + i * 0.14f, 1.0f, 0.68f), new Vector3(0.1f, 0.03f, 0.02f), mMetal);
+            Cube(c, new Vector3(0, 0.78f, 0.2f), new Vector3(0.2f, 0.18f, 1.0f), mDash);  // center console
+            Cube(c, new Vector3(0.05f, 0.9f, 0.1f), new Vector3(0.04f, 0.2f, 0.04f), mMetal); // gear stick
+            Sph(c, new Vector3(0.05f, 1.02f, 0.1f), Vector3.one * 0.1f, mDark);
+            // door panels
+            Cube(c, new Vector3(-1.0f, 0.88f, -0.1f), new Vector3(0.1f, 0.5f, 1.9f), mDash);
+            Cube(c, new Vector3(1.0f, 0.88f, -0.1f), new Vector3(0.1f, 0.5f, 1.9f), mDash);
 
-            if (!kenney) {
-            wheels[0] = Wheel(dark, chrome, -0.98f, 1.3f); wheels[1] = Wheel(dark, chrome, 0.98f, 1.3f);
-            wheels[2] = Wheel(dark, chrome, -0.98f, -1.3f); wheels[3] = Wheel(dark, chrome, 0.98f, -1.3f);
-            wheelFL = wheels[0]; wheelFR = wheels[1];
-            }
-
-            // steering wheel: ring of cubes + spokes, in a tilted pivot
+            // steering wheel
             var sp = new GameObject("SteeringPivot");
-            sp.transform.SetParent(r, false);
-            sp.transform.localPosition = new Vector3(-0.45f, 1.18f, 0.5f);
+            sp.transform.SetParent(c, false);
+            sp.transform.localPosition = new Vector3(-SX, 1.18f, 0.5f);
             steeringPivot = sp.transform;
-            for (int i = 0; i < 14; i++)
+            var mWheel = Mat(new Color(0.09f, 0.09f, 0.1f));
+            for (int i = 0; i < 18; i++)
             {
-                float a = i / 14f * Mathf.PI * 2f;
-                var seg = Prim(PrimitiveType.Cube, steeringPivot, new Vector3(Mathf.Cos(a) * 0.24f, Mathf.Sin(a) * 0.24f, 0), new Vector3(0.12f, 0.07f, 0.07f), dark);
-                seg.localRotation = Quaternion.Euler(0, 0, a * Mathf.Rad2Deg + 90f);
+                float a = i / 18f * Mathf.PI * 2f;
+                Cube(steeringPivot, new Vector3(Mathf.Cos(a) * 0.25f, Mathf.Sin(a) * 0.25f, 0), new Vector3(0.12f, 0.07f, 0.075f), mWheel, new Vector3(0, 0, a * Mathf.Rad2Deg + 90f));
             }
-            Prim(PrimitiveType.Cube, steeringPivot, Vector3.zero, new Vector3(0.48f, 0.05f, 0.05f), dark);
-            Prim(PrimitiveType.Cube, steeringPivot, new Vector3(0, -0.12f, 0), new Vector3(0.05f, 0.24f, 0.05f), dark);
-            Prim(PrimitiveType.Sphere, steeringPivot, Vector3.zero, new Vector3(0.14f, 0.14f, 0.1f), Mat(new Color(0.9f, 0.7f, 0.1f)));
+            Cube(steeringPivot, Vector3.zero, new Vector3(0.5f, 0.05f, 0.05f), mWheel);
+            Cube(steeringPivot, new Vector3(0, -0.125f, 0), new Vector3(0.05f, 0.25f, 0.05f), mWheel);
+            Sph(steeringPivot, Vector3.zero, new Vector3(0.16f, 0.16f, 0.1f), Mat(new Color(0.95f, 0.75f, 0.1f)));
+            Cube(c, new Vector3(-SX, 1.05f, 0.62f), new Vector3(0.07f, 0.07f, 0.3f), mMetal, new Vector3(20, 0, 0)); // column
             steeringPivot.localRotation = Quaternion.Euler(-20, 0, 0);
 
-            // pedals on the floor under the right seat
-            brakePedal = Prim(PrimitiveType.Cube, r, new Vector3(0.28f, 0.7f, 0.58f), new Vector3(0.2f, 0.04f, 0.2f), Mat(new Color(0.85f, 0.1f, 0.1f)));
-            gasPedal = Prim(PrimitiveType.Cube, r, new Vector3(0.62f, 0.7f, 0.58f), new Vector3(0.13f, 0.04f, 0.28f), Mat(new Color(0.2f, 0.2f, 0.22f)));
+            // pedals under the right seat player's feet
+            brakePedal = Cube(c, new Vector3(SX - 0.17f, 0.7f, 0.58f), new Vector3(0.2f, 0.04f, 0.2f), Mat(new Color(0.85f, 0.1f, 0.1f)));
+            gasPedal = Cube(c, new Vector3(SX + 0.18f, 0.7f, 0.58f), new Vector3(0.13f, 0.04f, 0.28f), Mat(new Color(0.2f, 0.2f, 0.22f)));
             brakePedal.localRotation = Quaternion.Euler(-35, 0, 0);
             gasPedal.localRotation = Quaternion.Euler(-35, 0, 0);
 
-            wheelFigure = Figure(new Vector3(-0.45f, 0.82f, -0.28f), shirtBlue, new Color(0.35f, 0.2f, 0.1f),
-                out wUpL, out wForeL, out wUpR, out wForeR, out wThighL, out wShinL, out wThighR, out wShinR);
-            pedalsFigure = Figure(new Vector3(0.45f, 0.82f, -0.28f), shirtOrange, new Color(1f, 0.35f, 0.1f),
-                out pUpL, out pForeL, out pUpR, out pForeR, out pThighL, out pShinL, out pThighR, out pShinR);
+            wheelFig = MakeFig(c, new Vector3(-SX, 0.82f, -0.28f), new Color(0.2f, 0.45f, 0.95f), new Color(1f, 1f, 1f), new Color(0.2f, 0.25f, 0.45f), new Color(0.82f, 0.6f, 0.45f), new Color(0.18f, 0.1f, 0.06f), false);
+            pedalsFig = MakeFig(c, new Vector3(SX, 0.82f, -0.28f), new Color(1f, 0.55f, 0.1f), new Color(0.2f, 0.2f, 0.2f), new Color(0.35f, 0.3f, 0.25f), new Color(1f, 0.85f, 0.72f), new Color(1f, 0.35f, 0.1f), true);
         }
 
-        void TryLoadKenney(Transform r, VehicleDef def)
+        // ---------- headlight beams (lights on) ----------
+        void BuildBeams(Transform r, VehicleDef d)
         {
-            var prefab = Resources.Load<GameObject>("Cars/" + def.name);
-            if (prefab == null) { Debug.Log("BD-DEMO model missing " + def.name); return; }
-            var tex = Resources.Load<Texture2D>("Cars/Textures/colormap");
-            if (tex != null) tex.filterMode = FilterMode.Point;
-            kenneyMat = new Material(Shader.Find("BlindDriver/FlatLit"));
-            if (tex != null) kenneyMat.SetTexture("_MainTex", tex);
-            var holder = new GameObject("Body").transform;
-            holder.SetParent(r, false);
-            var inst = Object.Instantiate(prefab, holder);
-            inst.transform.localPosition = Vector3.zero;
-            inst.transform.localRotation = Quaternion.identity;
-            foreach (var rd in inst.GetComponentsInChildren<Renderer>())
+            beamMat = Glassy(new Color(1f, 0.95f, 0.7f, 0.10f));
+            beamMat.SetFloat("_Emis", 1f);
+            float front = frontZ, hy = headY, hx = headX;
+            beamL = P(PrimitiveType.Sphere, r, new Vector3(-hx, hy, front + 3.2f), new Vector3(0.7f, 0.5f, 7f), beamMat, Vector3.zero, false);
+            beamR = P(PrimitiveType.Sphere, r, new Vector3(hx, hy, front + 3.2f), new Vector3(0.7f, 0.5f, 7f), beamMat, Vector3.zero, false);
+            glowMat = Glassy(new Color(1f, 0.95f, 0.65f, 0.16f)); glowMat.SetFloat("_Emis", 1f);
+            groundGlow = P(PrimitiveType.Quad, r, new Vector3(0, 0.05f, front + 4.2f), new Vector3(2.6f, 7.5f, 1f), glowMat, new Vector3(90, 0, 0), false);
+        }
+
+        float frontZ = 2.2f, headY = 0.72f, headX = 0.6f;
+
+        // ---------- car-like bodies ----------
+        void BuildCar(Transform r, VehicleDef d, Material mBody, Material mTrim, Material mDark, Material mChrome, Material mGlass,
+            Material mTire, Material mRim, Material mWhite, Material mHead, Material mAmber, out float cs, out float cz, out float floorY)
+        {
+            float L = 4.4f, W = 1.86f, gc = 0.30f, wr = 0.37f, wz = 1.38f;
+            float cabBase = 0.84f, cabZ = -0.05f, cabL = 1.9f, cabH = 0.62f, lean = 28f;
+            bool roof = true;
+            cs = 0.6f; cz = 0.12f; floorY = 0.5f;
+            switch (d.kind)
             {
-                var mats = new Material[rd.sharedMaterials.Length];
-                for (int i = 0; i < mats.Length; i++) mats[i] = kenneyMat;
-                rd.sharedMaterials = mats;
+                case Kind.SUV: L = 4.6f; W = 1.96f; gc = 0.38f; wr = 0.43f; wz = 1.45f; cabBase = 0.98f; cabZ = -0.25f; cabL = 2.5f; cabH = 0.74f; lean = 14f; cs = 0.66f; cz = 0.05f; floorY = 0.6f; break;
+                case Kind.Pickup: L = 5.0f; W = 1.96f; gc = 0.38f; wr = 0.43f; wz = 1.55f; cabBase = 0.98f; cabZ = 0.62f; cabL = 1.5f; cabH = 0.72f; lean = 20f; cs = 0.62f; cz = 0.8f; floorY = 0.58f; break;
+                case Kind.Sports: L = 4.3f; W = 1.98f; gc = 0.22f; wr = 0.36f; wz = 1.32f; cabBase = 0.66f; cabZ = 0.2f; cabL = 1.3f; cabH = 0.4f; lean = 38f; roof = false; cs = 0.82f; cz = 0.2f; floorY = 0.42f; break;
+                case Kind.Van: L = 4.7f; W = 1.96f; gc = 0.34f; wr = 0.4f; wz = 1.45f; cabBase = 0.9f; cabZ = -0.2f; cabL = 3.1f; cabH = 0.95f; lean = 18f; cs = 0.66f; cz = 0.5f; floorY = 0.58f; break;
             }
-            // fit: length along z
-            var b = new Bounds(inst.transform.position, Vector3.zero);
-            foreach (var rd in inst.GetComponentsInChildren<Renderer>()) b.Encapsulate(rd.bounds);
-            float sc = def.length / Mathf.Max(b.size.z, 0.01f);
-            Debug.Log("BD-DEMO model " + def.name + " size " + b.size + " scale " + sc);
-            holder.localScale = Vector3.one * sc;
-            holder.localPosition = new Vector3(0, -b.min.y * sc + 0.0f, 0);
-            string[] wn = { "wheel-front-left", "wheel-front-right", "wheel-back-left", "wheel-back-right" };
-            foreach (var t in inst.GetComponentsInChildren<Transform>())
-                for (int i = 0; i < 4; i++)
-                    if (t.name == wn[i]) { kWheels[i] = t; kWheelBase[i] = t.localRotation; }
-            clipH = def.clip;
-            kenney = true;
-        }
+            float hl = L / 2f;
+            frontZ = hl - 0.05f;
+            float lowerH = cabBase - gc;
+            bool van = d.kind == Kind.Van, pick = d.kind == Kind.Pickup, sports = d.kind == Kind.Sports;
 
-        Transform Wheel(Material tyre, Material rim, float x, float z)
-        {
-            var hub = new GameObject("Wheel").transform;
-            hub.SetParent(root.transform, false);
-            hub.localPosition = new Vector3(x, 0.4f, z);
-            var w = Prim(PrimitiveType.Cylinder, hub, Vector3.zero, new Vector3(0.8f, 0.2f, 0.8f), tyre);
-            w.localRotation = Quaternion.Euler(0, 0, 90);
-            var cap = Prim(PrimitiveType.Cylinder, hub, new Vector3(Mathf.Sign(x) * 0.1f, 0, 0), new Vector3(0.42f, 0.22f, 0.42f), rim);
-            cap.localRotation = Quaternion.Euler(0, 0, 90);
-            // a bar on the rim so the wheel visibly spins
-            Prim(PrimitiveType.Cube, hub, new Vector3(Mathf.Sign(x) * 0.2f, 0, 0), new Vector3(0.04f, 0.5f, 0.1f), tyre);
-            return hub;
-        }
-
-        // Human-Fall-Flat-ish: big round head with face, soft torso, floppy limbs
-        Transform Figure(Vector3 pos, Material shirt, Color hairColor,
-            out Transform upL, out Transform foreL, out Transform upR, out Transform foreR,
-            out Transform thighL, out Transform shinL, out Transform thighR, out Transform shinR)
-        {
-            var g = new GameObject("Figure").transform;
-            g.SetParent(root.transform, false);
-            g.localPosition = pos;
-
-            Prim(PrimitiveType.Capsule, g, new Vector3(0, 0.34f, 0), new Vector3(0.5f, 0.32f, 0.36f), shirt);
-            Prim(PrimitiveType.Sphere, g, new Vector3(0, 0.02f, 0), new Vector3(0.46f, 0.26f, 0.34f), Mat(new Color(0.25f, 0.28f, 0.45f)));
-            Prim(PrimitiveType.Sphere, g, new Vector3(0, 0.88f, 0.02f), Vector3.one * 0.46f, skinMat);
-            // hair/cap
-            Prim(PrimitiveType.Sphere, g, new Vector3(0, 1.02f, -0.02f), new Vector3(0.47f, 0.2f, 0.47f), Mat(hairColor));
-            // face
+            // lower body, hood, trunk
+            Cube(r, new Vector3(0, gc + lowerH * 0.5f, 0), new Vector3(W * 0.94f, lowerH, L * 0.98f), mBody);
+            Cube(r, new Vector3(0, gc + 0.07f, 0), new Vector3(W * 0.97f, 0.1f, L * 0.9f), mTrim); // rocker/sill
+            if (!van)
+            {
+                float hoodLen = hl - (cabZ + cabL / 2f) + 0.25f;
+                Sph(r, new Vector3(0, cabBase - 0.04f, hl - hoodLen / 2f - 0.1f), new Vector3(W * 0.93f, 0.34f, hoodLen), mBody);
+                Cube(r, new Vector3(0, cabBase + 0.1f, hl - hoodLen / 2f - 0.1f), new Vector3(0.5f, 0.012f, hoodLen * 0.8f), mTrim); // hood stripe
+            }
+            if (!pick && !van)
+            {
+                float tl = (cabZ - cabL / 2f) + hl + 0.2f;
+                Sph(r, new Vector3(0, cabBase - 0.05f, -hl + tl / 2f + 0.05f), new Vector3(W * 0.93f, 0.3f, tl), mBody);
+            }
+            // bumpers, grille, plates
+            Cube(r, new Vector3(0, gc + 0.12f, hl - 0.04f), new Vector3(W * 0.96f, 0.16f, 0.16f), mDark);
+            Cube(r, new Vector3(0, gc + 0.12f, -hl + 0.04f), new Vector3(W * 0.96f, 0.16f, 0.16f), mDark);
+            Cube(r, new Vector3(0, cabBase - 0.2f, hl + 0.005f), new Vector3(0.78f, 0.17f, 0.04f), mDark);
+            for (int i = -2; i <= 2; i++) Cube(r, new Vector3(i * 0.14f, cabBase - 0.2f, hl + 0.03f), new Vector3(0.015f, 0.15f, 0.015f), mChrome);
+            Cube(r, new Vector3(0, gc + 0.14f, hl + 0.05f), new Vector3(0.38f, 0.14f, 0.02f), mWhite);
+            Cube(r, new Vector3(0, gc + 0.16f, -hl - 0.02f), new Vector3(0.38f, 0.14f, 0.02f), mWhite);
+            // lights
+            headX = W * 0.31f; headY = cabBase - 0.1f;
             foreach (int s in new[] { -1, 1 })
             {
-                Prim(PrimitiveType.Sphere, g, new Vector3(s * 0.095f, 0.92f, 0.185f), Vector3.one * 0.115f, whiteMat);
-                Prim(PrimitiveType.Sphere, g, new Vector3(s * 0.095f, 0.92f, 0.235f), Vector3.one * 0.055f, blackMat);
+                Sph(r, new Vector3(s * headX, headY, hl - 0.05f), new Vector3(0.34f, 0.18f, 0.14f), mHead);
+                Sph(r, new Vector3(s * headX * 1.45f, headY - 0.02f, hl - 0.1f), new Vector3(0.12f, 0.1f, 0.12f), mAmber);
+                Cube(r, new Vector3(s * (headX + 0.02f), headY - 0.2f, hl - 0.03f), new Vector3(0.28f, 0.05f, 0.04f), mHead);
+                Cube(r, new Vector3(s * W * 0.31f, cabBase - 0.06f, -hl + 0.02f), new Vector3(0.38f, 0.16f, 0.06f), tailMat);
+                Cube(r, new Vector3(s * (W * 0.31f), cabBase - 0.2f, -hl + 0.02f), new Vector3(0.2f, 0.06f, 0.04f), mWhite);
+                // mirrors
+                Cube(r, new Vector3(s * (W / 2f + 0.04f), cabBase + 0.22f, cabZ + cabL / 2f - 0.05f), new Vector3(0.14f, 0.11f, 0.08f), mBody);
+                Cube(r, new Vector3(s * (W / 2f - 0.02f), cabBase + 0.16f, cabZ + cabL / 2f - 0.05f), new Vector3(0.05f, 0.05f, 0.05f), mDark);
+                // door seams + handles
+                foreach (float zz in new[] { cabZ + cabL * 0.28f, cabZ - cabL * 0.22f })
+                    Cube(r, new Vector3(s * (W * 0.47f + 0.005f), gc + lowerH * 0.55f, zz), new Vector3(0.01f, lowerH * 0.85f, 0.014f), mDark);
+                Cube(r, new Vector3(s * (W * 0.47f + 0.015f), cabBase - 0.12f, cabZ + 0.2f), new Vector3(0.03f, 0.03f, 0.2f), mChrome);
+                // wheel flares and wheels
+                int fi = s < 0 ? 0 : 1;
+                Sph(r, new Vector3(s * (W / 2f - 0.14f), gc + wr + 0.12f, wz), new Vector3(0.42f, wr * 1.45f, wr * 2.7f), mBody);
+                Sph(r, new Vector3(s * (W / 2f - 0.14f), gc + wr + 0.12f, -wz), new Vector3(0.42f, wr * 1.45f, wr * 2.7f), mBody);
+                MakeWheel(r, fi, new Vector3(s * (W / 2f - 0.14f), wr, wz), wr, 0.28f, mTire, mRim, mChrome);
+                MakeWheel(r, 2 + fi, new Vector3(s * (W / 2f - 0.14f), wr, -wz), wr, 0.28f, mTire, mRim, mChrome);
             }
-            Prim(PrimitiveType.Sphere, g, new Vector3(0, 0.8f, 0.205f), new Vector3(0.14f, 0.05f, 0.05f), Mat(new Color(0.55f, 0.15f, 0.15f)));
 
-            upL = Limb(g, shirt); foreL = Limb(g, skinMat);
-            upR = Limb(g, shirt); foreR = Limb(g, skinMat);
-            thighL = Limb(g, Mat(new Color(0.25f, 0.28f, 0.45f))); shinL = Limb(g, Mat(new Color(0.25f, 0.28f, 0.45f)));
-            thighR = Limb(g, Mat(new Color(0.25f, 0.28f, 0.45f))); shinR = Limb(g, Mat(new Color(0.25f, 0.28f, 0.45f)));
-            return g;
+            // cabin
+            if (van)
+            {
+                float vh = cabH + 0.0f;
+                Cube(r, new Vector3(0, cabBase + vh / 2f, cabZ - 0.3f), new Vector3(W * 0.94f, vh, cabL - 0.6f), mBody);
+                Cube(r, new Vector3(0, cabBase + vh + 0.03f, cabZ - 0.3f), new Vector3(W * 0.9f, 0.06f, cabL - 0.5f), mTrim);
+                float front = cabZ - 0.3f + (cabL - 0.6f) / 2f;
+                float ltan = Mathf.Tan(lean * Mathf.Deg2Rad);
+                Sph(r, new Vector3(0, cabBase - 0.04f, front + 0.55f), new Vector3(W * 0.93f, 0.34f, 1.1f), mBody);
+                Pane(r, new Vector3(0, cabBase + vh * 0.5f - 0.05f, front + 0.12f), new Vector3(W * 0.84f, vh * 0.78f / Mathf.Cos(lean * Mathf.Deg2Rad), 0.02f), mGlass, new Vector3(-lean * 0.8f, 0, 0));
+                foreach (int s in new[] { -1, 1 })
+                {
+                    Pane(r, new Vector3(s * (W * 0.47f), cabBase + vh * 0.58f, front - 0.5f), new Vector3(0.02f, vh * 0.55f, 1.0f), mGlass);
+                    Cube(r, new Vector3(s * (W * 0.47f + 0.005f), cabBase + vh * 0.3f, cabZ - 0.8f), new Vector3(0.012f, vh * 0.5f, 0.02f), mDark);
+                }
+                Cube(r, new Vector3(0, cabBase + vh * 0.05f, -hl + 0.07f), new Vector3(0.012f, vh * 0.9f, 0.02f), mDark);
+                Cube(r, new Vector3(0, cabBase + vh + 0.1f, cabZ - 0.2f), new Vector3(W * 0.7f, 0.07f, 0.12f), mChrome);
+            }
+            else
+            {
+                float ltan = Mathf.Tan(lean * Mathf.Deg2Rad);
+                float cosL = Mathf.Cos(lean * Mathf.Deg2Rad);
+                float zF = cabZ + cabL / 2f, zR = cabZ - cabL / 2f;
+                float zFt = zF - cabH * ltan, zRt = zR + cabH * ltan;
+                if (pick) zRt = zR + cabH * 0.05f;
+                float yMid = cabBase + cabH / 2f;
+                // windshield and rear window
+                Pane(r, new Vector3(0, yMid, (zF + zFt) / 2f), new Vector3(W * 0.84f, cabH / cosL, 0.02f), mGlass, new Vector3(-lean, 0, 0));
+                if (roof)
+                    Pane(r, new Vector3(0, yMid, (zR + zRt) / 2f), new Vector3(W * 0.82f, cabH / (pick ? 1f : cosL), 0.02f), mGlass, new Vector3(pick ? 0 : lean, 0, 0));
+                foreach (int s in new[] { -1, 1 })
+                {
+                    float x = s * W * 0.43f;
+                    if (roof)
+                    {
+                        Pane(r, new Vector3(x, yMid, (zFt + zRt) / 2f), new Vector3(0.02f, cabH * 0.96f, (zFt - zRt) * 0.96f), mGlass);
+                        Cube(r, new Vector3(x, yMid, (zF + zFt) / 2f), new Vector3(0.07f, cabH / cosL, 0.07f), mBody, new Vector3(-lean, 0, 0)); // A pillar
+                        Cube(r, new Vector3(x, yMid, (zR + zRt) / 2f), new Vector3(0.09f, cabH / (pick ? 1f : cosL), 0.09f), mBody, new Vector3(pick ? 0 : lean, 0, 0)); // C pillar
+                        Cube(r, new Vector3(x, yMid, cabZ - 0.1f), new Vector3(0.07f, cabH * 0.96f, 0.07f), mBody); // B pillar
+                        // fill panel under side glass
+                        Cube(r, new Vector3(x, cabBase + 0.03f, cabZ), new Vector3(0.07f, 0.07f, cabL * 0.98f), mBody);
+                    }
+                    else
+                    {
+                        Cube(r, new Vector3(s * (W * 0.45f), yMid, (zF + zFt) / 2f), new Vector3(0.07f, cabH / cosL, 0.07f), mChrome, new Vector3(-lean, 0, 0));
+                    }
+                }
+                if (roof)
+                {
+                    float rl = zFt - zRt + 0.12f;
+                    Cube(r, new Vector3(0, cabBase + cabH + 0.04f, (zFt + zRt) / 2f), new Vector3(W * 0.88f, 0.08f, rl), mBody);
+                    Sph(r, new Vector3(0, cabBase + cabH + 0.06f, (zFt + zRt) / 2f), new Vector3(W * 0.84f, 0.1f, rl * 0.96f), mBody);
+                    if (d.kind == Kind.SUV)
+                    {
+                        foreach (int s in new[] { -1, 1 }) Cube(r, new Vector3(s * W * 0.34f, cabBase + cabH + 0.14f, (zFt + zRt) / 2f), new Vector3(0.05f, 0.07f, rl * 0.92f), mDark);
+                        for (int i = 0; i < 4; i++) Cube(r, new Vector3(0, cabBase + cabH + 0.17f, zRt + 0.2f + i * (rl - 0.5f) / 3f), new Vector3(W * 0.68f, 0.035f, 0.05f), mDark);
+                    }
+                    if (d.kind == Kind.Taxi)
+                    {
+                        Cube(r, new Vector3(0, cabBase + cabH + 0.2f, (zFt + zRt) / 2f), new Vector3(0.62f, 0.16f, 0.26f), mWhite);
+                        Cube(r, new Vector3(0, cabBase + cabH + 0.2f, (zFt + zRt) / 2f + 0.14f), new Vector3(0.5f, 0.1f, 0.01f), Mat(new Color(0.1f, 0.1f, 0.12f)));
+                        for (int i = 0; i < 12; i++)
+                        {
+                            var chk = (i % 2 == 0) ? mDark : mWhite;
+                            foreach (int s in new[] { -1, 1 }) Cube(r, new Vector3(s * (W * 0.472f), gc + lowerH * 0.6f, -hl * 0.9f + i * 0.32f), new Vector3(0.006f, 0.08f, 0.16f), chk);
+                        }
+                    }
+                    if (d.kind == Kind.Police)
+                    {
+                        var mRed = Mat(new Color(1f, 0.12f, 0.1f), 1f); var mBlue = Mat(new Color(0.15f, 0.35f, 1f), 1f);
+                        float lz = (zFt + zRt) / 2f;
+                        Cube(r, new Vector3(0, cabBase + cabH + 0.15f, lz), new Vector3(0.9f, 0.08f, 0.3f), mDark);
+                        Cube(r, new Vector3(-0.22f, cabBase + cabH + 0.22f, lz), new Vector3(0.4f, 0.1f, 0.26f), mRed);
+                        Cube(r, new Vector3(0.22f, cabBase + cabH + 0.22f, lz), new Vector3(0.4f, 0.1f, 0.26f), mBlue);
+                        foreach (int s in new[] { -1, 1 })
+                        {
+                            Cube(r, new Vector3(s * (W * 0.472f), gc + lowerH * 0.55f, cabZ + 0.4f), new Vector3(0.008f, lowerH * 0.8f, 1.3f), mWhite);
+                            Cube(r, new Vector3(s * (W * 0.472f), gc + lowerH * 0.55f, cabZ - 0.95f), new Vector3(0.008f, lowerH * 0.8f, 0.9f), mWhite);
+                        }
+                        Cube(r, new Vector3(0, cabBase + 0.1f, hl - 0.2f), new Vector3(W * 0.5f, 0.02f, 0.4f), mWhite);
+                    }
+                }
+                else
+                {
+                    // roadster: roll hoops, tonneau, spoiler
+                    foreach (int s in new[] { -1, 1 }) Cube(r, new Vector3(s * 0.45f, cabBase + 0.28f, cabZ - 0.7f), new Vector3(0.08f, 0.55f, 0.08f), mChrome);
+                    Cube(r, new Vector3(0, cabBase + 0.55f, cabZ - 0.7f), new Vector3(1.0f, 0.07f, 0.08f), mChrome);
+                    Cube(r, new Vector3(0, cabBase + 0.2f, -hl + 0.2f), new Vector3(W * 0.9f, 0.05f, 0.4f), mDark);
+                    foreach (int s in new[] { -1, 1 }) Cube(r, new Vector3(s * W * 0.34f, cabBase + 0.1f, -hl + 0.25f), new Vector3(0.06f, 0.2f, 0.12f), mDark);
+                    Cube(r, new Vector3(0, cabBase + 0.0f, hl * 0.2f), new Vector3(0.32f, 0.01f, L * 0.8f), mWhite);
+                }
+                if (pick)
+                {
+                    // open bed behind the cab
+                    float bedZ = (zR - 0.1f - hl + 0.1f) / 2f - 0.05f;
+                    float bedL = (zR - 0.05f) - (-hl + 0.05f);
+                    Cube(r, new Vector3(0, cabBase - 0.12f, bedZ + 0.02f), new Vector3(W * 0.86f, 0.06f, bedL), mDark);
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        Cube(r, new Vector3(s * W * 0.46f, cabBase + 0.06f, bedZ), new Vector3(0.08f, 0.36f, bedL), mBody);
+                        Cube(r, new Vector3(s * W * 0.46f, cabBase + 0.25f, bedZ), new Vector3(0.1f, 0.04f, bedL), mTrim);
+                    }
+                    Cube(r, new Vector3(0, cabBase + 0.06f, -hl + 0.06f), new Vector3(W * 0.9f, 0.36f, 0.08f), mBody);
+                    Cube(r, new Vector3(0, cabBase + 0.06f, zR - 0.02f), new Vector3(W * 0.9f, 0.36f, 0.08f), mBody);
+                    Cube(r, new Vector3(0.3f, cabBase - 0.02f, bedZ - 0.4f), new Vector3(0.5f, 0.2f, 0.5f), Mat(new Color(0.7f, 0.5f, 0.25f)));
+                }
+            }
         }
 
-        static void Arm(Transform fig, Transform up, Transform fore, float side, Vector3 hand, float sag)
+        // ---------- tractor ----------
+        void BuildTractor(Transform r, VehicleDef d, Material mBody, Material mDark, Material mChrome, Material mTire, Material mRim, Material mGlass, Material mHead,
+            out float cs, out float cz, out float floorY)
         {
-            Vector3 shoulder = new Vector3(side * 0.28f, 0.5f, 0.02f);
-            Vector3 elbow = (shoulder + hand) * 0.5f + new Vector3(side * 0.1f, -0.1f - sag, -0.02f);
-            Place(up, shoulder, elbow, 0.07f);
-            Place(fore, elbow, hand, 0.06f);
+            var mYellow = Mat(new Color(1f, 0.82f, 0.1f));
+            var mHub = Mat(new Color(0.95f, 0.75f, 0.1f));
+            cs = 0.85f; cz = -0.55f; floorY = 1.0f;
+            frontZ = 2.1f; headY = 1.0f; headX = 0.5f;
+            Cube(r, new Vector3(0, 0.75f, 0.2f), new Vector3(1.0f, 0.3f, 3.6f), mDark); // chassis
+            Cube(r, new Vector3(0, 1.1f, 1.15f), new Vector3(1.05f, 0.85f, 1.75f), mBody);  // engine hood
+            Sph(r, new Vector3(0, 1.5f, 1.2f), new Vector3(0.95f, 0.3f, 1.6f), mBody);
+            Cube(r, new Vector3(0, 1.0f, 2.08f), new Vector3(0.9f, 0.6f, 0.08f), mDark);  // grille
+            for (int i = -3; i <= 3; i++) Cube(r, new Vector3(i * 0.12f, 1.0f, 2.13f), new Vector3(0.02f, 0.55f, 0.02f), mChrome);
+            Cube(r, new Vector3(0, 0.82f, 0.4f), new Vector3(1.3f, 0.12f, 1.0f), mDark); // platform
+            Cap(r, new Vector3(0.38f, 1.95f, 0.75f), new Vector3(0.1f, 0.6f, 0.1f), mChrome); // exhaust
+            Cube(r, new Vector3(0, 1.3f, -0.55f), new Vector3(1.5f, 0.1f, 1.5f), mBody); // fenders base
+            Cube(r, new Vector3(0, 0.9f, -0.55f), new Vector3(1.0f, 0.1f, 1.4f), mDark);
+            // canopy frame
+            foreach (int sx in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 })
+                    Cube(r, new Vector3(sx * 0.7f, 2.1f, -0.55f + sz * 0.65f), new Vector3(0.07f, 1.6f, 0.07f), mChrome);
+            Cube(r, new Vector3(0, 2.92f, -0.55f), new Vector3(1.6f, 0.09f, 1.6f), mBody);
+            Pane(r, new Vector3(0, 2.25f, 0.1f), new Vector3(1.3f, 0.85f, 0.02f), mGlass);
+            foreach (int s in new[] { -1, 1 })
+            {
+                Sph(r, new Vector3(s * 0.4f, 1.0f, 2.05f), new Vector3(0.28f, 0.2f, 0.16f), mHead);
+                // big rear wheels with fenders; small front wheels
+                Sph(r, new Vector3(s * 1.0f, 1.25f, -0.55f), new Vector3(0.5f, 0.75f, 1.9f), mBody);
+                MakeWheel(r, s < 0 ? 2 : 3, new Vector3(s * 1.0f, 0.78f, -0.55f), 0.78f, 0.5f, mTire, mRim, mHub);
+                MakeWheel(r, s < 0 ? 0 : 1, new Vector3(s * 0.68f, 0.42f, 1.55f), 0.42f, 0.3f, mTire, mRim, mHub);
+                Cube(r, new Vector3(s * 0.55f, 0.9f, 0.75f), new Vector3(0.06f, 0.06f, 1.7f), mChrome, new Vector3(0, s * -6f, 0));
+            }
+            Sph(r, new Vector3(0, 0.05f, 0), Vector3.zero, mDark);
+            tailBase = 0.6f;
+            Cube(r, new Vector3(-0.5f, 1.45f, -1.28f), new Vector3(0.3f, 0.15f, 0.06f), tailMat);
+            Cube(r, new Vector3(0.5f, 1.45f, -1.28f), new Vector3(0.3f, 0.15f, 0.06f), tailMat);
         }
 
-        static void Leg(Transform thigh, Transform shin, float side, Vector3 foot)
+        // ---------- fire truck ----------
+        void BuildFire(Transform r, VehicleDef d, Material mBody, Material mDark, Material mChrome, Material mTire, Material mRim, Material mGlass, Material mHead, Material mWhite,
+            out float cs, out float cz, out float floorY)
         {
-            Vector3 hip = new Vector3(side * 0.13f, 0.02f, 0.05f);
-            Vector3 knee = new Vector3(side * 0.13f, 0.2f, 0.5f);
-            // pull knee toward the foot when it is far away
-            Vector3 mid = (hip + foot) * 0.5f;
-            knee = new Vector3(side * 0.13f, Mathf.Max(mid.y + 0.22f, 0.12f), mid.z);
-            Place(thigh, hip, knee, 0.085f);
-            Place(shin, knee, foot, 0.075f);
+            float W = 2.1f, L = 6.6f, hl = L / 2f;
+            cs = 0.66f; cz = 2.35f; floorY = 0.95f;
+            frontZ = hl - 0.05f; headY = 0.95f; headX = 0.7f;
+            var mTrim = Mat(new Color(0.55f, 0.04f, 0.04f));
+            var mAmber = Mat(new Color(1f, 0.6f, 0.1f), 0.7f);
+            var mRed = Mat(new Color(1f, 0.15f, 0.1f), 1f); var mBlue = Mat(new Color(0.2f, 0.4f, 1f), 1f);
+            Cube(r, new Vector3(0, 0.6f, 0), new Vector3(W * 0.94f, 0.5f, L * 0.98f), mDark); // chassis
+            // cab
+            Cube(r, new Vector3(0, 1.35f, 2.3f), new Vector3(W * 0.94f, 1.5f, 1.9f), mBody);
+            Cube(r, new Vector3(0, 0.78f, 3.28f), new Vector3(W * 0.96f, 0.3f, 0.16f), mDark);
+            Pane(r, new Vector3(0, 1.62f, 3.26f), new Vector3(W * 0.82f, 0.8f, 0.02f), mGlass, new Vector3(-8, 0, 0));
+            Cube(r, new Vector3(0, 1.3f, 3.27f), new Vector3(W * 0.7f, 0.22f, 0.03f), mDark);
+            foreach (int s in new[] { -1, 1 })
+            {
+                Pane(r, new Vector3(s * W * 0.475f, 1.62f, 2.45f), new Vector3(0.02f, 0.75f, 1.2f), mGlass);
+                Sph(r, new Vector3(s * 0.7f, 0.95f, hl - 0.1f), new Vector3(0.36f, 0.2f, 0.14f), mHead);
+                Cube(r, new Vector3(s * 0.85f, 0.95f, -hl + 0.02f), new Vector3(0.3f, 0.16f, 0.06f), tailMat);
+                Cube(r, new Vector3(s * (W / 2f + 0.05f), 1.55f, 3.0f), new Vector3(0.14f, 0.3f, 0.1f), mDark);
+                int fi = s < 0 ? 0 : 1;
+                Sph(r, new Vector3(s * (W / 2f - 0.15f), 0.82f, 2.35f), new Vector3(0.46f, 1.0f, 1.45f), mBody);
+                MakeWheel(r, fi, new Vector3(s * (W / 2f - 0.17f), 0.5f, 2.35f), 0.52f, 0.34f, mTire, mRim, mChrome);
+                MakeWheel(r, 2 + fi, new Vector3(s * (W / 2f - 0.17f), 0.5f, -1.8f), 0.52f, 0.34f, mTire, mRim, mChrome);
+                Sph(r, new Vector3(s * (W / 2f - 0.15f), 0.82f, -1.8f), new Vector3(0.46f, 1.0f, 1.45f), mBody);
+                Cube(r, new Vector3(s * (W * 0.47f + 0.005f), 1.1f, -0.9f), new Vector3(0.01f, 0.9f, 3.6f), mWhite);
+            }
+            // equipment body
+            Cube(r, new Vector3(0, 1.35f, -1.15f), new Vector3(W * 0.94f, 1.5f, 3.9f), mBody);
+            Cube(r, new Vector3(0, 0.95f, -1.15f), new Vector3(W * 0.96f, 0.08f, 3.92f), mWhite);
+            for (int i = 0; i < 3; i++) foreach (int s in new[] { -1, 1 })
+                    Cube(r, new Vector3(s * (W * 0.472f), 1.45f, -2.4f + i * 1.2f), new Vector3(0.008f, 0.6f, 0.9f), mTrim);
+            // ladder on top and light bar
+            Cube(r, new Vector3(-0.3f, 2.2f, -1.2f), new Vector3(0.06f, 0.06f, 3.8f), mChrome);
+            Cube(r, new Vector3(0.3f, 2.2f, -1.2f), new Vector3(0.06f, 0.06f, 3.8f), mChrome);
+            for (int i = 0; i < 12; i++) Cube(r, new Vector3(0, 2.2f, -2.9f + i * 0.32f), new Vector3(0.6f, 0.04f, 0.04f), mChrome);
+            Cube(r, new Vector3(0, 2.2f, 2.5f), new Vector3(1.4f, 0.1f, 0.3f), mDark);
+            Cube(r, new Vector3(-0.35f, 2.28f, 2.5f), new Vector3(0.5f, 0.1f, 0.26f), mRed);
+            Cube(r, new Vector3(0.35f, 2.28f, 2.5f), new Vector3(0.5f, 0.1f, 0.26f), mBlue);
+            Cube(r, new Vector3(0, 0.58f, hl - 0.04f), new Vector3(W * 0.96f, 0.2f, 0.16f), mChrome);
+            tailBase = 0.55f;
         }
 
+        // ---------- animation ----------
         public void Apply(Vector3 pos, float heading, float steer, float speed, float dt)
         {
             root.transform.position = pos;
             root.transform.rotation = Quaternion.Euler(0, heading, 0);
             spin += speed / 0.4f * Mathf.Rad2Deg * dt;
             float sy = steer * 28f;
-            if (!kenney)
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < wheelCount; i++)
             {
-                float yaw = i < 2 ? sy : 0f;
-                wheels[i].localRotation = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(spin, 0, 0);
+                if (hub[i] == null) continue;
+                hub[i].localRotation = Quaternion.Euler(0, i < 2 ? sy : 0f, 0);
+                spinT[i].localRotation = Quaternion.Euler(spin, 0, 0);
             }
-            else
+            if (tailMat != null)
             {
-                for (int i = 0; i < 4; i++)
-                    if (kWheels[i] != null)
-                        kWheels[i].localRotation = Quaternion.Euler(0, i < 2 ? sy : 0f, 0) * Quaternion.Euler(spin, 0, 0) * kWheelBase[i];
-                kenneyMat.SetFloat("_ClipY", pos.y + clipH);
+                tailMat.color = Color.Lerp(new Color(0.55f, 0.04f, 0.05f), new Color(1f, 0.1f, 0.08f), brakeInput);
+                tailMat.SetFloat("_Emis", Mathf.Lerp(0.15f, 1f, brakeInput));
             }
+            if (steeringPivot == null) return;
             steeringPivot.localRotation = Quaternion.Euler(-20, 0, 0) * Quaternion.AngleAxis(-steer * 140f, Vector3.forward);
 
-            // pedals depress
             gasPedal.localRotation = Quaternion.Euler(-35 + gasInput * 14f, 0, 0);
             brakePedal.localRotation = Quaternion.Euler(-35 + brakeInput * 14f, 0, 0);
 
-            // figures wobble with speed and steering for comedy
             wobble += dt * (3f + Mathf.Abs(speed) * 0.35f);
-            float lean = steer * Mathf.Clamp01(Mathf.Abs(speed) / 10f);
+            float v01 = Mathf.Clamp01(Mathf.Abs(speed) / 10f);
+            float lean = steer * v01;
             float bob = Mathf.Sin(wobble) * 0.03f * Mathf.Clamp01(Mathf.Abs(speed) / 8f);
             float sway = Mathf.Sin(wobble * 0.7f) * 4f * Mathf.Clamp01(Mathf.Abs(speed) / 12f);
-            wheelFigure.localRotation = Quaternion.Euler(sway * 0.5f, 0, -lean * 14f + sway);
-            pedalsFigure.localRotation = Quaternion.Euler(-gasInput * 6f + brakeInput * 12f, 0, -lean * 10f - sway);
-            wheelFigure.localPosition = new Vector3(-0.45f, 0.82f + bob, -0.28f);
-            pedalsFigure.localPosition = new Vector3(0.45f, 0.82f + bob, -0.28f);
+            wheelFig.g.localRotation = Quaternion.Euler(sway * 0.5f, 0, -lean * 14f + sway);
+            pedalsFig.g.localRotation = Quaternion.Euler(-gasInput * 6f + brakeInput * 12f, 0, -lean * 10f - sway);
+            wheelFig.g.localPosition = new Vector3(-SX, 0.82f + bob, -0.28f);
+            pedalsFig.g.localPosition = new Vector3(SX, 0.82f + bob, -0.28f);
 
-            // wheel figure: hands follow the rim
-            Vector3 hl = wheelFigure.InverseTransformPoint(steeringPivot.TransformPoint(new Vector3(-0.22f, 0.04f, 0)));
-            Vector3 hr = wheelFigure.InverseTransformPoint(steeringPivot.TransformPoint(new Vector3(0.22f, 0.04f, 0)));
-            Arm(wheelFigure, wUpL, wForeL, -1, hl, 0.02f);
-            Arm(wheelFigure, wUpR, wForeR, 1, hr, 0.02f);
-            Vector3 fl = new Vector3(-0.1f, -0.34f, 0.72f), fr = new Vector3(0.1f, -0.34f, 0.72f);
-            Leg(wThighL, wShinL, -1, fl); Leg(wThighR, wShinR, 1, fr);
+            // faces: blink, mouth opens with speed, heads look into turns
+            blinkT -= dt;
+            float blink = blinkT < 0.12f ? 0.1f : 1f;
+            if (blinkT < 0f) blinkT = 2f + Mathf.Abs(Mathf.Sin(Time.time * 1.7f)) * 3f;
+            float mouth = 0.5f + v01 * 1.4f + brakeInput * 0.8f;
+            foreach (var f in new[] { wheelFig, pedalsFig })
+            {
+                f.eyeL.localScale = new Vector3(1, blink, 1); f.eyeR.localScale = new Vector3(1, blink, 1);
+                f.mouth.localScale = new Vector3(0.17f, 0.06f * mouth, 0.06f);
+                f.head.localRotation = Quaternion.Euler(-brakeInput * 8f + gasInput * 4f, steer * 20f, -lean * 8f);
+            }
 
-            // pedals figure: arms flail a little, feet press pedals
+            // wheel figure: hands follow the rim, feet rest
+            Vector3 hl = wheelFig.g.InverseTransformPoint(steeringPivot.TransformPoint(new Vector3(-0.22f, 0.04f, 0)));
+            Vector3 hr = wheelFig.g.InverseTransformPoint(steeringPivot.TransformPoint(new Vector3(0.22f, 0.04f, 0)));
+            Arm(wheelFig, -1, hl, 0.02f);
+            Arm(wheelFig, 1, hr, 0.02f);
+            Leg(wheelFig, -1, new Vector3(-0.1f, -0.34f, 0.72f), 10f);
+            Leg(wheelFig, 1, new Vector3(0.1f, -0.34f, 0.72f), 10f);
+
+            // pedals figure: hands flail, feet press pedals
             float fa = Mathf.Sin(wobble * 1.3f) * 0.05f;
-            Arm(pedalsFigure, pUpL, pForeL, -1, new Vector3(-0.3f, 0.7f + fa, 0.4f), 0.0f);
-            Arm(pedalsFigure, pUpR, pForeR, 1, new Vector3(0.3f, 0.78f - fa, 0.42f), 0.0f);
-            Vector3 brakeFoot = pedalsFigure.InverseTransformPoint(root.transform.TransformPoint(brakePedal.localPosition + new Vector3(0, 0.08f - brakeInput * 0.04f, 0.03f + brakeInput * 0.0f)));
-            Vector3 gasFoot = pedalsFigure.InverseTransformPoint(root.transform.TransformPoint(gasPedal.localPosition + new Vector3(0, 0.08f - gasInput * 0.05f, 0.03f)));
-            Leg(pThighL, pShinL, -1, brakeFoot);
-            Leg(pThighR, pShinR, 1, gasFoot);
+            Arm(pedalsFig, -1, new Vector3(-0.3f, 0.7f + fa, 0.4f), 0.0f);
+            Arm(pedalsFig, 1, new Vector3(0.3f, 0.78f - fa, 0.42f), 0.0f);
+            Vector3 brakeFoot = pedalsFig.g.InverseTransformPoint(cockpit.TransformPoint(brakePedal.localPosition + new Vector3(0, 0.09f - brakeInput * 0.04f, 0.0f)));
+            Vector3 gasFoot = pedalsFig.g.InverseTransformPoint(cockpit.TransformPoint(gasPedal.localPosition + new Vector3(0, 0.09f - gasInput * 0.05f, 0.0f)));
+            Leg(pedalsFig, -1, brakeFoot, -20f + brakeInput * 12f);
+            Leg(pedalsFig, 1, gasFoot, -20f + gasInput * 12f);
         }
     }
 }

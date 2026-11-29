@@ -105,7 +105,16 @@ namespace BlindDriver.Game
             var lightGo = new GameObject("Sun");
             var l = lightGo.AddComponent<Light>();
             l.type = LightType.Directional;
-            l.intensity = 1.2f;
+            l.intensity = 1.25f;
+            l.shadows = LightShadows.Soft;
+            l.shadowStrength = 0.75f;
+            l.shadowBias = 0.05f;
+            l.shadowNormalBias = 0.4f;
+            QualitySettings.shadows = ShadowQuality.All;
+            QualitySettings.shadowDistance = 55f;
+            QualitySettings.shadowResolution = ShadowResolution.High;
+            QualitySettings.shadowCascades = 2;
+            QualitySettings.shadowProjection = ShadowProjection.StableFit;
             lightGo.transform.rotation = Quaternion.Euler(50, -30, 0);
             RenderSettings.ambientLight = new Color(0.55f, 0.6f, 0.7f);
         }
