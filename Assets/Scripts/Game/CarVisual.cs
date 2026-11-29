@@ -130,11 +130,11 @@ namespace BlindDriver.Game
                 Sph(e, new Vector3(0.014f, 0.026f, 0.038f), new Vector3(0.026f, 0.03f, 0.012f), mWhite);
             }
             f.mouth = new GameObject("Smile").transform; f.mouth.SetParent(head, false);
-            f.mouth.localPosition = new Vector3(0, -0.125f, 0.245f);
+            f.mouth.localPosition = new Vector3(0, -0.125f, 0.30f);
             for (int k = 0; k < 9; k++)
             {
                 float t = k / 8f * 2f - 1f;
-                Cube(f.mouth, new Vector3(t * 0.065f, 0.03f * t * t - 0.012f, 0f), new Vector3(0.03f, 0.016f, 0.014f), mMouth, new Vector3(0, 0, t * 32f));
+                Cube(f.mouth, new Vector3(t * 0.065f, 0.03f * t * t - 0.012f, 0f), new Vector3(0.036f, 0.02f, 0.02f), mMouth, new Vector3(0, 0, t * 32f));
             }
             f.upL = Limb(g, mB); f.foreL = Limb(g, mB); f.upR = Limb(g, mB); f.foreR = Limb(g, mB);
             f.thighL = Limb(g, mB); f.shinL = Limb(g, mB); f.thighR = Limb(g, mB); f.shinR = Limb(g, mB);
@@ -243,11 +243,11 @@ namespace BlindDriver.Game
             }
             // smile line: a thin dark arc (deepens a little with speed)
             f.mouth = new GameObject("Smile").transform; f.mouth.SetParent(head, false);
-            f.mouth.localPosition = new Vector3(0, -0.12f, 0.222f);
+            f.mouth.localPosition = new Vector3(0, -0.12f, 0.29f);
             for (int k = 0; k < 9; k++)
             {
                 float t = k / 8f * 2f - 1f;                      // -1..1
-                Cube(f.mouth, new Vector3(t * 0.06f, 0.028f * t * t - 0.012f, 0f), new Vector3(0.028f, 0.015f, 0.012f), mMouth, new Vector3(0, 0, t * 32f));
+                Cube(f.mouth, new Vector3(t * 0.06f, 0.028f * t * t - 0.012f, 0f), new Vector3(0.034f, 0.019f, 0.02f), mMouth, new Vector3(0, 0, t * 32f));
             }
             // hair
             if (cap)
