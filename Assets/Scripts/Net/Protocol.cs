@@ -13,8 +13,8 @@ namespace BlindDriver.Net
     [Serializable] public class MsgRole : MsgBase { public string role;            // "pedals" | "wheel"
         public static MsgRole Of(string r){ return new MsgRole{ t="role", role=r }; } }
 
-    [Serializable] public class MsgInput : MsgBase { public float th; public float br; // throttle, brake 0..1
-        public static MsgInput Of(float th, float br){ return new MsgInput{ t="input", th=th, br=br }; } }
+    [Serializable] public class MsgInput : MsgBase { public float th; public float br; public int g; // throttle, brake 0..1, gear -1/0/1
+        public static MsgInput Of(float th, float br, int g = 1){ return new MsgInput{ t="input", th=th, br=br, g=g }; } }
 
     [Serializable] public class MsgState : MsgBase {                               // wheel -> pedals, 15 Hz
         public float x, z, h, v; public int dmg; public int cp; public float tm;

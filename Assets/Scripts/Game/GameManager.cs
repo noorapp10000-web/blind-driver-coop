@@ -168,6 +168,7 @@ namespace BlindDriver.Game
         {
             if (driverHUD != null) { driverHUD.Destroy(); driverHUD = null; }
             if (navHUD != null) { navHUD.Destroy(); navHUD = null; }
+            if (pedalView == null) pedalView = new PedalView();
             if (myRole == "pedals") { driverHUD = new DriverHUD(canvas); driverHUD.SetStatus("استعداد..."); }
             else { navHUD = new NavigatorHUD(canvas); navHUD.SetStatus("استعداد..."); }
             UpdateCpHud();
@@ -177,7 +178,7 @@ namespace BlindDriver.Game
         void SwapRoles()
         {
             myRole = myRole == "pedals" ? "wheel" : "pedals";
-            remoteTh = 0; remoteBr = 0;
+            remoteTh = 0; remoteBr = 0; remoteGear = 1;
             SetupHud();
             SetStatus("تبديل الأدوار!! 🔄");
             audio_.Beep();
@@ -210,7 +211,7 @@ namespace BlindDriver.Game
                     CheckStart();
                     break;
                 case "input":
-                    if (Master) { var m = JsonUtility.FromJson<MsgInput>(json); remoteTh = m.th; remoteBr = m.br; }
+                    if (Master) { var m = JsonUtility.FromJson<MsgInput>(json); remoteTh = m.th; remoteBr = m.br; remoteGear = m.g; }
                     break;
                 case "state":
                     lastRemote = JsonUtility.FromJson<MsgState>(json);
@@ -234,7 +235,8 @@ namespace BlindDriver.Game
             else if (kind == "restart") { BeginCountdown(); }
         }
 
-        float remoteTh, remoteBr;
+        float remoteTh, remoteBr; int remoteGear = 1;
+        PedalView pedalView;
 
         void Update()
         {
@@ -269,7 +271,8 @@ namespace BlindDriver.Game
 
         void MasterTick()
         {
-            float th = remoteTh, br = remoteBr, steer = navHUD != null ? navHUD.Steer : 0f;
+            float th = remoteGear == 1 ? remoteTh : (remoteGear == -1 ? -remoteTh * 0.7f : 0f), br = remoteBr, steer = navHUD != null ? navHUD.Steer : 0f;
+            car.gasInput = remoteTh; car.brakeInput = remoteBr;
 
             // input broadcast (pedals side sends; master just uses)
             bool wrecked = sim.Step(th, br, steer, Time.deltaTime);
@@ -336,7 +339,7 @@ namespace BlindDriver.Game
             if (inputTimer <= 0 && net != null && net.Connected)
             {
                 inputTimer = 1f / 20f;
-                net.Send(MsgInput.Of(driverHUD != null ? driverHUD.Throttle : 0, driverHUD != null ? driverHUD.Brake : 0));
+                net.Send(MsgInput.Of(driverHUD != null ? driverHUD.Throttle : 0, driverHUD != null ? driverHUD.Brake : 0, driverHUD != null ? driverHUD.Gear : 1));
             }
             if (lastRemote != null && car != null)
             {
@@ -363,6 +366,13 @@ namespace BlindDriver.Game
             }
             if (driverHUD != null)
             {
+                if (pedalView != null)
+                {
+                    pedalView.Apply(driverHUD.Throttle, driverHUD.Brake, Time.deltaTime);
+                    cam.transform.position = pedalView.camPos;
+                    cam.transform.LookAt(pedalView.camLook);
+                }
+                car.gasInput = driverHUD.Throttle; car.brakeInput = driverHUD.Brake;
                 driverHUD.SetSpeed(sim.speed);
                 driverHUD.SetDamage(sim.damage);
             }
@@ -451,7 +461,6 @@ namespace BlindDriver.Game
                 if (chTimer > 20f && ch < TrackData.Levels().Length)
                 {
                     Debug.Log("[BD-DEMO] chapter " + ch);
-                    sim.pos = UnityEngine.Vector3.zero; sim.speed = 0;
                     BuildWorld(ch);
                     ch++; chTimer = 0;
                 }
@@ -473,8 +482,27 @@ namespace BlindDriver.Game
                 sim.Step(0.7f, 0, steer2, Time.deltaTime);
                 car.Apply(sim.pos, sim.heading, showSteer, sim.speed, Time.deltaTime);
                 Quaternion hq = Quaternion.Euler(0, sim.heading, 0);
-                int camMode = ((int)(tt / 4f)) % 3;
-                if (camMode == 0)
+                int camMode = ((int)(tt / 4f)) % 4;
+                bool pedalPhase = camMode == 3;
+                if (pedalPhase && driverHUD == null)
+                {
+                    if (navHUD != null) { navHUD.Destroy(); navHUD = null; }
+                    if (pedalView == null) pedalView = new PedalView();
+                    driverHUD = new DriverHUD(canvas);
+                }
+                else if (!pedalPhase && driverHUD != null)
+                {
+                    driverHUD.Destroy(); driverHUD = null;
+                    navHUD = new NavigatorHUD(canvas);
+                }
+                if (driverHUD != null)
+                {
+                    pedalView.Apply(gasIn, brakeIn, Time.deltaTime);
+                    cam.transform.position = pedalView.camPos;
+                    cam.transform.LookAt(pedalView.camLook);
+                    driverHUD.SetSpeed(sim.speed);
+                }
+                else if (camMode == 0)
                 {
                     cam.transform.position = sim.pos - hq * Vector3.forward * 9f + Vector3.up * 5f;
                     cam.transform.LookAt(sim.pos + Vector3.up * 1.5f);

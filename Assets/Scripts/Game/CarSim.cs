@@ -31,7 +31,6 @@ namespace BlindDriver.Game
             }
             speed += th * ACCEL * dt;
             speed -= br * BRAKE * dt * Mathf.Sign(speed >= 0 ? 1 : -1) * (Mathf.Abs(speed) > 0.1f ? 1 : 0);
-            if (br > 0.6f && Mathf.Abs(speed) < 0.5f && th < 0.1f) speed -= br * 3f * dt; // reverse
             speed -= speed * DRAG * dt + Mathf.Sign(speed) * ROLL * dt;
             speed = Mathf.Clamp(speed, VREV, VMAX * (1f - damage * 0.004f));
 
