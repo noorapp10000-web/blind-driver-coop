@@ -439,7 +439,28 @@ namespace BlindDriver.Game
 #if !UNITY_ANDROID
             Application.Quit();
 #endif
-            while (true) { sim.Step(0.5f, 0, Mathf.Sin(Time.time * 0.5f) * 0.3f, Time.deltaTime); car.Apply(sim.pos, sim.heading, 0, sim.speed, Time.deltaTime); cam.transform.position = sim.pos - Quaternion.Euler(0, sim.heading, 0) * Vector3.forward * 9f + Vector3.up * 5f; cam.transform.LookAt(sim.pos + Vector3.up * 1.5f); yield return null; }
+            // keep driving and cycle chapters so screenshots show every environment
+            int ch = 1;
+            float chTimer = 0;
+            while (true)
+            {
+                chTimer += Time.deltaTime;
+                if (chTimer > 20f && ch < TrackData.Levels().Length)
+                {
+                    Debug.Log("[BD-DEMO] chapter " + ch);
+                    sim.pos = UnityEngine.Vector3.zero; sim.speed = 0;
+                    BuildWorld(ch);
+                    navHUD = new NavigatorHUD(canvas);
+                    ch++; chTimer = 0;
+                }
+                track.Project(sim.pos, out float s2, out float lat2);
+                float steer2 = Mathf.Clamp(-lat2 * 0.15f, -1, 1);
+                sim.Step(0.7f, 0, steer2, Time.deltaTime);
+                car.Apply(sim.pos, sim.heading, steer2, sim.speed, Time.deltaTime);
+                cam.transform.position = sim.pos - Quaternion.Euler(0, sim.heading, 0) * Vector3.forward * 9f + Vector3.up * 5f;
+                cam.transform.LookAt(sim.pos + Vector3.up * 1.5f);
+                yield return null;
+            }
         }
     }
 }
