@@ -11,19 +11,29 @@ namespace BlindDriver.UI
 
         readonly RectTransform wheel;
         readonly Text speedTxt, statusTxt, dmgTxt, cpTxt;
+        readonly GameObject root;
+
+        public void Destroy() { if (root != null) Object.Destroy(root); }
 
         public NavigatorHUD(Canvas canvas)
         {
-            UIFactory.Label(canvas.transform, "انت شايف الطريق - وجّه صاحبك!", 30, new Vector2(0.5f, 0.97f), Vector2.zero, new Color(1f, 0.85f, 0.3f));
+            root = new GameObject("NavigatorHUD", typeof(RectTransform));
+            root.transform.SetParent(canvas.transform, false);
+            var rr = (RectTransform)root.transform;
+            rr.anchorMin = Vector2.zero; rr.anchorMax = Vector2.one;
+            rr.offsetMin = rr.offsetMax = Vector2.zero;
+            var parent = root.transform;
 
-            speedTxt = UIFactory.Label(canvas.transform, "0", 64, new Vector2(0.5f, 0.9f), Vector2.zero, Color.white);
-            cpTxt = UIFactory.Label(canvas.transform, "", 30, new Vector2(0.12f, 0.9f), Vector2.zero, Color.cyan);
-            dmgTxt = UIFactory.Label(canvas.transform, "", 30, new Vector2(0.88f, 0.9f), Vector2.zero, new Color(1f, 0.4f, 0.4f));
-            statusTxt = UIFactory.Label(canvas.transform, "", 40, new Vector2(0.5f, 0.62f), Vector2.zero, new Color(1f, 0.6f, 0.2f));
+            UIFactory.Label(parent, "انت شايف الطريق - وجّه صاحبك!", 30, new Vector2(0.5f, 0.97f), Vector2.zero, new Color(1f, 0.85f, 0.3f));
+
+            speedTxt = UIFactory.Label(parent, "0", 64, new Vector2(0.5f, 0.9f), Vector2.zero, Color.white);
+            cpTxt = UIFactory.Label(parent, "", 30, new Vector2(0.12f, 0.9f), Vector2.zero, Color.cyan);
+            dmgTxt = UIFactory.Label(parent, "", 30, new Vector2(0.88f, 0.9f), Vector2.zero, new Color(1f, 0.4f, 0.4f));
+            statusTxt = UIFactory.Label(parent, "", 40, new Vector2(0.5f, 0.62f), Vector2.zero, new Color(1f, 0.6f, 0.2f));
 
             // steering wheel visual
             var wheelGo = new GameObject("Wheel", typeof(RectTransform), typeof(Image));
-            wheelGo.transform.SetParent(canvas.transform, false);
+            wheelGo.transform.SetParent(parent, false);
             wheel = (RectTransform)wheelGo.transform;
             wheel.anchorMin = wheel.anchorMax = new Vector2(0.5f, 0.13f);
             wheel.sizeDelta = new Vector2(190, 190);
@@ -32,7 +42,7 @@ namespace BlindDriver.UI
 
             // drag strip across bottom third
             var strip = new GameObject("SteerStrip", typeof(RectTransform), typeof(Image), typeof(EventTrigger));
-            strip.transform.SetParent(canvas.transform, false);
+            strip.transform.SetParent(parent, false);
             var srt = (RectTransform)strip.transform;
             srt.anchorMin = new Vector2(0, 0); srt.anchorMax = new Vector2(1, 0.34f);
             srt.offsetMin = Vector2.zero; srt.offsetMax = Vector2.zero;

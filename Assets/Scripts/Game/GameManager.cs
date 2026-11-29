@@ -101,6 +101,27 @@ namespace BlindDriver.Game
         {
             if (worldRoot != null) Destroy(worldRoot);
             levelIdx = Mathf.Clamp(idx, 0, TrackData.Levels().Length - 1);
+
+            // chapter themes: 1 city, 2 desert, 3 snow
+            switch (levelIdx)
+            {
+                case 1:
+                    groundMat.color = new Color(0.85f, 0.72f, 0.45f); roadMat.color = new Color(0.32f, 0.27f, 0.22f);
+                    obMat.color = new Color(0.15f, 0.5f, 0.2f); cpMat.color = new Color(1f, 0.55f, 0.1f);
+                    RenderSettings.ambientLight = new Color(0.7f, 0.6f, 0.45f);
+                    break;
+                case 2:
+                    groundMat.color = new Color(0.92f, 0.94f, 0.97f); roadMat.color = new Color(0.55f, 0.65f, 0.75f);
+                    obMat.color = new Color(0.9f, 0.35f, 0.1f); cpMat.color = new Color(0.2f, 0.5f, 0.9f);
+                    RenderSettings.ambientLight = new Color(0.75f, 0.8f, 0.9f);
+                    break;
+                default:
+                    groundMat.color = new Color(0.35f, 0.55f, 0.3f); roadMat.color = new Color(0.25f, 0.25f, 0.28f);
+                    obMat.color = new Color(0.9f, 0.15f, 0.1f); cpMat.color = new Color(1f, 0.85f, 0.1f);
+                    RenderSettings.ambientLight = new Color(0.55f, 0.6f, 0.7f);
+                    break;
+            }
+
             var data = TrackData.Levels()[levelIdx];
             track = new Track(data);
             worldRoot = track.BuildVisual(roadMat, groundMat, obMat, cpMat);
@@ -137,9 +158,23 @@ namespace BlindDriver.Game
 
         void SetupHud()
         {
+            if (driverHUD != null) { driverHUD.Destroy(); driverHUD = null; }
+            if (navHUD != null) { navHUD.Destroy(); navHUD = null; }
             if (myRole == "pedals") { driverHUD = new DriverHUD(canvas); driverHUD.SetStatus("استعداد..."); }
             else { navHUD = new NavigatorHUD(canvas); navHUD.SetStatus("استعداد..."); }
             UpdateCpHud();
+        }
+
+        // Checkpoint reached: players swap roles (pedals <-> wheel).
+        void SwapRoles()
+        {
+            myRole = myRole == "pedals" ? "wheel" : "pedals";
+            remoteTh = 0; remoteBr = 0;
+            SetupHud();
+            SetStatus("تبديل الأدوار!! 🔄");
+            audio_.Beep();
+            CancelInvoke(nameof(ClearStatus));
+            Invoke(nameof(ClearStatus), 2.2f);
         }
 
         void HandleJson(string json)
@@ -186,7 +221,7 @@ namespace BlindDriver.Game
                 BeginCountdown();
             }
             else if (kind == "crash" && !Master) { audio_.Crash(30); SetStatus("خبطنا!!"); }
-            else if (kind == "checkpoint" && !Master) { audio_.Beep(); nextCheckpoint++; UpdateCpHud(); }
+            else if (kind == "swap" && !Master) { nextCheckpoint++; UpdateCpHud(); SwapRoles(); }
             else if (kind == "finish" && !Master) { phase = Phase.Finished; audio_.Win(); SetStatus("وصلنا!! 🏁"); ShowNext(); }
             else if (kind == "restart") { BeginCountdown(); }
         }
@@ -270,10 +305,8 @@ namespace BlindDriver.Game
                     }
                     else
                     {
-                        audio_.Beep();
-                        net.Send(MsgEvent.Of("checkpoint"));
-                        SetStatus("نقطة تفتيش ✓");
-                        Invoke(nameof(ClearStatus), 1.2f);
+                        net.Send(MsgEvent.Of("swap"));
+                        SwapRoles();
                     }
                     UpdateCpHud();
                 }

@@ -12,10 +12,13 @@ namespace BlindDriver.UI
 
         readonly Text speedTxt, statusTxt, dmgTxt, cpTxt;
         readonly RectTransform dmgFill;
+        readonly RectTransform root;
+
+        public void Destroy() { if (root != null) Object.Destroy(root.gameObject); }
 
         public DriverHUD(Canvas canvas)
         {
-            var root = UIFactory.Panel(canvas.transform, new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), new Color(0.05f, 0.05f, 0.08f));
+            root = UIFactory.Panel(canvas.transform, new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), new Color(0.05f, 0.05f, 0.08f));
 
             UIFactory.Label(root, "انت السواق - مش شايف الطريق!", 30, new Vector2(0.5f, 0.97f), Vector2.zero, new Color(1f, 0.85f, 0.3f));
 
