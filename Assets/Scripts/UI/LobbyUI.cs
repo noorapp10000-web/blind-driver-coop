@@ -93,11 +93,12 @@ namespace BlindDriver.UI
                 "Characters: Human Fall Flat Player 1 by YourBoy, CC BY 4.0",
                 "Cars (CC BY 4.0): Canyon '75, Lightbody '85, Fairheaven '80, LCT 3000 '95 by Daniel Zhabotinsky",
                 "Mazda Miata by Lexyc16 | Ural 4320 by Ford mondeo | Chevrolet C10 by ROH3D",
+                "Animals (CC BY 4.0): Camel by kdev66 | Cow by Josue Boisvert | Sheep by creosine | Goat by sambasivarao | Horse by abhayexe",
                 "Road and ground textures: ambientCG.com, CC0",
                 "Font: Tajawal, SIL Open Font License 1.1",
                 "Sources: sketchfab.com and ambientcg.com"
             };
-            for (int i = 0; i < lines.Length; i++) UIFactory.Label(creditsGroup.transform, lines[i], 21, new Vector2(0.5f, 0.5f), new Vector2(0, 120 - i * 40), new Color(0.9f, 0.92f, 0.97f));
+            for (int i = 0; i < lines.Length; i++) UIFactory.Label(creditsGroup.transform, lines[i], 21, new Vector2(0.5f, 0.5f), new Vector2(0, 140 - i * 36), new Color(0.9f, 0.92f, 0.97f));
             UIFactory.BigButton(creditsGroup.transform, "رجوع", new Vector2(0.5f, 0.5f), new Vector2(0, -190), new Vector2(240, 66), new Color(0.35f, 0.38f, 0.48f), () => creditsGroup.SetActive(false));
             creditsGroup.SetActive(false);
 
