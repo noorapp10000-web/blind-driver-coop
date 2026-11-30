@@ -440,32 +440,15 @@ namespace BlindDriver.Game
             };
             int curChunk = 0;
             var winIdx = new HashSet<int>();
-            Texture2D winTex = null;
+            // baked facade texture per chapter (PIL-generated, in Resources/Tex)
+            Texture2D winTex = Resources.Load<Texture2D>("Tex/" + (data.theme == 8 ? "facade_night" : data.theme == 6 ? "facade_town" : "facade_cairo"));
             System.Func<Color, int> matW = col =>
             {
+                if (data.theme == 8) col = Color.white; // night: dark base baked into the texture
                 for (int i = 0; i < mats.Count; i++) if (winIdx.Contains(i) && mats[i].color == col) return i;
-                if (winTex == null)
-                {
-                    int tw = 64, th2 = 128;
-                    winTex = new Texture2D(tw, th2, TextureFormat.RGBA32, true);
-                    var px = new Color[tw * th2];
-                    for (int y = 0; y < th2; y++)
-                        for (int x = 0; x < tw; x++)
-                        {
-                            int cx = x % 16, cy = y % 16;
-                            bool win = cx >= 3 && cx < 13 && cy >= 4 && cy < 13;
-                            Color cc = Color.white;
-                            if (win)
-                            {
-                                bool lit = ((x / 16) * 7 + (y / 16) * 13) % 5 == 0;
-                                cc = lit ? new Color(1f, 0.92f, 0.55f) : new Color(0.22f, 0.3f, 0.4f);
-                            }
-                            else if (cy < 2) cc = new Color(0.8f, 0.8f, 0.8f);
-                            px[y * tw + x] = cc;
-                        }
-                    winTex.SetPixels(px); winTex.wrapMode = TextureWrapMode.Repeat; winTex.Apply();
-                }
-                var m = new Material(Shader.Find("BlindDriver/FlatLit")); m.color = col; m.mainTexture = winTex; mats.Add(m); winIdx.Add(mats.Count - 1); return mats.Count - 1;
+                var m = new Material(Shader.Find("BlindDriver/FlatLit")); m.color = col; m.mainTexture = winTex;
+                if (data.theme == 8) { m.SetFloat("_Emis", 0.6f); m.SetFloat("_TexEm", 1f); } // lit windows glow
+                mats.Add(m); winIdx.Add(mats.Count - 1); return mats.Count - 1;
             };
             var prim = new Dictionary<PrimitiveType, Mesh>();
             System.Func<PrimitiveType, Mesh> pm = pt =>
