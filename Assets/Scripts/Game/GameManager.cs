@@ -148,8 +148,12 @@ namespace BlindDriver.Game
             invuln = 0;
         }
 
+        bool netTest;
+        static void NL(string m) { Debug.Log("[BD-NET] " + m); }
+
         void PickRole(string role)
         {
+            NL("pick role " + role);
             myRole = role;
             net?.Send(MsgRole.Of(role));
             lobby.MarkRole(role);
@@ -160,13 +164,14 @@ namespace BlindDriver.Game
         void CheckStart()
         {
             if (myRole == null || peerRole == null || myRole == peerRole) return;
-            if (Master) { net.Send(MsgEvent.Of("start:" + levelIdx)); BeginCountdown(); }
+            if (Master) { NL("both ready, starting"); net.Send(MsgEvent.Of("start:" + levelIdx)); BeginCountdown(); }
         }
 
         public bool IsPaused { get { return phase == Phase.Paused; } }
 
         void PauseGame(string msg)
         {
+            NL("PauseGame phase=" + phase);
             if (phase == Phase.Lobby) { lobby.ShowStatus(msg); return; }
             if (phase == Phase.Finished) return;
             if (phase != Phase.Paused) pausedFrom = phase;
@@ -178,6 +183,7 @@ namespace BlindDriver.Game
 
         void ResumeGame()
         {
+            NL("ResumeGame phase=" + phase);
             if (phase != Phase.Paused) { if (phase == Phase.Lobby) lobby.ShowStatus("صاحبك رجع"); return; }
             // short countdown so nobody is surprised, held inputs are cleared
             remoteTh = 0; remoteBr = 0; remoteGear = 1;
@@ -253,9 +259,11 @@ namespace BlindDriver.Game
         // Checkpoint reached: players swap roles (pedals <-> wheel).
         void SwapRoles()
         {
+            NL("SwapRoles before=" + myRole + " cp=" + nextCheckpoint);
             myRole = myRole == "pedals" ? "wheel" : "pedals";
             remoteTh = 0; remoteBr = 0; remoteGear = 1;
             SetupHud();
+            NL("SwapRoles after=" + myRole + " drvThrottle=" + (driverHUD != null ? driverHUD.Throttle : -1f) + " remoteTh=" + remoteTh);
             SetStatus("تبديل الأدوار!! 🔄");
             audio_.Beep();
             CancelInvoke(nameof(ClearStatus));
@@ -265,11 +273,13 @@ namespace BlindDriver.Game
         void HandleJson(string json)
         {
             var t = Proto.Type(json);
+            if (t != "state" && t != "input") NL("rx " + t + " " + (t == "event" ? json : ""));
             switch (t)
             {
                 case "room":
                     var room = JsonUtility.FromJson<MsgRoom>(json);
                     lobby.ShowCode(room.code);
+                    NL("ROOMCODE=" + room.code);
                     lobby.ShowStatus("ابعت الكود لصاحبك");
                     lobby.ShowRolePick(true);
                     break;
@@ -285,6 +295,7 @@ namespace BlindDriver.Game
                 case "peer_joined":
                     lobby.ShowStatus("صاحبك دخل! اختاروا الأدوار");
                     lobby.ShowRolePick(true);
+                    if (netTest && myRole == null) PickRole("wheel");
                     break;
                 case "error":
                     lobby.ShowStatus(JsonUtility.FromJson<MsgErr>(json).msg);
@@ -320,12 +331,17 @@ namespace BlindDriver.Game
             else if (kind == "restart") { BeginCountdown(); }
         }
 
-        float remoteTh, remoteBr; int remoteGear = 1;
+        float remoteTh, remoteBr; int remoteGear = 1; float nextNetLog;
         PedalView pedalView;
 
         void Update()
         {
             net?.Tick();
+            if (netTest && Time.time > nextNetLog)
+            {
+                nextNetLog = Time.time + 1f;
+                NL("status role=" + myRole + " phase=" + phase + " cp=" + nextCheckpoint + " speed=" + sim.speed.ToString("0.0") + " pedTh=" + (driverHUD != null ? driverHUD.Throttle : -1f) + " remoteTh=" + remoteTh + " hasDriverHUD=" + (driverHUD != null) + " hasNavHUD=" + (navHUD != null));
+            }
 
             if (phase == Phase.Lobby && lobby != null)
             {
@@ -358,6 +374,7 @@ namespace BlindDriver.Game
         void MasterTick()
         {
             float th = remoteGear == 1 ? remoteTh : (remoteGear == -1 ? -remoteTh * 0.7f : 0f), br = remoteBr, steer = navHUD != null ? navHUD.Steer : 0f;
+            if (netTest) { track.Project(sim.pos, out float _s0, out float lat0); steer = Mathf.Clamp(-lat0 * 0.15f, -1, 1); invuln = 99f; }
             car.gasInput = remoteTh; car.brakeInput = remoteBr;
 
             // input broadcast (pedals side sends; master just uses)
@@ -510,6 +527,7 @@ namespace BlindDriver.Game
         System.Collections.IEnumerator DemoRun()
         {
             Debug.Log("[BD-DEMO] start");
+            { var nf = Resources.Load<TextAsset>("demo_focus"); if (nf != null && nf.text.Trim() == "nettest") { netTest = true; yield return null; EnsureNet(); NL("creating room"); net.Send(new MsgCreate()); yield break; } }
             Shader.SetGlobalFloat("_BDClipY", 1e9f);
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.35f, 0.5f, 0.75f);
