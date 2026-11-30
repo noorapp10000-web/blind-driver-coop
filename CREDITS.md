@@ -47,3 +47,6 @@
 - Realistic HD Date palm (17/78) by PlantCatalog - https://sketchfab.com/3d-models/9a6e53a3c4a94c3c8144492709fca607
 - Realistic HD Canary Island date palm (31/40) by PlantCatalog - https://sketchfab.com/3d-models/622ffb9dc2904166a1b6f58de6cee854
 - Realistic HD Saguaro cactus (28/30) by PlantCatalog - https://sketchfab.com/3d-models/386db8a965c443c390b91e2cc2528c7c
+
+### More Poly Haven ground textures (CC0)
+- Grass Ground, Grass Path 2, Rocks Ground 02, Burned Ground 01, Snow 01, Square Cobblestone, Concrete Rock Path - https://polyhaven.com/textures
