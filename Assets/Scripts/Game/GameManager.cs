@@ -147,6 +147,22 @@ namespace BlindDriver.Game
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = th.fog;
             Shader.SetGlobalColor("_BDFogCol", th.fog); Shader.SetGlobalFloat("_BDFogD", th.fogDensity);
 
+            if (skyDome != null) Destroy(skyDome);
+            if (TrackData.Levels()[levelIdx].theme == 1)
+            {
+                var gt = new Texture2D(2, 64, TextureFormat.RGBA32, false); gt.wrapMode = TextureWrapMode.Clamp;
+                Color top = new Color(0.22f, 0.5f, 0.92f), hor = new Color(0.98f, 0.86f, 0.66f);
+                for (int y = 0; y < 64; y++) { float v = y / 63f; Color cc = v < 0.5f ? hor : Color.Lerp(hor, top, Mathf.Pow(Mathf.Clamp01((v - 0.5f) * 2f), 0.6f)); for (int x = 0; x < 2; x++) gt.SetPixel(x, y, cc); }
+                gt.Apply();
+                skyDome = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(skyDome.GetComponent<Collider>());
+                skyDome.transform.localScale = Vector3.one * 120f;
+                var sm = new Material(Shader.Find("BlindDriver/FlatLit")); sm.mainTexture = gt; sm.SetFloat("_Emis", 1f); sm.SetFloat("_ZW", 0f); sm.renderQueue = 1000;
+                skyDome.GetComponent<MeshRenderer>().sharedMaterial = sm; skyDome.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                var sun = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(sun.GetComponent<Collider>());
+                sun.transform.SetParent(skyDome.transform, false); sun.transform.localPosition = new Vector3(0.18f, 0.2f, 0.42f); sun.transform.localScale = Vector3.one * 0.07f;
+                var sn = new Material(Shader.Find("BlindDriver/FlatLit")); sn.color = new Color(1f, 0.96f, 0.75f); sn.SetFloat("_Emis", 1f); sn.SetFloat("_ZW", 0f); sn.renderQueue = 1001;
+                sun.GetComponent<MeshRenderer>().sharedMaterial = sn; sun.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            }
             var data = TrackData.Levels()[levelIdx];
             track = new Track(data);
             worldRoot = track.BuildVisual(roadMat, groundMat, obMat, cpMat);
@@ -605,6 +621,9 @@ namespace BlindDriver.Game
                 car.Apply(sim.pos, sim.heading, 0, sim.speed, Time.deltaTime);
             }
         }
+
+        GameObject skyDome;
+        void LateUpdate() { if (skyDome != null && cam != null) skyDome.transform.position = cam.transform.position; }
 
         void UpdateHudAndCamera()
         {
