@@ -98,7 +98,7 @@ namespace BlindDriver.UI
                 float a = Mathf.Clamp01((inside + drip) * 28f);
                 float shade = Mathf.Clamp01(0.5f + inside * 1.2f);
                 Color c = Color.Lerp(new Color(0.22f, 0.13f, 0.06f), new Color(0.42f, 0.28f, 0.14f), shade);
-                if (u * 0.9f + v * 0.9f > 0.25f && inside > 0.05f) c = Color.Lerp(c, new Color(0.6f, 0.45f, 0.28f), 0.35f);
+                { float hl = Mathf.Clamp01((u * 0.9f + v * 0.9f) * 0.8f + 0.1f) * Mathf.Clamp01(inside * 6f) * 0.3f; c = Color.Lerp(c, new Color(0.65f, 0.5f, 0.32f), hl); }
                 tex.SetPixel(x, y, new Color(c.r, c.g, c.b, a));
             }
             tex.Apply();
