@@ -461,7 +461,7 @@ namespace BlindDriver.Game
                 lists[k].Add(new CombineInstance { mesh = pm(pt), transform = Matrix4x4.TRS(pos, rot, scl) });
             };
             Color trunk = new Color(0.32f, 0.22f, 0.13f);
-            for (int i = 4; i < c.Length - 1; i += 4)
+            for (int i = 4; i < c.Length - 1; i += (data.theme == 1 ? 2 : 4))
             {
                 curChunk = i / 12;
                 Vector3 tan = TangentAt(i), right = new Vector3(tan.z, 0, -tan.x);
@@ -495,9 +495,43 @@ namespace BlindDriver.Game
                         }
                         case 1:
                         {
-                            float h = 4f + (float)rng.NextDouble() * 3f;
-                            add(PrimitiveType.Cylinder, p + Vector3.up * h / 2f, new Vector3(0.35f, h / 2f, 0.35f), rot, th.propB);
-                            add(PrimitiveType.Sphere, p + Vector3.up * (h + 0.3f), new Vector3(3.2f, 1.2f, 3.2f), rot, th.propA);
+                            double kd = rng.NextDouble();
+                            Color sand = new Color(0.86f, 0.72f, 0.48f), sand2 = new Color(0.78f, 0.6f, 0.38f), cac = new Color(0.22f, 0.45f, 0.2f), stone = new Color(0.62f, 0.5f, 0.38f);
+                            if (kd < 0.22)
+                            {   // palm with trunk lean and fronds
+                                float h = 4.5f + (float)rng.NextDouble() * 3f;
+                                add(PrimitiveType.Cylinder, p + Vector3.up * h / 2f, new Vector3(0.32f, h / 2f, 0.32f), rot, th.propB);
+                                for (int fr = 0; fr < 6; fr++) add(PrimitiveType.Sphere, p + Vector3.up * (h + 0.2f) + Quaternion.Euler(0, fr * 60f, 0) * Vector3.forward * 1.3f, new Vector3(0.5f, 0.18f, 2.6f), Quaternion.Euler(12, fr * 60f, 0), th.propA);
+                            }
+                            else if (kd < 0.42)
+                            {   // saguaro cactus
+                                float h = 2.2f + (float)rng.NextDouble() * 2.2f;
+                                add(PrimitiveType.Cylinder, p + Vector3.up * h / 2f, new Vector3(0.45f, h / 2f, 0.45f), rot, cac);
+                                add(PrimitiveType.Sphere, p + Vector3.up * h, new Vector3(0.9f, 0.7f, 0.9f), rot, cac);
+                                Vector3 ar = rot * Vector3.right;
+                                add(PrimitiveType.Cylinder, p + ar * 0.9f + Vector3.up * h * 0.55f, new Vector3(0.28f, 0.45f, 0.28f), rot, cac);
+                                add(PrimitiveType.Cylinder, p + ar * 0.55f + Vector3.up * h * 0.42f, new Vector3(0.25f, 0.3f, 0.25f), rot * Quaternion.Euler(0, 0, 90), cac);
+                                add(PrimitiveType.Cylinder, p - ar * 0.9f + Vector3.up * h * 0.7f, new Vector3(0.26f, 0.4f, 0.26f), rot, cac);
+                            }
+                            else if (kd < 0.62)
+                            {   // sand dune
+                                float ds = 5f + (float)rng.NextDouble() * 9f;
+                                add(PrimitiveType.Sphere, p + Vector3.up * ds * 0.1f, new Vector3(ds * 2.2f, ds * 0.5f, ds * 1.4f), rot, (rng.NextDouble() < 0.5) ? sand : sand2);
+                            }
+                            else if (kd < 0.8)
+                            {   // rock cluster
+                                for (int rk = 0; rk < 3; rk++) { float rr = 0.8f + (float)rng.NextDouble() * 1.8f; add(PrimitiveType.Sphere, p + new Vector3(rk * 1.6f - 1.6f, rr * 0.3f, (float)rng.NextDouble() * 2f), new Vector3(rr * 1.5f, rr, rr * 1.2f), Quaternion.Euler(0, rk * 70f, 0), stone); }
+                            }
+                            else if (kd < 0.9)
+                            {   // ruined pillars of an old temple
+                                for (int pl = 0; pl < 4; pl++) { float ph = 2.5f + (float)rng.NextDouble() * 3f; add(PrimitiveType.Cylinder, p + new Vector3(pl * 2.2f - 3f, ph / 2f, 0), new Vector3(0.6f, ph / 2f, 0.6f), Quaternion.identity, sand); }
+                                add(PrimitiveType.Cube, p + new Vector3(0, 5.6f, 0), new Vector3(6f, 0.5f, 1.4f), Quaternion.identity, sand2);
+                            }
+                            else
+                            {   // bedouin tent
+                                add(PrimitiveType.Cube, p + Vector3.up * 1.1f, new Vector3(3.4f, 2.2f, 2.6f), rot, new Color(0.7f, 0.22f, 0.15f));
+                                add(PrimitiveType.Cube, p + Vector3.up * 2.4f, new Vector3(3.8f, 0.3f, 3f), rot, new Color(0.9f, 0.85f, 0.7f));
+                            }
                             break;
                         }
                         case 2:
