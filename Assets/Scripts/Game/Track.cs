@@ -192,15 +192,16 @@ namespace BlindDriver.Game
                         pole.transform.position = p0 + r0 * sd * (hw + 0.7f) + Vector3.up * 1.2f; pole.transform.localScale = new Vector3(0.1f, 1.2f, 0.1f);
                         var pm = new Material(shader); pm.color = new Color(0.8f, 0.8f, 0.82f, 1f); pole.GetComponent<Renderer>().sharedMaterial = pm;
                         pole.transform.SetParent(parent, true);
-                        var sign = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(sign.GetComponent<Collider>());
-                        sign.transform.position = p0 + r0 * sd * (hw + 0.7f) + Vector3.up * 2.6f; sign.transform.localScale = new Vector3(0.95f, 0.04f, 0.95f);
-                        sign.transform.rotation = Quaternion.LookRotation(-t0) * Quaternion.Euler(90, 0, 0);
-                        var sm = new Material(shader); sm.color = new Color(0.85f, 0.08f, 0.08f, 1f); sign.GetComponent<Renderer>().sharedMaterial = sm;
+                        var sign = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.Destroy(sign.GetComponent<Collider>());
+                        sign.transform.position = p0 + r0 * sd * (hw + 0.7f) + Vector3.up * 2.6f;
+                        sign.transform.localScale = new Vector3(1.05f, 1.05f, 1f);
+                        sign.transform.rotation = Quaternion.LookRotation(t0);
+                        var sm = new Material(shader); sm.mainTexture = Resources.Load<Texture2D>("Tex/stop_sign"); sm.SetFloat("_Cut", 1f); sm.color = Color.white; sign.GetComponent<Renderer>().sharedMaterial = sm;
                         sign.transform.SetParent(parent, true);
-                        var band = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.Destroy(band.GetComponent<Collider>());
-                        band.transform.position = sign.transform.position + (-t0) * 0.03f; band.transform.rotation = Quaternion.LookRotation(t0); band.transform.localScale = new Vector3(0.75f, 0.16f, 0.03f);
-                        var bm = new Material(shader); bm.color = Color.white; band.GetComponent<Renderer>().sharedMaterial = bm;
-                        band.transform.SetParent(parent, true);
+                        var back = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.Destroy(back.GetComponent<Collider>());
+                        back.transform.position = sign.transform.position + (-t0) * 0.01f; back.transform.rotation = Quaternion.LookRotation(-t0); back.transform.localScale = new Vector3(1.0f, 1.0f, 1f);
+                        var bm = new Material(shader); bm.color = new Color(0.75f, 0.76f, 0.78f, 1f); back.GetComponent<Renderer>().sharedMaterial = bm;
+                        back.transform.SetParent(parent, true);
                     }
                 }
             }
