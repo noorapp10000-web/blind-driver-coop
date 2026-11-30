@@ -174,7 +174,7 @@ namespace BlindDriver.Game
             nextCheckpoint = 0;
             raceTime = 0;
             invuln = 0;
-            lastS = 0; lastZone = -1; warned = null; mudNext = 0f;
+            lastS = 0; lastZone = -1; warned = null; mudNext = 0f; pzOn = false; pzNext = 30f;
         }
 
         bool netTest;
@@ -291,6 +291,7 @@ namespace BlindDriver.Game
         // Checkpoint reached: players swap roles (pedals <-> wheel).
         void SwapRoles()
         {
+            pzOn = false;
             if (autoRun) { arSwaps++; return; }
             NL("SwapRoles before=" + myRole + " cp=" + nextCheckpoint);
             myRole = myRole == "pedals" ? "wheel" : "pedals";
@@ -371,6 +372,9 @@ namespace BlindDriver.Game
             }
             else if (kind == "crash" && !Master) { audio_.Crash(30); SetStatus(Story.CrashLine(crashN++)); }
             else if (kind.StartsWith("talk:") && !Master) { SetStatus(Story.TalkLine(int.Parse(kind.Substring(5)))); }
+            else if (kind.StartsWith("pz:") && !Master) { if (driverHUD != null) driverHUD.ShowPuzzle(PzPick); SetStatus("لغز! اسمع صاحبك"); }
+            else if (kind.StartsWith("pp:") && Master) { PzApply(int.Parse(kind.Substring(3))); }
+            else if (kind.StartsWith("pr:") && !Master) { PzClose(kind == "pr:1"); }
             else if (kind.StartsWith("zone:") && !Master) { ZoneNote(int.Parse(kind.Substring(5))); }
             else if (kind == "swap" && !Master) { nextCheckpoint++; UpdateCpHud(); SwapRoles(); }
             else if (kind == "finish" && !Master) { phase = Phase.Finished; audio_.Win(); SetStatus("وصلنا!!"); ShowNext(); }
@@ -489,6 +493,51 @@ namespace BlindDriver.Game
             levelIdx++; BeginCountdown();
         }
 
+
+        // ---- co-op puzzle: the wheel player (sees the road) reads a colour code, the pedals player taps it
+        bool pzOn; int[] pzSeq = new int[3]; int pzIdx; float pzEnd, pzNext = 30f; int pzCount; float pzAuto;
+        void StartPuzzle()
+        {
+            var r = new System.Random(levelIdx * 131 + pzCount * 17 + 5); pzCount++;
+            for (int i = 0; i < 3; i++) pzSeq[i] = r.Next(0, 4);
+            pzOn = true; pzIdx = 0; pzEnd = raceTime + 18f; pzAuto = raceTime + 5f;
+            net.Send(MsgEvent.Of("pz:" + pzSeq[0] + pzSeq[1] + pzSeq[2]));
+            if (navHUD != null) navHUD.ShowPuzzle(pzSeq, 0);
+            if (driverHUD != null) driverHUD.ShowPuzzle(PzPick);
+        }
+        void PzPick(int c)
+        {
+            if (Master) PzApply(c); else net.Send(MsgEvent.Of("pp:" + c));
+        }
+        void PzApply(int c)
+        {
+            if (!pzOn) return;
+            if (c == pzSeq[pzIdx]) { pzIdx++; if (navHUD != null) navHUD.ShowPuzzle(pzSeq, pzIdx); if (pzIdx >= 3) PzEnd(true); }
+            else { pzIdx = 0; if (navHUD != null) navHUD.ShowPuzzle(pzSeq, 0); audio_.Crash(6f); }
+        }
+        void PzEnd(bool ok)
+        {
+            pzOn = false; pzNext = raceTime + 55f;
+            net.Send(MsgEvent.Of("pr:" + (ok ? 1 : 0)));
+            PzClose(ok);
+            if (ok) { sim.speed = Mathf.Min(sim.speed + 6f, 30f); } else { sim.speed *= 0.5f; }
+        }
+        void PzClose(bool ok)
+        {
+            if (navHUD != null) navHUD.HidePuzzle();
+            if (driverHUD != null) driverHUD.HidePuzzle();
+            SetStatus(ok ? "برافو!! حليتوا اللغز" : "فشلتوا في اللغز!");
+        }
+        void PzTick()
+        {
+            if (!pzOn && raceTime > 30f && raceTime > pzNext && phase == Phase.Racing) StartPuzzle();
+            if (pzOn)
+            {
+                if (autoRun && raceTime > pzAuto) { pzAuto = raceTime + 0.8f; PzApply(pzSeq[pzIdx]); }
+                if (raceTime > pzEnd) PzEnd(false);
+            }
+        }
+
         void MasterTick()
         {
             float th = remoteGear == 1 ? remoteTh : (remoteGear == -1 ? -remoteTh * 0.7f : 0f), br = remoteBr, steer = navHUD != null ? navHUD.Steer : 0f;
@@ -522,6 +571,7 @@ namespace BlindDriver.Game
                 }
             }
             lastS = zs;
+            PzTick();
             if (navHUD != null && raceTime > 22f && raceTime > mudNext) { mudNext = raceTime + 48f + (levelIdx * 7) % 17; navHUD.Mud(5.5f); net.Send(MsgEvent.Of("zone:10")); ZoneNote(10); }
             if (track.data.movers != null)
             {

@@ -106,6 +106,28 @@ namespace BlindDriver.UI
             return Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f));
         }
 
+
+        public static readonly Color[] PzCols = { new Color(0.9f, 0.2f, 0.2f), new Color(0.2f, 0.75f, 0.3f), new Color(0.2f, 0.4f, 0.95f), new Color(0.98f, 0.8f, 0.15f) };
+        public static readonly string[] PzNames = { "أحمر", "أخضر", "أزرق", "أصفر" };
+        GameObject pzRoot;
+        public void ShowPuzzle(int[] seq, int progress)
+        {
+            HidePuzzle();
+            pzRoot = new GameObject("Puzzle", typeof(RectTransform));
+            pzRoot.transform.SetParent(root.transform, false);
+            var pr = (RectTransform)pzRoot.transform; pr.anchorMin = Vector2.zero; pr.anchorMax = Vector2.one; pr.offsetMin = pr.offsetMax = Vector2.zero;
+            UIFactory.RoundPanel(pr, new Vector2(0.5f, 0.5f), new Vector2(0, 40), new Vector2(700, 250), new Color(0.04f, 0.05f, 0.09f, 0.72f), false);
+            UIFactory.Shadowed(UIFactory.Label(pr, "لغز! قول لصاحبك الألوان بالترتيب", 34, new Vector2(0.5f, 0.5f), new Vector2(0, 130), new Color(1f, 0.85f, 0.3f)));
+            for (int i = 0; i < seq.Length; i++)
+            {
+                float x = (i - (seq.Length - 1) / 2f) * 200f;
+                var b = UIFactory.RoundPanel(pr, new Vector2(0.5f, 0.5f), new Vector2(x, 40), new Vector2(170, 130), PzCols[seq[i]], false);
+                UIFactory.Shadowed(UIFactory.Label(pr, i < progress ? "تمام" : PzNames[seq[i]], 36, new Vector2(0.5f, 0.5f), new Vector2(x, 40), i < progress ? new Color(1, 1, 1, 0.55f) : Color.white));
+                if (i < progress) b.GetComponent<UnityEngine.UI.Image>().color = new Color(PzCols[seq[i]].r, PzCols[seq[i]].g, PzCols[seq[i]].b, 0.35f);
+            }
+        }
+        public void HidePuzzle() { if (pzRoot != null) { Object.Destroy(pzRoot); pzRoot = null; } }
+
         GameObject mudRoot; CanvasGroup mudCg; float mudT, mudDur;
         public void Mud(float dur)
         {

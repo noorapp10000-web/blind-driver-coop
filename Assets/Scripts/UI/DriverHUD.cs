@@ -255,6 +255,23 @@ namespace BlindDriver.UI
             return t;
         }
 
+
+        GameObject pzRoot;
+        public void ShowPuzzle(System.Action<int> pick)
+        {
+            HidePuzzle();
+            pzRoot = new GameObject("Puzzle", typeof(RectTransform));
+            pzRoot.transform.SetParent(root, false);
+            var pr = (RectTransform)pzRoot.transform; pr.anchorMin = Vector2.zero; pr.anchorMax = Vector2.one; pr.offsetMin = pr.offsetMax = Vector2.zero;
+            UIFactory.Shadowed(UIFactory.Label(pr, "لغز! اضغط الألوان بالترتيب اللي صاحبك بيقوله", 34, new Vector2(0.5f, 0.74f), Vector2.zero, new Color(1f, 0.85f, 0.3f)));
+            for (int i = 0; i < 4; i++)
+            {
+                int k = i;
+                UIFactory.BigButton(pr, NavigatorHUD.PzNames[i], new Vector2(0.5f, 0.6f), new Vector2((i - 1.5f) * 200f, 0), new Vector2(180, 120), NavigatorHUD.PzCols[i], () => pick(k));
+            }
+        }
+        public void HidePuzzle() { if (pzRoot != null) { Object.Destroy(pzRoot); pzRoot = null; } }
+
         public void SetSpeed(float ms)
         {
             float kmh = Mathf.Abs(ms) * 3.6f;
