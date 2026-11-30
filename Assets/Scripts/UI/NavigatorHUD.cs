@@ -75,9 +75,28 @@ namespace BlindDriver.UI
             trig.triggers.Add(up);
         }
 
+        GameObject mudRoot; CanvasGroup mudCg; float mudT, mudDur;
+        public void Mud(float dur)
+        {
+            if (mudRoot != null) Object.Destroy(mudRoot);
+            mudRoot = new GameObject("Mud", typeof(RectTransform), typeof(CanvasGroup));
+            mudRoot.transform.SetParent(root.transform, false);
+            var mr = (RectTransform)mudRoot.transform; mr.anchorMin = Vector2.zero; mr.anchorMax = Vector2.one; mr.offsetMin = mr.offsetMax = Vector2.zero;
+            mudCg = mudRoot.GetComponent<CanvasGroup>(); mudCg.blocksRaycasts = false; mudCg.interactable = false;
+            var rnd = new System.Random((int)(Time.realtimeSinceStartup * 100f));
+            for (int i = 0; i < 9; i++)
+            {
+                float w = 130 + rnd.Next(0, 170), h = w * (0.7f + (float)rnd.NextDouble() * 0.5f);
+                var b = UIFactory.RoundPanel(mudRoot.transform, new Vector2(0.5f, 0.5f), new Vector2(rnd.Next(-560, 560), rnd.Next(-40, 220)), new Vector2(w, h), new Color(0.30f + 0.06f * (float)rnd.NextDouble(), 0.19f, 0.09f, 0.93f), false);
+                foreach (var im in b.GetComponentsInChildren<Image>()) im.raycastTarget = false;
+            }
+            mudT = mudDur = dur;
+        }
+
         float shown;
         public void Tick()
         {
+            if (mudRoot != null) { mudT -= Time.unscaledDeltaTime; mudCg.alpha = Mathf.Clamp01(mudT / (mudDur * 0.45f)); if (mudT <= 0f) { Object.Destroy(mudRoot); mudRoot = null; } }
             shown = Mathf.Lerp(shown, Steer * 110f, 1f - Mathf.Exp(-18f * Time.unscaledDeltaTime));
             wheel.localRotation = Quaternion.Euler(0, 0, -shown);
         }

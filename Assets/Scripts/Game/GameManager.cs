@@ -156,7 +156,7 @@ namespace BlindDriver.Game
             nextCheckpoint = 0;
             raceTime = 0;
             invuln = 0;
-            lastS = 0; lastZone = -1; warned = null;
+            lastS = 0; lastZone = -1; warned = null; mudNext = 0f;
         }
 
         bool netTest;
@@ -432,7 +432,7 @@ namespace BlindDriver.Game
             UpdateHudAndCamera();
         }
 
-        bool[] warned; int startIdxAR = 0; bool autoRun; int arSwaps; float arLastLog;
+        float mudNext; bool[] warned; int startIdxAR = 0; bool autoRun; int arSwaps; float arLastLog;
         float AutoSteer()
         {
             track.Project(sim.pos, out float ps, out float plat);
@@ -504,6 +504,7 @@ namespace BlindDriver.Game
                 }
             }
             lastS = zs;
+            if (navHUD != null && raceTime > 22f && raceTime > mudNext) { mudNext = raceTime + 48f + (levelIdx * 7) % 17; navHUD.Mud(5.5f); net.Send(MsgEvent.Of("zone:10")); ZoneNote(10); }
             if (track.data.movers != null)
             {
                 if (warned == null || warned.Length != track.data.movers.Length) warned = new bool[track.data.movers.Length];
@@ -652,7 +653,7 @@ namespace BlindDriver.Game
 
         void ZoneNote(int k)
         {
-            string[] msg = { "رمل!! العربية هتتقل", "تلج!! الفرامل مش هتمسك", "تربو!! امسكوا نفسكم", "", "قف!! مفيش فرامل... قولتلكم قف", "قفتوا صح!! كمّلوا", "مطرقة!! استنوا لحد ما تعدي", "مروحة!! عدوا من بين الريش", "كسارة!! استنوا لحد ما تطلع", "عارضة بتلف!! عدوا لما تبقى مع الطريق" };
+            string[] msg = { "رمل!! العربية هتتقل", "تلج!! الفرامل مش هتمسك", "تربو!! امسكوا نفسكم", "", "قف!! مفيش فرامل... قولتلكم قف", "قفتوا صح!! كمّلوا", "مطرقة!! استنوا لحد ما تعدي", "مروحة!! عدوا من بين الريش", "كسارة!! استنوا لحد ما تطلع", "عارضة بتلف!! عدوا لما تبقى مع الطريق", "طين نزل على الإزاز!! السواق: خمّن الطريق" };
             SetStatus(msg[k]);
             CancelInvoke(nameof(ClearStatus));
             Invoke(nameof(ClearStatus), 1.8f);
