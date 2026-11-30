@@ -11,6 +11,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Bundle latest CREDITS.md into the APK resources
+        run: cp CREDITS.md Assets/Resources/UI/credits.txt
+
       - name: Build Android APK in Unity editor container
         env:
           UNITY_LICENSE_XML: ${{ secrets.UNITY_LICENSE_XML }}

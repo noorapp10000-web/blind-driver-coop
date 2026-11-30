@@ -13,7 +13,7 @@ namespace BlindDriver.UI
         public event System.Action<string> OnRole;   // "pedals" | "wheel"
         public event System.Action OnStart;
 
-        readonly GameObject root, menuGroup, joinGroup, roomGroup, creditsGroup;
+        readonly GameObject root, menuGroup, joinGroup, roomGroup, creditsGroup, creditsFull;
         readonly Text statusTxt, codeTxt;
         GameObject decoRoot, shareBtn, startBtn;
         Text startLbl, hostLbl, peerLbl, waitLbl, joinErr;
@@ -142,8 +142,35 @@ namespace BlindDriver.UI
                 "Full list: CREDITS.md | Sources: sketchfab.com, polyhaven.com, ambientcg.com"
             };
             for (int i = 0; i < lines.Length; i++) { var lt = UIFactory.Label(creditsGroup.transform, lines[i], 23, C, new Vector2(0, 165 - i * 34), new Color(0.9f, 0.92f, 0.97f)); ((RectTransform)lt.transform).sizeDelta = new Vector2(1120, 40); lt.horizontalOverflow = HorizontalWrapMode.Wrap; lt.resizeTextForBestFit = true; lt.resizeTextMaxSize = 23; lt.resizeTextMinSize = 12; }
-            UIFactory.BigButton(creditsGroup.transform, "رجوع", C, new Vector2(0, -215), new Vector2(260, 70), new Color(0.35f, 0.38f, 0.48f), () => creditsGroup.SetActive(false));
+            UIFactory.BigButton(creditsGroup.transform, "رجوع", C, new Vector2(-200, -215), new Vector2(260, 70), new Color(0.35f, 0.38f, 0.48f), () => creditsGroup.SetActive(false));
             creditsGroup.SetActive(false);
+
+            // ---- full credits page (scrollable, bundled CREDITS.md) ----
+            creditsFull = Group(t, "CreditsFull");
+            var fbg = UIFactory.Panel(creditsFull.transform, C, new Vector2(4000, 4000), new Color(0, 0, 0, 0.85f));
+            fbg.gameObject.GetComponent<Image>().raycastTarget = true;
+            UIFactory.RoundPanel(creditsFull.transform, C, Vector2.zero, new Vector2(1160, 720), new Color(0.08f, 0.11f, 0.2f, 1f));
+            UIFactory.Shadowed(UIFactory.Label(creditsFull.transform, "Full Credits", 36, C, new Vector2(0, 322), new Color(1f, 0.85f, 0.3f)));
+            var scrollGO = new GameObject("Scroll", typeof(RectTransform), typeof(ScrollRect));
+            var srt = (RectTransform)scrollGO.transform; srt.SetParent(creditsFull.transform, false);
+            srt.anchorMin = C; srt.anchorMax = C; srt.pivot = new Vector2(0.5f, 0.5f); srt.anchoredPosition = new Vector2(0, 8); srt.sizeDelta = new Vector2(1100, 560);
+            var vpGO = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
+            var vrt = (RectTransform)vpGO.transform; vrt.SetParent(srt, false);
+            vrt.anchorMin = Vector2.zero; vrt.anchorMax = Vector2.one; vrt.offsetMin = Vector2.zero; vrt.offsetMax = Vector2.zero;
+            vpGO.GetComponent<Image>().color = new Color(0, 0, 0, 0.25f);
+            var ctGO = new GameObject("Content", typeof(RectTransform), typeof(ContentSizeFitter), typeof(VerticalLayoutGroup));
+            var crt = (RectTransform)ctGO.transform; crt.SetParent(vrt, false);
+            crt.anchorMin = new Vector2(0, 1); crt.anchorMax = new Vector2(1, 1); crt.pivot = new Vector2(0.5f, 1); crt.anchoredPosition = Vector2.zero;
+            ctGO.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var vlg = ctGO.GetComponent<VerticalLayoutGroup>(); vlg.childControlWidth = true; vlg.childControlHeight = true; vlg.childForceExpandWidth = true; vlg.childForceExpandHeight = false; vlg.padding = new RectOffset(18, 18, 10, 10);
+            var ctxt = UIFactory.Label(crt, "", 16, new Vector2(0, 1), Vector2.zero, new Color(0.9f, 0.92f, 0.97f));
+            ctxt.alignment = TextAnchor.UpperLeft; ctxt.horizontalOverflow = HorizontalWrapMode.Wrap; ctxt.verticalOverflow = VerticalWrapMode.Overflow;
+            var creditsAsset = Resources.Load<TextAsset>("UI/credits");
+            ctxt.text = creditsAsset != null ? creditsAsset.text : "Full credits: see CREDITS.md on the release page.";
+            var sr = scrollGO.GetComponent<ScrollRect>(); sr.viewport = vrt; sr.content = crt; sr.horizontal = false;
+            UIFactory.BigButton(creditsFull.transform, "رجوع", C, new Vector2(0, -322), new Vector2(260, 60), new Color(0.35f, 0.38f, 0.48f), () => creditsFull.SetActive(false));
+            creditsFull.SetActive(false);
+            UIFactory.BigButton(creditsGroup.transform, "القائمة الكاملة", C, new Vector2(200, -215), new Vector2(280, 70), new Color(0.3f, 0.42f, 0.5f), () => creditsFull.SetActive(true));
         }
 
         void MakeCard(Transform parent, Card cd, Vector2 pos, string icon, string title, string sub, string role)
@@ -242,11 +269,11 @@ namespace BlindDriver.UI
             cd.chipBg.color = mine ? new Color(0, 0.25f, 0.1f, 0.6f) : (theirs ? new Color(0.3f, 0.12f, 0, 0.6f) : new Color(0, 0, 0, 0.45f));
         }
 
-        public void OpenCredits(bool on) { creditsGroup.SetActive(on); }
+        public void OpenCredits(bool on) { creditsGroup.SetActive(on); if (!on) creditsFull.SetActive(false); }
         public void Hide() { root.SetActive(false); }
         public void Show()
         {
-            root.SetActive(true); decoRoot.SetActive(true); menuGroup.SetActive(true); joinGroup.SetActive(false); roomGroup.SetActive(false); creditsGroup.SetActive(false);
+            root.SetActive(true); decoRoot.SetActive(true); menuGroup.SetActive(true); joinGroup.SetActive(false); roomGroup.SetActive(false); creditsGroup.SetActive(false); creditsFull.SetActive(false);
             curMy = null; curPeer = null;
         }
     }
