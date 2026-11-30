@@ -321,6 +321,7 @@ namespace BlindDriver.Game
                 for (int i = 0; i < mats.Count; i++) if (mats[i].mainTexture == null && mats[i].color == col) return i;
                 var m = new Material(Shader.Find("BlindDriver/FlatLit")); m.color = col; mats.Add(m); return mats.Count - 1;
             };
+            int curChunk = 0;
             var winIdx = new HashSet<int>();
             Texture2D winTex = null;
             System.Func<Color, int> matW = col =>
@@ -352,18 +353,19 @@ namespace BlindDriver.Game
             var prim = new Dictionary<PrimitiveType, Mesh>();
             System.Func<PrimitiveType, Mesh> pm = pt =>
             {
-                if (!prim.ContainsKey(pt)) { var g = GameObject.CreatePrimitive(pt); prim[pt] = g.GetComponent<MeshFilter>().sharedMesh; Object.Destroy(g); }
+                if (!prim.ContainsKey(pt)) { if (pt == PrimitiveType.Sphere) prim[pt] = Props.LowSphere(); else { var g = GameObject.CreatePrimitive(pt); prim[pt] = g.GetComponent<MeshFilter>().sharedMesh; Object.Destroy(g); } }
                 return prim[pt];
             };
             System.Action<PrimitiveType, Vector3, Vector3, Quaternion, Color> add = (pt, pos, scl, rot, col) =>
             {
-                int k = matIdx(col);
+                int k = matIdx(col) + curChunk * 1000;
                 if (!lists.ContainsKey(k)) lists[k] = new List<CombineInstance>();
                 lists[k].Add(new CombineInstance { mesh = pm(pt), transform = Matrix4x4.TRS(pos, rot, scl) });
             };
             Color trunk = new Color(0.32f, 0.22f, 0.13f);
             for (int i = 4; i < c.Length - 1; i += 4)
             {
+                curChunk = i / 12;
                 Vector3 tan = TangentAt(i), right = new Vector3(tan.z, 0, -tan.x);
                 for (int side = -1; side <= 1; side += 2)
                 {
@@ -378,7 +380,7 @@ namespace BlindDriver.Game
                         {
                             float h = 6f + (float)rng.NextDouble() * (th.props == 0 ? 20f : 9f), w = 5f + (float)rng.NextDouble() * 5f;
                             Color bc = rng.NextDouble() < 0.5 ? th.propA : th.propB;
-                            { int kb = matW(bc); if (!lists.ContainsKey(kb)) lists[kb] = new List<CombineInstance>(); lists[kb].Add(new CombineInstance { mesh = pm(PrimitiveType.Cube), transform = Matrix4x4.TRS(p + Vector3.up * h / 2f, rot, new Vector3(w, h, w)) }); }
+                            { int kb = matW(bc) + curChunk * 1000; if (!lists.ContainsKey(kb)) lists[kb] = new List<CombineInstance>(); lists[kb].Add(new CombineInstance { mesh = pm(PrimitiveType.Cube), transform = Matrix4x4.TRS(p + Vector3.up * h / 2f, rot, new Vector3(w, h, w)) }); }
                             if (th.props == 5) add(PrimitiveType.Cube, p + Vector3.up * (h + 0.6f), new Vector3(w + 0.8f, 1.2f, w + 0.8f), rot, th.propB);
                             if (th.props == 0 && th.sky.r < 0.2f) add(PrimitiveType.Cube, p + Vector3.up * h * 0.6f + new Vector3(0, 0, 0), new Vector3(w + 0.1f, 1.2f, w + 0.1f), rot, th.propB);
                             break;
@@ -431,6 +433,7 @@ namespace BlindDriver.Game
                 int placed = 0;
                 for (int i = 6; i < c.Length - 1 && placed < 22; i += 5)
                 {
+                    curChunk = i / 12;
                     Vector3 tan = TangentAt(i), right = new Vector3(tan.z, 0, -tan.x);
                     float side = hr.NextDouble() < 0.5 ? -1f : 1f;
                     float rad = 22f + (float)hr.NextDouble() * 26f;
@@ -454,7 +457,7 @@ namespace BlindDriver.Game
                 m.CombineMeshes(kv.Value.ToArray(), true, true);
                 var go = new GameObject("Props" + kv.Key);
                 go.AddComponent<MeshFilter>().sharedMesh = m;
-                go.AddComponent<MeshRenderer>().sharedMaterial = mats[kv.Key];
+                go.AddComponent<MeshRenderer>().sharedMaterial = mats[kv.Key % 1000];
                 go.transform.SetParent(parent, false);
             }
         }

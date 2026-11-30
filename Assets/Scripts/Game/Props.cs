@@ -10,7 +10,7 @@ namespace BlindDriver.Game
         static readonly Dictionary<PrimitiveType, Mesh> prim = new Dictionary<PrimitiveType, Mesh>();
         static Mesh Pm(PrimitiveType pt)
         {
-            if (!prim.ContainsKey(pt) || prim[pt] == null) { var g = GameObject.CreatePrimitive(pt); prim[pt] = g.GetComponent<MeshFilter>().sharedMesh; Object.Destroy(g); }
+            if (!prim.ContainsKey(pt) || prim[pt] == null) { if (pt == PrimitiveType.Sphere) { prim[pt] = Props.LowSphere(); return prim[pt]; } var g = GameObject.CreatePrimitive(pt); prim[pt] = g.GetComponent<MeshFilter>().sharedMesh; Object.Destroy(g); }
             return prim[pt];
         }
         public void Add(PrimitiveType pt, Vector3 pos, Vector3 scale, Quaternion rot, Color col)
@@ -38,6 +38,32 @@ namespace BlindDriver.Game
     {
         public const int Drum = 0, Cone = 1, Jersey = 2, Block = 3, Tires = 4, Crate = 5, Pothole = 6, Barrier = 7, Hay = 8, Rock = 9;
         public const int MCross = 0, MOncoming = 1, MAnimal = 2, MPed = 3, MGate = 4;
+
+        static Mesh lowSphere;
+        public static Mesh LowSphere()
+        {
+            if (lowSphere != null) return lowSphere;
+            int seg = 12, ring = 7;
+            var v = new List<Vector3>(); var tr = new List<int>();
+            for (int r = 0; r <= ring; r++)
+            {
+                float a = Mathf.PI * r / ring;
+                for (int sgi = 0; sgi <= seg; sgi++)
+                {
+                    float b = 2f * Mathf.PI * sgi / seg;
+                    v.Add(new Vector3(Mathf.Sin(a) * Mathf.Cos(b), Mathf.Cos(a), Mathf.Sin(a) * Mathf.Sin(b)) * 0.5f);
+                }
+            }
+            for (int r = 0; r < ring; r++)
+                for (int sgi = 0; sgi < seg; sgi++)
+                {
+                    int i0 = r * (seg + 1) + sgi, i1 = i0 + 1, i2 = i0 + seg + 1, i3 = i2 + 1;
+                    tr.Add(i0); tr.Add(i1); tr.Add(i2); tr.Add(i1); tr.Add(i3); tr.Add(i2);
+                }
+            var m = new Mesh(); m.SetVertices(v); m.SetTriangles(tr, 0);
+            var nn = new List<Vector3>(); foreach (var q in v) nn.Add(q.normalized); m.SetNormals(nn);
+            lowSphere = m; return m;
+        }
 
         public static float Radius(int t)
         {
