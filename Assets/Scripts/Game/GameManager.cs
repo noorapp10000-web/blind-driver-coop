@@ -161,7 +161,7 @@ namespace BlindDriver.Game
                 var sm = new Material(Shader.Find("BlindDriver/FlatLit")); sm.mainTexture = gt; sm.SetFloat("_Emis", 1f); sm.SetFloat("_TexEm", 1f); sm.SetFloat("_ZW", 0f); sm.renderQueue = 1000;
                 skyDome.GetComponent<MeshRenderer>().sharedMaterial = sm; skyDome.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 var sun = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(sun.GetComponent<Collider>());
-                sun.transform.SetParent(skyDome.transform, false); sun.transform.localPosition = new Vector3(0.18f, 0.2f, 0.42f); sun.transform.localScale = Vector3.one * 0.07f;
+                sun.transform.SetParent(skyDome.transform, false); sun.transform.localPosition = new Vector3(0.18f, 0.2f, 0.42f); sun.transform.localScale = Vector3.one * 0.045f;
                 var sn = new Material(Shader.Find("BlindDriver/FlatLit")); sn.color = new Color(1f, 0.96f, 0.75f); sn.SetFloat("_Emis", 1f); sn.SetFloat("_ZW", 0f); sn.renderQueue = 1001;
                 sun.GetComponent<MeshRenderer>().sharedMaterial = sn; sun.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; sun.SetActive(th.sky.r + th.sky.g + th.sky.b > 1.5f && !th.snow);
             }
@@ -634,7 +634,7 @@ namespace BlindDriver.Game
                 // chase camera
                 Vector3 back = sim.pos - Quaternion.Euler(0, sim.heading, 0) * Vector3.forward * 6.2f + Vector3.up * 3.3f;
                 cam.transform.position = Vector3.Lerp(cam.transform.position, back, 0.2f);
-                cam.transform.LookAt(sim.pos + Vector3.up * 1.2f);
+                cam.transform.LookAt(sim.pos + Vector3.up * 0.05f);
                 navHUD.Tick();
                 navHUD.SetSpeed(sim.speed);
                 navHUD.SetDamage(sim.damage);
