@@ -65,7 +65,7 @@ Shader "BlindDriver/FlatLit"
 
             fixed4 frag (v2f i, fixed facing : VFACE) : SV_Target
             {
-                if (_ClipOn > 0.5 && i.wpos.y > _BDClipY) discard;
+                if (_ClipOn > 0.5 && _BDClipY > 0.01 && i.wpos.y > _BDClipY) discard;
                 float3 n = normalize(i.worldNormal);
                 if (facing < 0) n = -n;
                 float3 L = normalize(_WorldSpaceLightPos0.xyz);

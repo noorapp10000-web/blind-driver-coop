@@ -46,6 +46,7 @@ namespace BlindDriver.Game
 
         void Start()
         {
+            Shader.SetGlobalFloat("_BDClipY", 1e9f);
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 60;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;

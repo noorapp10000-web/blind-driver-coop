@@ -140,7 +140,7 @@ namespace BlindDriver.UI
                 "Font: IBM Plex Sans Arabic, SIL Open Font License 1.1",
                 "Sources: sketchfab.com and ambientcg.com"
             };
-            for (int i = 0; i < lines.Length; i++) { var lt = UIFactory.Label(creditsGroup.transform, lines[i], 23, C, new Vector2(0, 160 - i * 36), new Color(0.9f, 0.92f, 0.97f)); ((RectTransform)lt.transform).sizeDelta = new Vector2(1120, 40); lt.resizeTextForBestFit = true; lt.resizeTextMaxSize = 23; lt.resizeTextMinSize = 12; }
+            for (int i = 0; i < lines.Length; i++) { var lt = UIFactory.Label(creditsGroup.transform, lines[i], 23, C, new Vector2(0, 160 - i * 36), new Color(0.9f, 0.92f, 0.97f)); ((RectTransform)lt.transform).sizeDelta = new Vector2(1120, 40); lt.horizontalOverflow = HorizontalWrapMode.Wrap; lt.resizeTextForBestFit = true; lt.resizeTextMaxSize = 23; lt.resizeTextMinSize = 12; }
             UIFactory.BigButton(creditsGroup.transform, "رجوع", C, new Vector2(0, -215), new Vector2(260, 70), new Color(0.35f, 0.38f, 0.48f), () => creditsGroup.SetActive(false));
             creditsGroup.SetActive(false);
         }
@@ -151,7 +151,8 @@ namespace BlindDriver.UI
             var rt = (RectTransform)cd.btn.transform;
             cd.img = cd.btn.GetComponent<Image>();
             var lab = rt.Find("Label"); if (lab != null) lab.gameObject.SetActive(false);
-            Img(rt, TexSpr(icon), C, new Vector2(0, 70), new Vector2(130, 130), role == "wheel" ? 10f : 0f, Color.white);
+            var gl = rt.Find("Gloss"); if (gl != null) gl.gameObject.SetActive(false);
+            Img(rt, TexSpr(icon), C, new Vector2(0, 62), new Vector2(120, 120), role == "wheel" ? 10f : 0f, Color.white);
             UIFactory.Shadowed(UIFactory.Label(rt, title, 44, C, new Vector2(0, -22), new Color(1f, 0.9f, 0.4f)));
             var st = UIFactory.Label(rt, sub, 25, C, new Vector2(0, -66), new Color(1, 1, 1, 0.9f));
             ((RectTransform)st.transform).sizeDelta = new Vector2(500, 40);
