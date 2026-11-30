@@ -920,7 +920,7 @@ namespace BlindDriver.Game
                 else if (focus == "props")
                 {
                     if (levelIdx != 1) { BuildWorld(1); }
-                    string[] pn = { "concrete_road_barrier", "old_tyre", "namaqualand_boulder_03", "namaqualand_boulder_05", "sand_rocks_small_01", "quiver_tree_01", "quiver_tree_02", "sledgehammer_01", "wooden_hammer_01", "street_lamp_01", "wooden_crate_01", "barrel_03", "metal_jerrycan", "wild_rooibos_bush", "dead_quiver_trunk", "utility_box_01" };
+                    string[] pn = { "concrete_road_barrier", "old_tyre", "namaqualand_boulder_03", "namaqualand_boulder_05", "sand_rocks_small_01", "quiver_tree_01", "quiver_tree_02", "palm2", "palm3", "cactus1", "wooden_crate_01", "barrel_03", "metal_jerrycan", "wild_rooibos_bush", "dead_quiver_trunk", "palm1" };
                     if (propRow == null)
                     {
                         propRow = new GameObject("PropRow").transform;

@@ -241,6 +241,7 @@ namespace BlindDriver.Game
                         Color col = new Color(mm.col[0], mm.col[1], mm.col[2], mm.col[3]);
                         if (!string.IsNullOrEmpty(mm.tex)) m.mainTexture = Resources.Load<Texture2D>(dir + nm + "/" + mm.tex);
                         if (mm.alpha == "BLEND" && col.a < 0.99f) { col.a = 0.22f; m.SetFloat("_ZW", 0f); m.renderQueue = 3000; }
+                        if (mm.alpha == "MASK") { m.SetFloat("_Cut", 1f); col.a = 1f; }
                         m.color = col; mats[i] = m;
                     }
                     var list = new List<KeyValuePair<Mesh, int>>();

@@ -529,20 +529,12 @@ namespace BlindDriver.Game
                             double kd = rng.NextDouble();
                             Color sand = new Color(0.86f, 0.72f, 0.48f), sand2 = new Color(0.78f, 0.6f, 0.38f), cac = new Color(0.22f, 0.45f, 0.2f), stone = new Color(0.62f, 0.5f, 0.38f);
                             if (kd < 0.22)
-                            {   // palm with trunk lean and fronds
-                                float h = 4.5f + (float)rng.NextDouble() * 3f;
-                                add(PrimitiveType.Cylinder, p + Vector3.up * h / 2f, new Vector3(0.32f, h / 2f, 0.32f), rot, th.propB);
-                                for (int fr = 0; fr < 6; fr++) add(PrimitiveType.Sphere, p + Vector3.up * (h + 0.2f) + Quaternion.Euler(0, fr * 60f, 0) * Vector3.forward * 1.3f, new Vector3(0.5f, 0.18f, 2.6f), Quaternion.Euler(12, fr * 60f, 0), th.propA);
+                            {   // real palm (Sketchfab, CC-BY)
+                                addModel("palm2", p, (float)rng.NextDouble() * 360f, 0.55f + (float)rng.NextDouble() * 0.3f);
                             }
                             else if (kd < 0.42)
-                            {   // saguaro cactus
-                                float h = 2.2f + (float)rng.NextDouble() * 2.2f;
-                                add(PrimitiveType.Cylinder, p + Vector3.up * h / 2f, new Vector3(0.45f, h / 2f, 0.45f), rot, cac);
-                                add(PrimitiveType.Sphere, p + Vector3.up * h, new Vector3(0.9f, 0.7f, 0.9f), rot, cac);
-                                Vector3 ar = rot * Vector3.right;
-                                add(PrimitiveType.Cylinder, p + ar * 0.9f + Vector3.up * h * 0.55f, new Vector3(0.28f, 0.45f, 0.28f), rot, cac);
-                                add(PrimitiveType.Cylinder, p + ar * 0.55f + Vector3.up * h * 0.42f, new Vector3(0.25f, 0.3f, 0.25f), rot * Quaternion.Euler(0, 0, 90), cac);
-                                add(PrimitiveType.Cylinder, p - ar * 0.9f + Vector3.up * h * 0.7f, new Vector3(0.26f, 0.4f, 0.26f), rot, cac);
+                            {   // real cactus (Sketchfab, CC-BY)
+                                addModel("cactus1", p, (float)rng.NextDouble() * 360f, 0.55f + (float)rng.NextDouble() * 0.5f);
                             }
                             else if (kd < 0.62)
                             {   // sand dune

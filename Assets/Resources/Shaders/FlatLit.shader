@@ -8,6 +8,7 @@ Shader "BlindDriver/FlatLit"
         _Emis ("Emission", Float) = 0
         _ClipOn ("ClipOn", Float) = 0
         _TexEm ("TexEmis", Float) = 0
+        _Cut ("Cutout", Float) = 0
     }
     SubShader
     {
@@ -51,6 +52,7 @@ Shader "BlindDriver/FlatLit"
             float4 _BDFogCol;
             float _BDFogD;
             float _ClipOn;
+            float _Cut;
             float _TexEm;
             float _BDClipY;
 
@@ -78,6 +80,7 @@ Shader "BlindDriver/FlatLit"
                 float3 ambient = unity_AmbientSky.rgb * (0.85 + 0.3 * n.y);
                 float3 lit = _LightColor0.rgb * ndl * sh + ambient + rim * unity_AmbientSky.rgb;
                 fixed4 tc = tex2D(_MainTex, i.uv);
+                if (_Cut > 0.5 && tc.a < 0.45) discard;
                 float3 col = _Color.rgb * tc.rgb * lit;
                 col = lerp(col, _Color.rgb * lerp(float3(1,1,1), tc.rgb, _TexEm), saturate(_Emis));
                 float fd = distance(_WorldSpaceCameraPos, i.wpos) * _BDFogD;
@@ -98,17 +101,19 @@ Shader "BlindDriver/FlatLit"
             #pragma multi_compile_shadowcaster
             #include "UnityCG.cginc"
 
-            struct v2fS { V2F_SHADOW_CASTER; };
+            sampler2D _MainTex; float _Cut;
+            struct v2fS { V2F_SHADOW_CASTER; float2 uvs : TEXCOORD1; };
 
             v2fS vertS (appdata_base v)
             {
-                v2fS o;
+                v2fS o; o.uvs = v.texcoord.xy;
                 TRANSFER_SHADOW_CASTER_NORMALOFFSET(o)
                 return o;
             }
 
             float4 fragS (v2fS i) : SV_Target
             {
+                if (_Cut > 0.5 && tex2D(_MainTex, i.uvs).a < 0.45) discard;
                 SHADOW_CASTER_FRAGMENT(i)
             }
             ENDCG
