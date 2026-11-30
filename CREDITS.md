@@ -1,9 +1,23 @@
 # Credits
-- Character model: "Human Fall Flat Player 1" by YourBoy, Sketchfab, licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). https://sketchfab.com/3d-models/human-fall-flat-player-1-bd3553a1ed0644f89179981d4e569643 . Recolored and split into parts for posing.
+
+All Sketchfab models below are licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) and were converted for the game: decimated to mobile triangle budgets, textures resized, split or recolored where noted per item. This file ships in the repository, on the release page, and inside the APK (in-game credits panel, condensed; full text bundled as a resource).
+
 - Character model: "Modular Humanoid Characters | Male (Free demo)" by joaobaltieri, Sketchfab, CC BY 4.0. https://sketchfab.com/3d-models/modular-humanoid-characters-male-free-demo-dd4cb5e8d0e74cd9b05c44b0f738d2d9 . Split into parts, finger pose baked, recolored.
 - Road and ground textures: ambientCG (https://ambientcg.com), CC0 1.0: Asphalt031, Asphalt026C, Concrete034, Grass001, Grass004, Gravel023, Ground037, Ground054, PavingStones070, Rock030, Snow006.
-- Cars (Sketchfab, CC BY 4.0): Canyon '75 taxi, Lightbody Lifted '85 pickup, Fairheaven '80 police, LCT 3000 '95 truck by Daniel Zhabotinsky; Mazda Miata by Lexyc16; Ural 4320 fire truck by Ford mondeo; Chevrolet C10 by ROH3D.
-- Animals (Sketchfab, CC BY 4.0): "Camel" by E.A.Cornell - https://sketchfab.com/3d-models/99af7daa5baf450ea7b809937937e6d5; Cow by Josué Boisvert; animated low poly sheep by creosine; Goat by sambasivarao; Horse Rigged by abhayexe.
+- Cars (all Sketchfab, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/; decimated and resized for mobile):
+  - "Canyon '75 Taxi" by Daniel Zhabotinsky - https://sketchfab.com/3d-models/9e8f92a215784f3d8aaaaeab1bef54c4
+  - "Lightbody Lifted '85" by Daniel Zhabotinsky - https://sketchfab.com/3d-models/67beae18c3d24be68f9c8f0ec382d8e3
+  - "Fairheaven LT '80 Cop Cruiser" by Daniel Zhabotinsky - https://sketchfab.com/3d-models/61766c1e6e1e4b2b803c174f33433a74
+  - "LCT 3000 '95" by Daniel Zhabotinsky - https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa
+  - "Mazda Miata MX-5 NA" by Lexyc16 - https://sketchfab.com/3d-models/d51fcd44b74f4daf8012c41e0400c041
+  - "Low Poly Car - Chevrolet C10 Pickup 1963" by roh3d - https://sketchfab.com/3d-models/679354c151984747bb74310ec5af8995
+  - "Ural 4320" fire truck conversion by Ford mondeo, CC BY 4.0 - exact model page could not be re-verified (author page not found on Sketchfab as of Dec 2026).
+- Animals (all Sketchfab, CC BY 4.0; decimated and resized for mobile):
+  - "Camel" by E.A.Cornell - https://sketchfab.com/3d-models/99af7daa5baf450ea7b809937937e6d5 (converted to game format; replaces an earlier untextured camel)
+  - "Cow" by Josue Boisvert - https://sketchfab.com/3d-models/99d333e3b4e4470a8d7d38436489c001
+  - "animated low poly sheep game ready model" by creosine - https://sketchfab.com/3d-models/66f3851d8827411c91d208d172305666
+  - "Goat" by sambasivarao - https://sketchfab.com/3d-models/a1008ad98bdf420e80d46c29af1928c4
+  - "Horse Rigged(Game Ready)" by abhayexe - https://sketchfab.com/3d-models/bc64f4ff7966474ca9bacd42fa73a754
 - Font: IBM Plex Sans Arabic by IBM, SIL Open Font License 1.1.
 
 ## Poly Haven (CC0 1.0, https://polyhaven.com) - models decimated and textures shrunk for mobile

@@ -108,80 +108,8 @@ namespace BlindDriver.Game
             public bool mesh, mod;
         }
 
-        // Human-Fall-Flat style mannequin: one smooth tinted material, rounded blobby parts, simple face, solid connected body
+        // original rounded mannequin: one smooth tinted material, rounded blobby parts, simple face, solid connected body
         public static int FigStyle = 3; // 0 = detailed clothes, 1 = plain mannequin
-
-
-        // ---- Human Fall Flat Player 1 model (Sketchfab, CC-BY, YourBoy), split into parts ----
-        static System.Collections.Generic.Dictionary<string, Mesh> hffMeshes;
-        static System.Collections.Generic.Dictionary<string, Mesh> HffMeshes()
-        {
-            if (hffMeshes != null) return hffMeshes;
-            hffMeshes = new System.Collections.Generic.Dictionary<string, Mesh>();
-            var ta = Resources.Load<TextAsset>("Fig/hff");
-            using (var br = new System.IO.BinaryReader(new System.IO.MemoryStream(ta.bytes)))
-            {
-                int n = br.ReadInt32();
-                for (int i = 0; i < n; i++)
-                {
-                    int nl = br.ReadInt32();
-                    string name = System.Text.Encoding.UTF8.GetString(br.ReadBytes(nl));
-                    int vc = br.ReadInt32(); int ic = br.ReadInt32();
-                    var v = new Vector3[vc]; var nr = new Vector3[vc]; var tr = new int[ic];
-                    for (int k = 0; k < vc; k++) v[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
-                    for (int k = 0; k < vc; k++) nr[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
-                    for (int k = 0; k < ic; k++) tr[k] = (int)br.ReadUInt32();
-                    var m = new Mesh(); m.name = name; m.vertices = v; m.normals = nr; m.triangles = tr; m.RecalculateBounds();
-                    hffMeshes[name] = m;
-                }
-            }
-            return hffMeshes;
-        }
-
-        Fig MakeFigModel(Transform parent, Vector3 pos, Color body, Color capC)
-        {
-            var f = new Fig(); f.mesh = true;
-            var g = new GameObject("Figure").transform;
-            g.SetParent(parent, false); g.localPosition = pos; f.g = g;
-            var mB = Mat(body); var mC = Mat(capC); var mD = Mat(Shade(body, 0.8f));
-            var ms = HffMeshes();
-            System.Func<string, Transform, Vector3, Material, Transform> MO = (nm, par, lp, mt) =>
-            {
-                var o = new GameObject(nm);
-                o.transform.SetParent(par, false); o.transform.localPosition = lp;
-                o.AddComponent<MeshFilter>().sharedMesh = ms[nm];
-                o.AddComponent<MeshRenderer>().sharedMaterial = mt;
-                return o.transform;
-            };
-            MO("torso", g, Vector3.zero, mB);
-            Sph(g, new Vector3(0, 0.0f, 0.01f), new Vector3(0.46f, 0.26f, 0.3f), mB);   // hips
-            var head = new GameObject("Head").transform;
-            head.SetParent(g, false); head.localPosition = new Vector3(0, 0.63f, 0.05f); f.head = head;
-            MO("head", head, Vector3.zero, mB); MO("cap", head, Vector3.zero, mC);
-            f.eyeL = new GameObject("EyeL").transform; f.eyeR = new GameObject("EyeR").transform; f.mouth = new GameObject("Mouth").transform;
-            f.eyeL.SetParent(head, false); f.eyeR.SetParent(head, false); f.mouth.SetParent(head, false);
-            f.upL = MO("upL", g, Vector3.zero, mB); f.foreL = MO("foreL", g, Vector3.zero, mB);
-            f.upR = MO("upR", g, Vector3.zero, mB); f.foreR = MO("foreR", g, Vector3.zero, mB);
-            f.thighL = MO("thighL", g, Vector3.zero, mB); f.shinL = MO("shinL", g, Vector3.zero, mB);
-            f.thighR = MO("thighR", g, Vector3.zero, mB); f.shinR = MO("shinR", g, Vector3.zero, mB);
-            f.elbL = Sph(g, Vector3.zero, Vector3.one * 0.15f, mB); f.elbR = Sph(g, Vector3.zero, Vector3.one * 0.15f, mB);
-            f.kneeL = Sph(g, Vector3.zero, Vector3.one * 0.19f, mB); f.kneeR = Sph(g, Vector3.zero, Vector3.one * 0.19f, mB);
-            foreach (int hs in new[] { 0, 1 })
-            {
-                var h = new GameObject("Hand").transform; h.SetParent(g, false);
-                Sph(h, Vector3.zero, new Vector3(0.14f, 0.13f, 0.14f), mB);
-                if (hs == 0) f.handL = h; else f.handR = h;
-            }
-            foreach (int ss in new[] { 0, 1 })
-            {
-                var s = new GameObject("Shoe").transform; s.SetParent(g, false);
-                Sph(s, new Vector3(0, -0.01f, 0.07f), new Vector3(0.2f, 0.14f, 0.34f), mB);
-                Sph(s, new Vector3(0, 0.02f, -0.05f), new Vector3(0.18f, 0.16f, 0.18f), mB);
-                Cube(s, new Vector3(0, -0.075f, 0.06f), new Vector3(0.2f, 0.02f, 0.34f), mD);
-                if (ss == 0) f.shoeL = s; else f.shoeR = s;
-            }
-            return f;
-        }
 
 
         // ---- Modular Humanoid Male (Sketchfab, CC-BY, joaobaltieri), split into parts with texture ----
@@ -387,8 +315,7 @@ namespace BlindDriver.Game
         Fig MakeFig(Transform parent, Vector3 pos, Color shirt, Color stripe, Color pants, Color skin, Color hair, bool cap)
         {
             if (FigStyle == 3) return MakeFigMod(parent, pos, cap);
-            if (FigStyle == 2) return MakeFigModel(parent, pos, cap ? new Color(0.93f, 0.12f, 0.14f) : new Color(0.96f, 0.96f, 0.97f), cap ? new Color(0.97f, 0.97f, 0.97f) : new Color(0.93f, 0.12f, 0.14f));
-            if (FigStyle == 1) return MakeFigHFF(parent, pos, shirt, cap);
+                        if (FigStyle == 1 || FigStyle == 2) return MakeFigHFF(parent, pos, shirt, cap); // style 2: original rounded mannequin
             var f = new Fig();
             var g = new GameObject("Figure").transform;
             g.SetParent(parent, false);

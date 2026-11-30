@@ -132,7 +132,6 @@ namespace BlindDriver.UI
             UIFactory.Shadowed(UIFactory.Label(creditsGroup.transform, "الشكر والحقوق", 44, C, new Vector2(0, 218), new Color(1f, 0.85f, 0.3f)));
             string[] lines = {
                 "Characters: Modular Humanoid Characters (Male) by joaobaltieri, CC BY 4.0",
-                "Characters: Human Fall Flat Player 1 by YourBoy, CC BY 4.0",
                 "Cars (CC BY 4.0): Canyon '75, Lightbody '85, Fairheaven '80, LCT 3000 '95 by Daniel Zhabotinsky",
                 "Mazda Miata by Lexyc16 | Ural 4320 by Ford mondeo | Chevrolet C10 by ROH3D",
                 "Animals (CC BY 4.0): Camel by E.A.Cornell | Cow by Josue Boisvert | Sheep by creosine | Goat by sambasivarao | Horse by abhayexe",
