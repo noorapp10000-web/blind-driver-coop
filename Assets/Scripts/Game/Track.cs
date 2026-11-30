@@ -579,6 +579,17 @@ namespace BlindDriver.Game
                     }
                 }
                 if (data.theme == 1 && fa == null)
+                {   // ground tone patches: wind-ripple areas and darker hardpan so the sand is not one flat colour
+                    for (int q = 0; q < 2; q++)
+                    {
+                        float sd3 = rng.NextDouble() < 0.5 ? -1f : 1f; float dd3 = hw + 3f + (float)rng.NextDouble() * 38f;
+                        Vector3 gp = c[i] + right * sd3 * dd3 + tan * ((float)rng.NextDouble() * 6f - 3f);
+                        float gw = 6f + (float)rng.NextDouble() * 14f;
+                        Color gc = rng.NextDouble() < 0.5 ? new Color(1.18f, 0.97f, 0.66f) : new Color(0.85f, 0.62f, 0.38f);
+                        add(PrimitiveType.Cylinder, gp + Vector3.up * 0.045f, new Vector3(gw * 1.6f, 0.005f, gw), Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 0), gc);
+                    }
+                }
+                if (data.theme == 1 && fa == null)
                 {   // near-road clutter: dry shrubs, pebbles, road-edge marker posts
                     for (int q = 0; q < 3; q++)
                     {
