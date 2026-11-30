@@ -530,7 +530,7 @@ namespace BlindDriver.Game
                             Color sand = new Color(0.86f, 0.72f, 0.48f), sand2 = new Color(0.78f, 0.6f, 0.38f), cac = new Color(0.22f, 0.45f, 0.2f), stone = new Color(0.62f, 0.5f, 0.38f);
                             if (kd < 0.22)
                             {   // real palm (Sketchfab, CC-BY)
-                                addModel(rng.NextDouble() < 0.5 ? "palmA" : "palmB", p, (float)rng.NextDouble() * 360f, 0.5f + (float)rng.NextDouble() * 0.2f);
+                                addModel("palmA", p, (float)rng.NextDouble() * 360f, 0.5f + (float)rng.NextDouble() * 0.2f);
                             }
                             else if (kd < 0.42)
                             {   // real cactus (Sketchfab, CC-BY)

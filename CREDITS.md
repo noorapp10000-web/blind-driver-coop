@@ -48,4 +48,3 @@
 ### More Poly Haven ground textures (CC0)
 - Grass Ground, Grass Path 2, Rocks Ground 02, Burned Ground 01, Snow 01, Square Cobblestone, Concrete Rock Path - https://polyhaven.com/textures
 - Realistic Palm Tree Free by Next Spring - https://sketchfab.com/3d-models/39052ea764c945858449e699318efa53
-- Realistic Palm Tree 4 Free by Next Spring - https://sketchfab.com/3d-models/917c18d6b2d04d33950dea6e20bc074f
