@@ -256,7 +256,7 @@ namespace BlindDriver.Game
                 switch (m.kind)
                 {
                     case Props.MCross: case Props.MOncoming: { string[] tn = { "taxi", "pickup", "van", "miata", "cop" }; g = Props.MakeModelTraffic(tn[(m.sub + i) % tn.Length]); if (g == null) g = Props.MakeTrafficCar(carCols[(m.sub + i) % carCols.Length], m.sub == 2); break; }
-                    case Props.MAnimal: g = Props.MakeAnimal(data.theme == 1 || data.theme == 7 ? 0 : (m.sub % 2 == 0 ? 1 : 2)); break;
+                    case Props.MAnimal: { bool desert = data.theme == 1 || data.theme == 7; int[] pool = desert ? new[] { 0, 0, 3, 0 } : new[] { 1, 2, 3, 4, 1, 2 }; g = Props.MakeAnimal(pool[(m.sub + i) % pool.Length]); break; }
                     case Props.MPed: g = Props.MakePed(carCols[(m.sub + i) % carCols.Length]); break;
                     default: g = Props.MakeGate(data.width, out gateBar[i]); break;
                 }

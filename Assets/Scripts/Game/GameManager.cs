@@ -788,18 +788,18 @@ namespace BlindDriver.Game
                     Vector3 zr = new Vector3(zt.z, 0, -zt.x);
                     if (zoo == null)
                     {
-                        zoo = new GameObject[3];
-                        for (int zi = 0; zi < 3; zi++)
+                        zoo = new GameObject[5];
+                        for (int zi = 0; zi < 5; zi++)
                         {
                             zoo[zi] = Props.MakeAnimal(zi);
-                            zoo[zi].transform.position = zb + zr * (zi * 14f - 14f);
+                            zoo[zi].transform.position = zb + zr * (zi * 14f - 28f);
                             zoo[zi].transform.rotation = Quaternion.LookRotation(zr, Vector3.up);
                         }
                     }
-                    int zk = ((int)(tt / 3f)) % 6; int za = zk % 3; bool front = zk >= 3;
-                    Vector3 zp = zb + zr * (za * 14f - 14f);
-                    cam.transform.position = zp + (front ? zr * 4.5f + Vector3.up * 1.6f : zt * 4.5f + Vector3.up * 1.6f) + (front ? Vector3.zero : -zr * 0.0f);
-                    cam.transform.LookAt(zp + Vector3.up * (za == 0 ? 1.8f : 1.0f));
+                    int zk = ((int)(tt / 3f)) % 10; int za = zk % 5; bool front = zk >= 5;
+                    Vector3 zp = zb + zr * (za * 14f - 28f);
+                    cam.transform.position = zp + (front ? zr * 5f + Vector3.up * 1.6f : zt * 5f + Vector3.up * 1.6f);
+                    cam.transform.LookAt(zp + Vector3.up * ((za == 0 || za == 4) ? 1.5f : 0.9f));
                     cam.fieldOfView = 50f;
                 }
                 else if (focus.StartsWith("tour"))

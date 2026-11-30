@@ -145,26 +145,29 @@ namespace BlindDriver.Game
         static readonly Dictionary<string, KeyValuePair<Mesh, int>[]> tmeshes = new Dictionary<string, KeyValuePair<Mesh, int>[]>();
         static readonly Dictionary<string, Material[]> tmats = new Dictionary<string, Material[]>();
 
-        public static GameObject MakeModelTraffic(string nm)
+        public static GameObject MakeModelTraffic(string nm) { return MakeModelFolder("Cars/", nm); }
+
+        public static GameObject MakeModelFolder(string dir, string nm)
         {
+            string key = dir + nm;
             var root = new GameObject("TrafficModel");
             try
             {
-                if (!tmats.ContainsKey(nm))
+                if (!tmats.ContainsKey(key))
                 {
-                    var meta = JsonUtility.FromJson<TMeta>(Resources.Load<TextAsset>("Cars/" + nm + "/mats").text);
+                    var meta = JsonUtility.FromJson<TMeta>(Resources.Load<TextAsset>(dir + nm + "/mats").text);
                     var mats = new Material[meta.m.Length];
                     for (int i = 0; i < mats.Length; i++)
                     {
                         var mm = meta.m[i];
                         var m = new Material(Shader.Find("BlindDriver/FlatLit"));
                         Color col = new Color(mm.col[0], mm.col[1], mm.col[2], mm.col[3]);
-                        if (!string.IsNullOrEmpty(mm.tex)) m.mainTexture = Resources.Load<Texture2D>("Cars/" + nm + "/" + mm.tex);
+                        if (!string.IsNullOrEmpty(mm.tex)) m.mainTexture = Resources.Load<Texture2D>(dir + nm + "/" + mm.tex);
                         if (mm.alpha == "BLEND" && col.a < 0.99f) { col.a = 0.22f; m.SetFloat("_ZW", 0f); m.renderQueue = 3000; }
                         m.color = col; mats[i] = m;
                     }
                     var list = new List<KeyValuePair<Mesh, int>>();
-                    using (var br = new System.IO.BinaryReader(new System.IO.MemoryStream(Resources.Load<TextAsset>("Cars/" + nm + "/model").bytes)))
+                    using (var br = new System.IO.BinaryReader(new System.IO.MemoryStream(Resources.Load<TextAsset>(dir + nm + "/model").bytes)))
                     {
                         int n = br.ReadInt32();
                         for (int i = 0; i < n; i++)
@@ -185,10 +188,10 @@ namespace BlindDriver.Game
                             list.Add(new KeyValuePair<Mesh, int>(mesh, mi));
                         }
                     }
-                    tmeshes[nm] = list.ToArray(); tmats[nm] = mats;
+                    tmeshes[key] = list.ToArray(); tmats[key] = mats;
                 }
-                var ms = tmats[nm];
-                foreach (var kv in tmeshes[nm])
+                var ms = tmats[key];
+                foreach (var kv in tmeshes[key])
                 {
                     var go = new GameObject(kv.Key.name);
                     go.transform.SetParent(root.transform, false);
@@ -226,8 +229,15 @@ namespace BlindDriver.Game
         }
 
         // kind: 0 camel, 1 sheep, 2 cow
+        static readonly string[] animalNames = { "camel", "sheep", "cow", "goat", "horse" };
         public static GameObject MakeAnimal(int kind)
         {
+            if (kind >= 0 && kind < animalNames.Length)
+            {
+                var mg = MakeModelFolder("Animals/", animalNames[kind]);
+                if (mg != null) return mg;
+            }
+            if (kind > 2) kind = 1;
             var r = new GameObject("Animal").transform;
             Color dark = new Color(0.16f, 0.14f, 0.13f);
             if (kind == 1)
