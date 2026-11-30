@@ -11,10 +11,47 @@ namespace BlindDriver.Game
         float[] cum;          // cumulative station per point
         public float Length { get; private set; }
 
+        class Alt { public Vector3[] p; public int i0; }
+        readonly List<Alt> alts = new List<Alt>();
+        static float Ramp(float u) { float x = u < 0.22f ? u / 0.22f : (u > 0.78f ? (1f - u) / 0.22f : 1f); x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }
+        public int ForkCount { get { return alts.Count; } }
+        public float ForkStartS(int q) { return cum[alts[q].i0]; }
+        public float ForkEndS(int q) { return cum[alts[q].i0 + alts[q].p.Length - 1]; }
+        bool InFork(int i) { foreach (var a in alts) if (i >= a.i0 && i < a.i0 + a.p.Length) return true; return false; }
+
+        // lane 0 = main route, lane q = alternative route of fork q-1
+        public Vector3 AtStationL(float s, int lane, out Vector3 tan)
+        {
+            if (lane <= 0 || lane > alts.Count) return AtStation(s, out tan);
+            var a = alts[lane - 1];
+            s = Mathf.Clamp(s, 0f, Length);
+            int lo = 0, hi = c.Length - 1;
+            while (hi - lo > 1) { int mid = (lo + hi) / 2; if (cum[mid] <= s) lo = mid; else hi = mid; }
+            int j = lo - a.i0;
+            if (j < 0 || j >= a.p.Length - 1) return AtStation(s, out tan);
+            float f = (s - cum[lo]) / Mathf.Max(0.001f, cum[hi] - cum[lo]);
+            tan = (a.p[j + 1] - a.p[j]).normalized;
+            return Vector3.Lerp(a.p[j], a.p[j + 1], f);
+        }
+
         public Track(TrackData d)
         {
             data = d;
             c = Smooth(d.pts, 6);
+            if (d.forks != null)
+                foreach (var fk in d.forks)
+                {
+                    int ia = Mathf.Clamp(fk.a * 6, 1, c.Length - 12), ib = Mathf.Clamp(fk.b * 6, ia + 8, c.Length - 2);
+                    var orig = (Vector3[])c.Clone();
+                    var altp = new Vector3[ib - ia + 1];
+                    for (int i = ia; i <= ib; i++)
+                    {
+                        Vector3 tn = (orig[Mathf.Min(orig.Length - 1, i + 1)] - orig[Mathf.Max(0, i - 1)]).normalized; Vector3 rt = new Vector3(tn.z, 0, -tn.x);
+                        float amt = fk.shift * Ramp((i - ia) / (float)(ib - ia));
+                        altp[i - ia] = orig[i] + rt * amt; c[i] = orig[i] - rt * amt;
+                    }
+                    alts.Add(new Alt { p = altp, i0 = ia });
+                }
             cum = new float[c.Length];
             for (int i = 1; i < c.Length; i++) cum[i] = cum[i - 1] + Vector3.Distance(c[i - 1], c[i]);
             Length = cum[cum.Length - 1];
@@ -50,6 +87,17 @@ namespace BlindDriver.Game
             s = cum[bi];
             Vector3 tan = TangentAt(bi);
             Vector3 rel = pos - c[bi];
+            foreach (var a in alts)
+            {
+                int bj = -1; float bd = best;
+                for (int j = 0; j < a.p.Length; j++) { float d2 = (a.p[j] - pos).sqrMagnitude; if (d2 < bd) { bd = d2; bj = j; } }
+                if (bj >= 0)
+                {
+                    best = bd; s = cum[a.i0 + bj];
+                    tan = (a.p[Mathf.Min(a.p.Length - 1, bj + 1)] - a.p[Mathf.Max(0, bj - 1)]).normalized;
+                    rel = pos - a.p[bj];
+                }
+            }
             Vector3 right = new Vector3(tan.z, 0, -tan.x);
             lat = Vector3.Dot(rel, right);
         }
@@ -205,7 +253,7 @@ namespace BlindDriver.Game
                 yaw = Mathf.Atan2(-tan.x, -tan.z) * Mathf.Rad2Deg;
                 return p0 - right * data.width * 0.24f;
             }
-            Vector3 pc = AtStation(s0, out tan);
+            Vector3 pc = AtStationL(s0, m.lane, out tan);
             Vector3 rt = new Vector3(tan.z, 0, -tan.x);
             if (m.kind == Props.MGate)
             {
@@ -236,7 +284,7 @@ namespace BlindDriver.Game
                 float r = m.kind == Props.MHammer ? 1.2f : m.kind == Props.MOncoming || m.kind == Props.MCross ? 1.3f : (m.kind == Props.MPed ? 0.55f : (m.kind == Props.MGate ? 0.6f : 0.9f));
                 if (m.kind == Props.MGate || m.kind == Props.MCrusher)
                 {
-                    Vector3 tan; AtStation(m.s * Length, out tan);
+                    Vector3 tan; AtStationL(m.s * Length, m.lane, out tan);
                     Vector3 d = pos - p;
                     float along = Vector3.Dot(d, tan), across = Mathf.Abs(Vector3.Dot(d, new Vector3(tan.z, 0, -tan.x)));
                     if (Mathf.Abs(along) < (m.kind == Props.MCrusher ? 1.5f : 0.9f) && across < data.width * 0.5f + 0.5f) return i;
@@ -244,7 +292,7 @@ namespace BlindDriver.Game
                 }
                 if (m.kind == Props.MSpin || m.kind == Props.MFan)
                 {
-                    Vector3 tan; AtStation(m.s * Length, out tan);
+                    Vector3 tan; AtStationL(m.s * Length, m.lane, out tan);
                     bool spin = m.kind == Props.MSpin;
                     if (BladeHit(pos, p, tan, RotorTheta(m, t), spin ? 2 : 3, RotorR(m), 0.35f + carR * 0.6f)) return i;
                     continue;
@@ -268,7 +316,7 @@ namespace BlindDriver.Game
                 var m = data.movers[i];
                 if (m.kind >= Props.MHammer && gateBar[i] != null)
                 {
-                    Vector3 htan; Vector3 pc0 = AtStation(m.s * Length, out htan);
+                    Vector3 htan; Vector3 pc0 = AtStationL(m.s * Length, m.lane, out htan);
                     if (m.kind == Props.MHammer)
                     {
                         Vector3 hr = new Vector3(htan.z, 0, -htan.x);
@@ -417,11 +465,21 @@ namespace BlindDriver.Game
             {
                 curChunk = i / 12;
                 Vector3 tan = TangentAt(i), right = new Vector3(tan.z, 0, -tan.x);
-                for (int side = -1; side <= 1; side += 2)
+                Alt fa = null; foreach (var al in alts) if (i >= al.i0 && i < al.i0 + al.p.Length) fa = al;
+                for (int side = -1; side <= 1; side += (fa != null ? 1 : 2))
                 {
                     if (rng.NextDouble() < 0.25) continue;
                     float dist = hw + 7f + (float)rng.NextDouble() * 24f;
-                    Vector3 p = c[i] + right * side * dist + tan * ((float)rng.NextDouble() * 4f - 2f);
+                    Vector3 pbase = c[i];
+                    if (fa != null && side > 0) pbase = fa.p[i - fa.i0];
+                    if (fa != null && side == 0)
+                    {
+                        Vector3 pm0 = (c[i] + fa.p[i - fa.i0]) * 0.5f;
+                        float s2i = 1.0f + (float)rng.NextDouble() * 1.4f;
+                        add(PrimitiveType.Sphere, pm0 + right * ((float)rng.NextDouble() * 3f - 1.5f) + Vector3.up * s2i * 0.3f, new Vector3(s2i * 1.6f, s2i, s2i * 1.3f), Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), rng.NextDouble() < 0.6 ? th.propA : th.propB);
+                        continue;
+                    }
+                    Vector3 p = pbase + right * side * dist + tan * ((float)rng.NextDouble() * 4f - 2f);
                     float rs = 0.8f + (float)rng.NextDouble() * 0.8f;
                     var rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
                     switch (th.props)
@@ -518,10 +576,111 @@ namespace BlindDriver.Game
             AtStation(s, out tan);
         }
 
+        void AddLaneObstacles()
+        {
+            if (alts.Count == 0 || data.forkBuilt) return;
+            data.forkBuilt = true;
+            var ol = new List<Vector2>(data.obstacles); var tl = new List<int>(data.otype != null ? data.otype : new int[data.obstacles.Length]);
+            int[][] laneTypes = { new[] { Props.Cone, Props.Tires, Props.Hay, Props.Cone }, new[] { Props.Rock, Props.Block, Props.Crate, Props.Rock } };
+            for (int q = 0; q < alts.Count; q++)
+            {
+                float s0 = cum[alts[q].i0], s1 = cum[alts[q].i0 + alts[q].p.Length - 1];
+                for (int lane = 0; lane <= 1; lane++)
+                    for (int j = 0; j < 5; j++)
+                    {
+                        float u = 0.2f + 0.6f * (j + (lane == 0 ? 0.25f : 0.75f)) / 5f;
+                        Vector3 tn; Vector3 p0 = AtStationL(Mathf.Lerp(s0, s1, u), lane == 0 ? 0 : q + 1, out tn);
+                        Vector3 rt = new Vector3(tn.z, 0, -tn.x);
+                        Vector3 pp = p0 + rt * ((j % 2 == 0 ? -1f : 1f) * data.width * 0.18f);
+                        ol.Add(new Vector2(pp.x, pp.z)); tl.Add(laneTypes[lane][j % laneTypes[lane].Length]);
+                    }
+            }
+            data.obstacles = ol.ToArray(); data.otype = tl.ToArray();
+        }
+
+        void BuildAltRoads(Transform parent, Material roadMat, float hw)
+        {
+            var shader = Shader.Find("BlindDriver/FlatLit");
+            foreach (var a in alts)
+            {
+                int n = a.p.Length;
+                var v = new List<Vector3>(); var t = new List<int>(); var uv = new List<Vector2>();
+                var lv = new List<Vector3>(); var lt = new List<int>();
+                for (int i = 0; i < n; i++)
+                {
+                    Vector3 tan = (a.p[Mathf.Min(n - 1, i + 1)] - a.p[Mathf.Max(0, i - 1)]).normalized; Vector3 right = new Vector3(tan.z, 0, -tan.x);
+                    v.Add(a.p[i] - right * hw + Vector3.up * 0.02f); v.Add(a.p[i] + right * hw + Vector3.up * 0.02f);
+                    uv.Add(new Vector2(0, cum[a.i0 + i] / 5f)); uv.Add(new Vector2(1, cum[a.i0 + i] / 5f));
+                    if (i > 0) { int k = i * 2; t.Add(k - 2); t.Add(k); t.Add(k - 1); t.Add(k - 1); t.Add(k); t.Add(k + 1); }
+                    foreach (float off in new[] { -hw + 0.25f, hw - 0.25f })
+                    {
+                        int k2 = lv.Count;
+                        lv.Add(a.p[i] + right * (off - 0.07f) + Vector3.up * 0.045f); lv.Add(a.p[i] + right * (off + 0.07f) + Vector3.up * 0.045f);
+                        if (i > 0) { lt.Add(k2 - 4); lt.Add(k2 - 2); lt.Add(k2 - 3); lt.Add(k2 - 3); lt.Add(k2 - 2); lt.Add(k2 - 1); }
+                        if (i == 0) { }
+                    }
+                }
+                // the edge-line indices above interleave left/right; rebuild cleanly per side instead
+                lv.Clear(); lt.Clear();
+                foreach (float off in new[] { -hw + 0.25f, hw - 0.25f })
+                {
+                    int b0 = lv.Count;
+                    for (int i = 0; i < n; i++)
+                    {
+                        Vector3 tan = (a.p[Mathf.Min(n - 1, i + 1)] - a.p[Mathf.Max(0, i - 1)]).normalized; Vector3 right = new Vector3(tan.z, 0, -tan.x);
+                        lv.Add(a.p[i] + right * (off - 0.07f) + Vector3.up * 0.045f); lv.Add(a.p[i] + right * (off + 0.07f) + Vector3.up * 0.045f);
+                        if (i > 0) { int k = b0 + i * 2; lt.Add(k - 2); lt.Add(k); lt.Add(k - 1); lt.Add(k - 1); lt.Add(k); lt.Add(k + 1); }
+                    }
+                }
+                var m = new Mesh(); m.SetVertices(v); m.SetTriangles(t, 0); m.SetUVs(0, uv); m.RecalculateNormals();
+                var go = new GameObject("AltRoad"); go.AddComponent<MeshFilter>().sharedMesh = m; go.AddComponent<MeshRenderer>().sharedMaterial = roadMat; go.transform.SetParent(parent, false);
+                var m2 = new Mesh(); m2.SetVertices(lv); m2.SetTriangles(lt, 0); m2.RecalculateNormals();
+                var go2 = new GameObject("AltLines"); go2.AddComponent<MeshFilter>().sharedMesh = m2;
+                var lm = new Material(shader); lm.color = new Color(0.95f, 0.95f, 0.9f); go2.AddComponent<MeshRenderer>().sharedMaterial = lm; go2.transform.SetParent(parent, false);
+            }
+        }
+
+        // two big arrow signs at the start of each fork: blue = left route, orange = right route
+        void BuildForkSigns(Transform parent)
+        {
+            var shader = Shader.Find("BlindDriver/FlatLit");
+            for (int q = 0; q < alts.Count; q++)
+            {
+                int i = Mathf.Max(2, alts[q].i0 - 5);
+                Vector3 tan = TangentAt(i); Vector3 right = new Vector3(tan.z, 0, -tan.x);
+                Vector3 mid = c[i];
+                float hw = data.width * 0.5f;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Vector3 pp = mid + right * side * (hw + 2.2f);
+                    Color col = side < 0 ? new Color(0.15f, 0.45f, 0.95f) : new Color(1f, 0.55f, 0.1f);
+                    var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(pole.GetComponent<Collider>());
+                    pole.transform.position = pp + Vector3.up * 2f; pole.transform.localScale = new Vector3(0.25f, 2f, 0.25f);
+                    var pm = new Material(shader); pm.color = new Color(0.8f, 0.8f, 0.84f); pole.GetComponent<Renderer>().sharedMaterial = pm; pole.transform.SetParent(parent, true);
+                    var panel = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.Destroy(panel.GetComponent<Collider>());
+                    panel.transform.position = pp + Vector3.up * 4.6f; panel.transform.rotation = Quaternion.LookRotation(tan); panel.transform.localScale = new Vector3(3.6f, 2.4f, 0.2f);
+                    var cm = new Material(shader); cm.color = col; panel.GetComponent<Renderer>().sharedMaterial = cm; panel.transform.SetParent(parent, true);
+                    // arrow head: a big white triangle-ish wedge made of two rotated bars
+                    for (int w = -1; w <= 1; w += 2)
+                    {
+                        var bar = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.Destroy(bar.GetComponent<Collider>());
+                        bar.transform.position = pp + Vector3.up * 4.6f + right * (side * 0.35f) - tan * 0.16f;
+                        bar.transform.rotation = Quaternion.LookRotation(tan) * Quaternion.Euler(0, 0, w * 35f * side);
+                        bar.transform.localScale = new Vector3(1.6f, 0.3f, 0.12f);
+                        var bm = new Material(shader); bm.color = Color.white; bar.GetComponent<Renderer>().sharedMaterial = bm; bar.transform.SetParent(parent, true);
+                    }
+                    var shaft = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.Destroy(shaft.GetComponent<Collider>());
+                    shaft.transform.position = pp + Vector3.up * 4.6f - tan * 0.16f; shaft.transform.rotation = Quaternion.LookRotation(tan); shaft.transform.localScale = new Vector3(2.4f, 0.32f, 0.12f);
+                    var sm = new Material(shader); sm.color = Color.white; shaft.GetComponent<Renderer>().sharedMaterial = sm; shaft.transform.SetParent(parent, true);
+                }
+            }
+        }
+
         // ---------- visuals ----------
         public GameObject BuildVisual(Material roadMat, Material groundMat, Material obMat, Material cpMat)
         {
             var root = new GameObject("Track");
+            AddLaneObstacles();
 
             var th = Theme.Get(data.theme);
             float minX = 1e9f, maxX = -1e9f, minZ = 1e9f, maxZ = -1e9f;
@@ -562,6 +721,8 @@ namespace BlindDriver.Game
             road.transform.SetParent(root.transform, false);
 
             BuildLines(root.transform, hw);
+            BuildAltRoads(root.transform, roadMat, hw);
+            BuildForkSigns(root.transform);
             BuildProps(root.transform, th, hw);
 
             // obstacles: real road objects (cones, barriers, blocks, tires, crates, potholes...)

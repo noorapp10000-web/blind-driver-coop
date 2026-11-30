@@ -4,13 +4,18 @@ namespace BlindDriver.Game
 {
     // A level: centerline waypoints (XZ), road width, obstacles, checkpoints.
     [System.Serializable]
-    public class Mover { public int kind; public int sub; public float s; public float amp; public float speed; public float phase; }
+    public class Mover { public int kind; public int sub; public float s; public float amp; public float speed; public float phase; public int lane; }
 
     [System.Serializable]
     public class Zone { public int kind; public float f; public float len; }   // kind 0 sand, 1 ice, 2 boost, 3 stop line; f = fraction of track length
 
+    [System.Serializable]
+    public class Fork { public int a, b; public float shift; }
+
     public class TrackData
     {
+        public Fork[] forks;
+        public bool forkBuilt;
         public Zone[] zones;
         public string name;
         public Vector2[] pts;        // centerline
@@ -116,11 +121,24 @@ namespace BlindDriver.Game
             var cps = new System.Collections.Generic.List<int>();
             for (int i = cpEvery; i < n - 1; i += cpEvery) cps.Add(i);
             cps.Add(n - 1);
+            var forkL = new System.Collections.Generic.List<Fork>();
+            if (ch >= 3 && cps.Count >= 4)
+            {
+                int nf = ch >= 7 ? 2 : 1;
+                for (int q = 0; q < nf; q++)
+                {
+                    int j = q == 0 ? (cps.Count - 1) / 3 : (2 * (cps.Count - 1)) / 3;
+                    if (j + 1 >= cps.Count) continue;
+                    int fa0 = cps[j] + 1, fb0 = cps[j + 1] - 1;
+                    if (fb0 - fa0 >= 5) forkL.Add(new Fork { a = fa0, b = fb0, shift = 7.5f });
+                }
+            }
+            System.Func<int, bool> inFork = wi => { foreach (var fk in forkL) if (wi >= fk.a - 1 && wi <= fk.b + 1) return true; return false; };
             var obs = new System.Collections.Generic.List<Vector2>();
             float dens = 0.30f + 0.40f * k;
             for (int i = 3; i < n - 1; i++)
             {
-                if (cps.Contains(i) || cps.Contains(i + 1) || cps.Contains(i - 1)) continue;
+                if (cps.Contains(i) || cps.Contains(i + 1) || cps.Contains(i - 1) || inFork(i)) continue;
                 if (rnd() > dens) continue;
                 Vector2 a = pts[i - 1], b = pts[i + 1];
                 Vector2 t = (b - a).normalized;
@@ -168,7 +186,23 @@ namespace BlindDriver.Game
                 int zk = zpool[ch][(int)(rnd() * zpool[ch].Length) % zpool[ch].Length];
                 zl.Add(new Zone { kind = zk, f = f, len = zk == 0 ? 24f : zk == 1 ? 28f : zk == 2 ? 9f : 1.6f });
             }
-            return new TrackData { name = (ch + 1).ToString(), theme = ch, width = width, pts = pts, obstacles = obs.ToArray(), otype = types, movers = mv.ToArray(), zones = zl.ToArray(), checkpointIdx = cps.ToArray() };
+            // keep the fork regions clear of normal movers and zones, then add lane-specific hazards
+            if (forkL.Count > 0)
+            {
+                System.Func<float, bool> fracIn = fr => { foreach (var fk in forkL) if (fr >= (fk.a - 1f) / (n - 1) && fr <= (fk.b + 1f) / (n - 1)) return true; return false; };
+                mv.RemoveAll(m0 => fracIn(m0.s));
+                zl.RemoveAll(z0 => fracIn(z0.f) || fracIn(z0.f + z0.len / 300f));
+                for (int q = 0; q < forkL.Count; q++)
+                {
+                    float fa = (forkL[q].a + 0.5f) / (n - 1), fb = (forkL[q].b - 0.5f) / (n - 1);
+                    // main (left) route: hammer then crusher. alt (right) route: spinning bar then fan.
+                    mv.Add(new Mover { kind = 5, s = fa + (fb - fa) * 0.32f, lane = 0, amp = Mathf.Min(3.8f, width * 0.55f), speed = 1.2f + 0.4f * k, phase = rnd() });
+                    mv.Add(new Mover { kind = 7, s = fa + (fb - fa) * 0.68f, lane = 0, phase = rnd() });
+                    mv.Add(new Mover { kind = 8, s = fa + (fb - fa) * 0.32f, lane = q + 1, speed = (rnd() < 0.5f ? -1f : 1f) * (1.2f + 0.6f * k), phase = rnd() });
+                    mv.Add(new Mover { kind = 6, s = fa + (fb - fa) * 0.68f, lane = q + 1, sub = (int)(rnd() * 4f), speed = (rnd() < 0.5f ? -1f : 1f) * (1.8f + 0.8f * k), phase = rnd() });
+                }
+            }
+            return new TrackData { forks = forkL.ToArray(), name = (ch + 1).ToString(), theme = ch, width = width, pts = pts, obstacles = obs.ToArray(), otype = types, movers = mv.ToArray(), zones = zl.ToArray(), checkpointIdx = cps.ToArray() };
         }
 
         static Vector2[] Wp(params (float x, float z)[] a)
