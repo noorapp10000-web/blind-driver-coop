@@ -568,6 +568,24 @@ namespace BlindDriver.Game
                     add(PrimitiveType.Sphere, lp + Vector3.up * 6.1f, new Vector3(0.5f, 0.3f, 0.5f), Quaternion.identity, new Color(1f, 0.95f, 0.7f));
                 }
             }
+            if (data.theme == 1)
+            {   // distant stepped pyramids on the horizon (Egypt)
+                var pr = new System.Random(77);
+                for (int q = 0; q < 5; q++)
+                {
+                    int ci = Mathf.Clamp((int)((q + 0.5f) / 5f * (c.Length - 2)), 2, c.Length - 2);
+                    curChunk = ci / 12; Vector3 tn = TangentAt(ci), rt = new Vector3(tn.z, 0, -tn.x);
+                    float sd = (q % 2 == 0 ? 1f : -1f);
+                    Vector3 pp = c[ci] + rt * sd * (170f + (float)pr.NextDouble() * 90f);
+                    float bs = 55f + (float)pr.NextDouble() * 45f; int steps = 14;
+                    Color pc = new Color(0.98f, 0.83f, 0.55f);
+                    for (int k = 0; k < steps; k++)
+                    {
+                        float f = 1f - k / (float)steps; float w2 = bs * f; float hh = bs * 0.9f / steps;
+                        add(PrimitiveType.Cube, pp + Vector3.up * (k * hh + hh * 0.5f), new Vector3(w2, hh * 1.02f, w2), Quaternion.Euler(0, 20f, 0), k % 2 == 0 ? pc : pc * 0.93f);
+                    }
+                }
+            }
             // distant rolling hills so the horizon is not flat
             {
                 var hr = new System.Random(data.theme * 313 + 5);
