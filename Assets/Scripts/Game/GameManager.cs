@@ -268,6 +268,7 @@ namespace BlindDriver.Game
         // Checkpoint reached: players swap roles (pedals <-> wheel).
         void SwapRoles()
         {
+            if (autoRun) { arSwaps++; return; }
             NL("SwapRoles before=" + myRole + " cp=" + nextCheckpoint);
             myRole = myRole == "pedals" ? "wheel" : "pedals";
             remoteTh = 0; remoteBr = 0; remoteGear = 1;
@@ -397,16 +398,60 @@ namespace BlindDriver.Game
             invuln -= Time.deltaTime;
             if (track != null) track.UpdateMovers(raceTime);
 
+            if (autoRun)
+            {
+                remoteGear = 1; remoteTh = sim.speed < 13f ? 1f : 0f; remoteBr = 0f;
+                if (raceTime > 300f && phase == Phase.Racing) { Debug.Log("[BD-RUN] ch=" + (levelIdx + 1) + " result=TIMEOUT dmg=" + sim.damage); finishTime = raceTime; phase = Phase.Finished; AutoNext_(); return; }
+            }
             if (Master) MasterTick();
             else ClientTick();
 
             UpdateHudAndCamera();
         }
 
+        bool autoRun; int arSwaps; float arLastLog;
+        float AutoSteer()
+        {
+            track.Project(sim.pos, out float ps, out float plat);
+            float want = 0f;
+            var obs = track.data.obstacles;
+            float bestD = 999f;
+            if (obs != null)
+                for (int i = 0; i < obs.Length; i++)
+                {
+                    track.Project(new Vector3(obs[i].x, 0, obs[i].y), out float os, out float olat);
+                    float ds = os - ps;
+                    if (ds > 1f && ds < 24f && ds < bestD && Mathf.Abs(olat - plat) < 2.6f)
+                    {
+                        bestD = ds;
+                        float hw = track.data.width * 0.5f - 1.2f;
+                        float left = olat - 2.4f, right = olat + 2.4f;
+                        bool leftOk = left > -hw, rightOk = right < hw;
+                        if (leftOk && (!rightOk || Mathf.Abs(left - plat) < Mathf.Abs(right - plat))) want = left; else if (rightOk) want = right; else want = olat > 0 ? -hw : hw;
+                    }
+                }
+            return Mathf.Clamp(-(plat - want) * 0.2f, -1f, 1f);
+        }
+
+        void AutoNext_() { StartCoroutine(AutoNext()); }
+        void AutoFinish()
+        {
+            Debug.Log("[BD-RUN] ch=" + (levelIdx + 1) + " result=FINISHED time=" + finishTime.ToString("0.0") + " dmg=" + sim.damage + " swaps=" + arSwaps + " cps=" + track.CheckpointCount);
+            StartCoroutine(AutoNext());
+        }
+        System.Collections.IEnumerator AutoNext()
+        {
+            yield return new WaitForSeconds(1.5f);
+            arSwaps = 0;
+            if (levelIdx + 1 >= TrackData.Levels().Length) { Debug.Log("[BD-RUN] ALL DONE"); yield break; }
+            levelIdx++; BeginCountdown();
+        }
+
         void MasterTick()
         {
             float th = remoteGear == 1 ? remoteTh : (remoteGear == -1 ? -remoteTh * 0.7f : 0f), br = remoteBr, steer = navHUD != null ? navHUD.Steer : 0f;
             if (netTest) { track.Project(sim.pos, out float _s0, out float lat0); steer = Mathf.Clamp(-lat0 * 0.15f, -1, 1); invuln = 99f; }
+            if (autoRun) steer = AutoSteer();
             car.gasInput = remoteTh; car.brakeInput = remoteBr;
 
             // road hazard zones
@@ -554,6 +599,7 @@ namespace BlindDriver.Game
 
         void ShowNext()
         {
+            if (autoRun) { AutoFinish(); return; }
             float tm = finishTime > 0 && Master ? finishTime : raceTime;
             int dmg = sim.damage;
             int stars = dmg <= 10 ? 3 : (dmg <= 35 ? 2 : 1);
@@ -619,6 +665,7 @@ namespace BlindDriver.Game
         {
             Debug.Log("[BD-DEMO] start");
             { var uf = Resources.Load<TextAsset>("demo_focus"); if (uf != null && uf.text.Trim() == "ui") { yield return UiRun(); yield break; } }
+            { var rf = Resources.Load<TextAsset>("demo_focus"); if (rf != null && rf.text.Trim() == "fullrun") { autoRun = true; Time.captureDeltaTime = 1f / 15f; yield return null; EnsureNet(); myRole = "wheel"; peerRole = "pedals"; levelIdx = 0; Debug.Log("[BD-RUN] start"); BeginCountdown(); yield break; } }
             { var nf = Resources.Load<TextAsset>("demo_focus"); if (nf != null && nf.text.Trim() == "nettest") { netTest = true; yield return null; EnsureNet(); NL("creating room"); net.Send(new MsgCreate()); yield break; } }
             Shader.SetGlobalFloat("_BDClipY", 1e9f);
             cam.clearFlags = CameraClearFlags.SolidColor;

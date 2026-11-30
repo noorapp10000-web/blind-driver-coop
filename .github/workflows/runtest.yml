@@ -1,0 +1,65 @@
+name: Full run test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  emu:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Android x86_64 APK in Unity editor container
+        env:
+          UNITY_LICENSE_XML: ${{ secrets.UNITY_LICENSE_XML }}
+        run: |
+          mkdir -p lic
+          printf '%s' "$UNITY_LICENSE_XML" > lic/UnityEntitlementLicense.xml
+          docker run --rm -v "$PWD:/work" -w /work \
+            -v "$PWD/lic/UnityEntitlementLicense.xml:/root/.config/unity3d/Unity/licenses/UnityEntitlementLicense.xml:ro" \
+            unityci/editor:ubuntu-6000.0.62f1-android-4 \
+            unity-editor -batchmode -nographics -buildTarget Android \
+              -executeMethod BlindDriver.EditorTools.BuildScript.BuildAndroidX86 \
+              -quit -logFile /dev/stdout 2>&1 | tail -100
+          sudo chmod 644 build/BlindDriver-x86.apk
+          ls -la build/BlindDriver-x86.apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -la /dev/kvm
+
+      - name: Run app on Android emulator and capture logcat + screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 31
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r build/BlindDriver-x86.apk
+            adb logcat -c
+            adb shell settings put secure immersive_mode_confirmations confirmed
+            adb shell monkey -p com.seif.blinddriver -c android.intent.category.LAUNCHER 1
+            sleep 25
+            for i in $(seq 1 70); do
+              sleep 30
+              adb logcat -d -v threadtime > /tmp/logcat.txt
+              if [ $((i % 6)) -eq 0 ]; then adb exec-out screencap -p > /tmp/emu_$((i / 6)).png; fi
+              if grep -q "ALL DONE" /tmp/logcat.txt; then break; fi
+            done
+            adb logcat -d -v threadtime > /tmp/logcat.txt
+            adb shell dumpsys meminfo com.seif.blinddriver > /tmp/meminfo.txt || true
+            grep -E 'BD-RUN|FATAL|AndroidRuntime' /tmp/logcat.txt | tail -60 || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fullrun
+          path: |
+            /tmp/logcat.txt
+            /tmp/emu_*.png
+            /tmp/meminfo.txt
+          if-no-files-found: warn
