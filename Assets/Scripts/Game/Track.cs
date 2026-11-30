@@ -478,6 +478,19 @@ namespace BlindDriver.Game
                 if (!lists.ContainsKey(k)) lists[k] = new List<CombineInstance>();
                 lists[k].Add(new CombineInstance { mesh = pm(pt), transform = Matrix4x4.TRS(pos, rot, scl) });
             };
+            var texMatIdx = new Dictionary<Material, int>();
+            System.Action<string, Vector3, float, float> addModel = (nm, pos, yaw, scl) =>
+            {
+                var parts = Props.PropParts(nm);
+                foreach (var pt in parts)
+                {
+                    int mi;
+                    if (!texMatIdx.TryGetValue(pt.mat, out mi)) { mats.Add(pt.mat); mi = mats.Count - 1; texMatIdx[pt.mat] = mi; }
+                    int k = mi + curChunk * 1000;
+                    if (!lists.ContainsKey(k)) lists[k] = new List<CombineInstance>();
+                    lists[k].Add(new CombineInstance { mesh = pt.mesh, transform = Matrix4x4.TRS(pos, Quaternion.Euler(0, yaw, 0), Vector3.one * scl) });
+                }
+            };
             Color trunk = new Color(0.32f, 0.22f, 0.13f);
             for (int i = 4; i < c.Length - 1; i += (data.theme == 1 || th.props == 2 || th.props == 3 || th.props == 4 ? 2 : 4))
             {
@@ -537,8 +550,10 @@ namespace BlindDriver.Game
                                 { Vector3 dp = p + right * side * ds * 1.3f; bool dok = true; for (int j = 0; j < c.Length; j += 2) { float ddx = c[j].x - dp.x, ddz = c[j].z - dp.z; float lim = ds * 1.25f + hw + 3f; if (ddx * ddx + ddz * ddz < lim * lim) { dok = false; break; } } if (dok) add(PrimitiveType.Sphere, dp + Vector3.up * ds * 0.1f, new Vector3(ds * 2.2f, ds * 0.5f, ds * 1.4f), rot, (rng.NextDouble() < 0.5) ? new Color(1.25f, 1.0f, 0.68f) : new Color(1.1f, 0.85f, 0.55f)); }
                             }
                             else if (kd < 0.8)
-                            {   // rock cluster
-                                for (int rk = 0; rk < 3; rk++) { float rr = 0.8f + (float)rng.NextDouble() * 1.8f; add(PrimitiveType.Sphere, p + new Vector3(rk * 1.6f - 1.6f, rr * 0.3f, (float)rng.NextDouble() * 2f), new Vector3(rr * 1.5f, rr, rr * 1.2f), Quaternion.Euler(0, rk * 70f, 0), stone); }
+                            {   // real scanned boulders (Poly Haven CC0)
+                                string[] bn = { "namaqualand_boulder_03", "namaqualand_boulder_05", "sand_rocks_small_01" };
+                                int bi = rng.Next(0, bn.Length); float bs2 = bi == 0 ? 1.8f + (float)rng.NextDouble() * 1.4f : (bi == 1 ? 2.8f + (float)rng.NextDouble() * 2f : 1.3f);
+                                addModel(bn[bi], p + Vector3.up * (bi == 0 ? 0.35f * bs2 : 0.05f), (float)rng.NextDouble() * 360f, bs2);
                             }
                             else if (kd < 0.9)
                             {   // ruined pillars of an old temple
@@ -598,6 +613,20 @@ namespace BlindDriver.Game
                         double kk = rng.NextDouble();
                         if (kk < 0.5) { float sz = 0.5f + (float)rng.NextDouble() * 0.8f; add(PrimitiveType.Sphere, sp + Vector3.up * sz * 0.35f, new Vector3(sz * 1.4f, sz * 0.8f, sz * 1.3f), Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), new Color(0.45f, 0.42f, 0.2f)); }
                         else { float sz = 0.15f + (float)rng.NextDouble() * 0.35f; add(PrimitiveType.Sphere, sp + Vector3.up * sz * 0.3f, new Vector3(sz * 1.6f, sz, sz * 1.3f), Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), new Color(0.6f, 0.5f, 0.4f)); }
+                    }
+                    {   // real roadside props (Poly Haven CC0 scans)
+                        float yawT = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn = (i / 2) % 2 == 0 ? 1f : -1f;
+                        if (i % 10 == 0) addModel("concrete_road_barrier", c[i] + right * sgn * (hw + 2.4f), yawT + 90f * 0f, 2.2f);
+                        if (i % 14 == 4) addModel("old_tyre", c[i] + right * sgn * (hw + 2.0f) + Vector3.up * 0.0f, yawT, 2.2f);
+                        if (i % 14 == 6) addModel("old_tyre", c[i] + right * sgn * (hw + 2.0f) + Vector3.up * 0.33f + tan * 0.2f, yawT + 40f, 2.2f);
+                        if (i % 18 == 8) addModel("wooden_crate_01", c[i] + right * sgn * (hw + 3.2f), yawT + 20f, 2.4f);
+                        if (i % 18 == 12) addModel("barrel_03", c[i] + right * sgn * (hw + 3.0f), yawT, 2.2f);
+                        if (i % 22 == 6) addModel("metal_jerrycan", c[i] + right * sgn * (hw + 2.6f), yawT + 70f, 2.4f);
+                        if (i % 20 == 10) addModel("quiver_tree_01", c[i] + right * sgn * (hw + 5f + (float)rng.NextDouble() * 6f), (float)rng.NextDouble() * 360f, 2.0f);
+                        if (i % 20 == 16) addModel("quiver_tree_02", c[i] + right * sgn * (hw + 6f + (float)rng.NextDouble() * 6f), (float)rng.NextDouble() * 360f, 2.4f);
+                        if (i % 24 == 14) addModel("dead_quiver_trunk", c[i] + right * sgn * (hw + 4f), (float)rng.NextDouble() * 360f, 2.0f);
+                        if (i % 16 == 2) addModel("wild_rooibos_bush", c[i] + right * sgn * (hw + 2.8f), (float)rng.NextDouble() * 360f, 1.8f);
+                        if (i % 40 == 20) addModel("utility_box_01", c[i] + right * sgn * (hw + 3.5f), yawT, 2.0f);
                     }
                     if (i % 8 == 0)
                     {

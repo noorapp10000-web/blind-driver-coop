@@ -177,6 +177,51 @@ namespace BlindDriver.Game
         static readonly Dictionary<string, KeyValuePair<Mesh, int>[]> tmeshes = new Dictionary<string, KeyValuePair<Mesh, int>[]>();
         static readonly Dictionary<string, Material[]> tmats = new Dictionary<string, Material[]>();
 
+
+        // ---- real scanned/photo models (Poly Haven CC0, decimated offline) loaded as static mesh parts
+        public class PropPart { public Mesh mesh; public Material mat; }
+        static readonly Dictionary<string, PropPart[]> propCache = new Dictionary<string, PropPart[]>();
+        public static PropPart[] PropParts(string nm)
+        {
+            PropPart[] res;
+            if (propCache.TryGetValue(nm, out res)) return res;
+            var list = new List<PropPart>();
+            try
+            {
+                string dir = "Props/";
+                var meta = JsonUtility.FromJson<TMeta>(Resources.Load<TextAsset>(dir + nm + "/mats").text);
+                var mats = new Material[meta.m.Length];
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    var mm = meta.m[i];
+                    var m = new Material(Shader.Find("BlindDriver/FlatLit"));
+                    if (!string.IsNullOrEmpty(mm.tex)) m.mainTexture = Resources.Load<Texture2D>(dir + nm + "/" + mm.tex);
+                    m.color = new Color(mm.col[0], mm.col[1], mm.col[2], 1f); mats[i] = m;
+                }
+                using (var br = new System.IO.BinaryReader(new System.IO.MemoryStream(Resources.Load<TextAsset>(dir + nm + "/model").bytes)))
+                {
+                    int n = br.ReadInt32();
+                    for (int i = 0; i < n; i++)
+                    {
+                        int nl = br.ReadInt32(); int mi = br.ReadInt32();
+                        string pn = System.Text.Encoding.UTF8.GetString(br.ReadBytes(nl));
+                        int vc = br.ReadInt32(); int ic = br.ReadInt32();
+                        var v = new Vector3[vc]; var nr = new Vector3[vc]; var uv = new Vector2[vc]; var tr = new int[ic];
+                        for (int k = 0; k < vc; k++) v[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
+                        for (int k = 0; k < vc; k++) nr[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
+                        for (int k = 0; k < vc; k++) uv[k] = new Vector2(br.ReadSingle(), br.ReadSingle());
+                        for (int k = 0; k < ic; k++) tr[k] = (int)br.ReadUInt32();
+                        var mesh = new Mesh(); mesh.name = pn;
+                        if (vc > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                        mesh.vertices = v; mesh.normals = nr; mesh.uv = uv; mesh.triangles = tr; mesh.RecalculateBounds();
+                        list.Add(new PropPart { mesh = mesh, mat = mats[Mathf.Clamp(mi, 0, mats.Length - 1)] });
+                    }
+                }
+            }
+            catch (System.Exception e) { Debug.Log("[BD-PROP] load failed " + nm + " " + e.Message); }
+            res = list.ToArray(); propCache[nm] = res; return res;
+        }
+
         public static GameObject MakeModelTraffic(string nm) { return MakeModelFolder("Cars/", nm); }
 
         public static GameObject MakeModelFolder(string dir, string nm)
