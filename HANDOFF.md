@@ -44,3 +44,11 @@ Recurring: hourly short report to the parent (wake schedule wakeschedule-01M8MQQ
 - batchA branch (not merged): hazards (hammer/fan/crusher/spin), longer chapters, fewer checkpoints, mud event, closer cam, AND forks (TrackData.Fork, Track alts, AtStationL, AddLaneObstacles, BuildAltRoads, BuildForkSigns). Fork compiled (d_tour4 run 46418562766 fatal=0) but NOT visually verified: need a dedicated view of a fork start (chapters >=3).
 - Next: verify fork/hazard close-ups, solid fallback car body, ramps, puzzles, denser world; desert quality-bar chapter by Tue Dec 1 11:00am; final Sat Dec 5 1:15pm.
 - Dispatch: /tmp/dispA.sh "msg" focus (batchA), dl4.sh outname runid.
+
+## Update 3:25pm Nov 30 (final from first agent)
+- APK 1 released: https://github.com/noorapp10000-web/blind-driver-coop/releases/download/v0.2.0/BlindDriver-v0.2.0.apk (commit 972ad1c, main). Waiting for Seif's real-phone result on car visibility.
+- No CI runs in flight. Last done: d_tour6 46425132234 (ch7 city, fatal=0, /downloads/tour6A), d_tour4 46418562766 (ch4), d_ui 46417884488.
+- Verified in pixels on batchA: hazards render; fork SIGNS (blue/orange arrows) render in ch7.
+- UNVERIFIED: the road visibly splitting into two lanes; lane hazards (fan/spin bar on alt lane, hammer/crusher on main); hazard collisions; mud event; closer cam; forks' effect on checkpoints/autopilot (autopilot follows main lane only: check full run still passes).
+- Next: add a fork-top-down demo camera focus (e.g. in GameManager demo section) to see a fork start; close-ups of each hazard; fullrun on batchA to check forks don't break progress; solid fallback car body; ramps/puzzles; desert quality-bar chapter by Tue Dec 1 11:00am; final Sat Dec 5 1:15pm.
+- Hourly wake wakeschedule-01M8MQQP5GENE19N4W3NJANVDP belongs to old agent; parent decides.
