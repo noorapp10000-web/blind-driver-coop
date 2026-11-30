@@ -129,6 +129,8 @@ namespace BlindDriver.Game
         void BuildWorld(int idx)
         {
             if (worldRoot != null) Destroy(worldRoot);
+            if (car != null && car.root != null) Destroy(car.root);
+            Resources.UnloadUnusedAssets();
             levelIdx = Mathf.Clamp(idx, 0, TrackData.Levels().Length - 1);
 
             var th = Theme.Get(TrackData.Levels()[levelIdx].theme);
