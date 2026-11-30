@@ -9,7 +9,7 @@ namespace BlindDriver.UI
     public static class UIFactory
     {
         static Font f;
-        public static Font DefaultFont { get { if (f == null) { f = Resources.Load<Font>("Fonts/Tajawal-Bold"); if (f == null) f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } return f; } }
+        public static Font DefaultFont { get { if (f == null) { f = Resources.Load<Font>("Fonts/IBMPlexSansArabic-Bold"); if (f == null) f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } return f; } }
 
         public static Canvas EnsureCanvas()
         {
@@ -53,6 +53,7 @@ namespace BlindDriver.UI
             t.fontSize = size;
             t.color = color;
             t.alignment = TextAnchor.MiddleCenter;
+            t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             var rt = (RectTransform)go.transform;

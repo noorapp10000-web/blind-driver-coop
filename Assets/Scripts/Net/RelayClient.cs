@@ -51,7 +51,6 @@ namespace BlindDriver.Net
                     {
                         var r = JsonUtility.FromJson<MsgRoom>(s);
                         RoomCode = r.code; Sid = r.sid;
-                        if (t == "joined") return;
                     }
                     if (t == "rejoined") { Reconnecting = false; Flush(); OnRestored?.Invoke(); return; }
                     if (t == "rejoin_failed") { Reconnecting = false; RoomCode = null; Sid = null; OnRejoinFailed?.Invoke(); return; }

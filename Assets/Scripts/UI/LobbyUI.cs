@@ -1,21 +1,30 @@
 using UnityEngine;
 using UnityEngine.UI;
+using BlindDriver.Util;
 
 namespace BlindDriver.UI
 {
-    // Main menu: create room, join room, pick role. All callbacks into GameManager.
+    // Main menu, join-by-code screen, shared room screen (pick role, host starts), credits.
     public class LobbyUI
     {
         public event System.Action OnCreate;
         public event System.Action<string> OnJoin;
         public event System.Action OnShare;
         public event System.Action<string> OnRole;   // "pedals" | "wheel"
+        public event System.Action OnStart;
 
-        readonly GameObject root, menuGroup, roomGroup, creditsGroup;
+        readonly GameObject root, menuGroup, joinGroup, roomGroup, creditsGroup;
         readonly Text statusTxt, codeTxt;
-        readonly GameObject rolePanel;
-        Button pedalsBtn, wheelBtn;
-        GameObject shareBtn; Text tagline;
+        GameObject decoRoot, shareBtn, startBtn;
+        Text startLbl, hostLbl, peerLbl, waitLbl, joinErr;
+        Image startImg;
+        readonly Text[] digitTxt = new Text[4];
+        readonly Image[] digitBox = new Image[4];
+        string joinCode = "";
+
+        class Card { public Button btn; public Image img; public Text chip; public Image chipBg; }
+        readonly Card wheelCard = new Card(), pedalsCard = new Card();
+        string curMy, curPeer; bool curPeerHere, curHost;
 
         static Sprite TexSpr(string path)
         {
@@ -39,6 +48,8 @@ namespace BlindDriver.UI
             r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
             return g;
         }
+        static void SetT(Text t, string s) { t.text = ArabicShaper.IsArabic(s) ? ArabicShaper.Shape(s) : s; }
+        static readonly Vector2 C = new Vector2(0.5f, 0.5f);
 
         public LobbyUI(Canvas canvas)
         {
@@ -50,44 +61,75 @@ namespace BlindDriver.UI
             var t = root.transform;
 
             UIFactory.GradientBg(t);
-            // decoration: wheel on the left, pedals on the right
-            int decoA = t.childCount;
-            Img(t, TexSpr("UI/wheel"), new Vector2(0.13f, 0.42f), Vector2.zero, new Vector2(300, 300), 14f, new Color(1, 1, 1, 0.95f));
-            Img(t, TexSpr("UI/pedal_brake"), new Vector2(0.78f, 0.27f), Vector2.zero, new Vector2(150, 190), -6f, new Color(1, 1, 1, 0.95f));
-            Img(t, TexSpr("UI/pedal_gas"), new Vector2(0.9f, 0.3f), Vector2.zero, new Vector2(150, 200), 6f, new Color(1, 1, 1, 0.95f));
-            decoB = t.childCount; decoT = t;
+            // soft road stripes at the bottom as a backdrop
+            for (int i = 0; i < 7; i++)
+                UIFactory.Panel(t, new Vector2(0.5f, 0f), new Vector2(120, 14), new Color(1, 1, 1, 0.07f)).anchoredPosition = new Vector2(-540 + i * 180, 34);
 
-            UIFactory.Shadowed(UIFactory.Label(t, "السواق الأعمى", 88, new Vector2(0.5f, 0.84f), Vector2.zero, new Color(1f, 0.85f, 0.3f)));
-            tagline = UIFactory.Label(t, "واحد دوسات وواحد دريكسيون - مكالمة واتساب بينكم", 28, new Vector2(0.5f, 0.71f), Vector2.zero, new Color(1, 1, 1, 0.85f));
+            // decoration: wheel on the left, pedals on the right (menu only)
+            decoRoot = Group(t, "Deco");
+            Img(decoRoot.transform, TexSpr("UI/wheel"), C, new Vector2(-470, -10), new Vector2(300, 300), 14f, new Color(1, 1, 1, 0.95f));
+            Img(decoRoot.transform, TexSpr("UI/pedal_brake"), C, new Vector2(400, -70), new Vector2(150, 190), -6f, new Color(1, 1, 1, 0.95f));
+            Img(decoRoot.transform, TexSpr("UI/pedal_gas"), C, new Vector2(530, -60), new Vector2(150, 200), 6f, new Color(1, 1, 1, 0.95f));
 
             // ---- menu ----
             menuGroup = Group(t, "Menu");
-            UIFactory.BigButton(menuGroup.transform, "اعمل أوضة جديدة", new Vector2(0.5f, 0.52f), Vector2.zero, new Vector2(520, 100), new Color(0.15f, 0.5f, 0.85f), () => OnCreate?.Invoke());
-            UIFactory.BigButton(menuGroup.transform, "ادخل أوضة بكود", new Vector2(0.5f, 0.34f), Vector2.zero, new Vector2(520, 100), new Color(0.2f, 0.65f, 0.35f), AskCode);
-            UIFactory.BigButton(menuGroup.transform, "الشكر والحقوق", new Vector2(0.5f, 0.15f), Vector2.zero, new Vector2(300, 64), new Color(0.35f, 0.38f, 0.48f), () => creditsGroup.SetActive(true));
+            UIFactory.Shadowed(UIFactory.Label(menuGroup.transform, "السواق الأعمى", 104, C, new Vector2(0, 205), new Color(1f, 0.85f, 0.3f)));
+            UIFactory.Label(menuGroup.transform, "واحد بيسوق وواحد على البنزين، ومكالمة واتساب بينكم", 32, C, new Vector2(0, 118), new Color(1, 1, 1, 0.88f));
+            UIFactory.BigButton(menuGroup.transform, "اعمل أوضة جديدة", C, new Vector2(0, 15), new Vector2(560, 104), new Color(0.15f, 0.5f, 0.85f), () => OnCreate?.Invoke());
+            UIFactory.BigButton(menuGroup.transform, "ادخل أوضة بكود", C, new Vector2(0, -105), new Vector2(560, 104), new Color(0.2f, 0.65f, 0.35f), () => OpenJoin(true));
+            UIFactory.BigButton(menuGroup.transform, "الشكر والحقوق", C, new Vector2(0, -210), new Vector2(300, 62), new Color(0.35f, 0.38f, 0.48f), () => creditsGroup.SetActive(true));
 
-            // ---- room ----
+            // ---- join by code (own number pad, no system keyboard) ----
+            joinGroup = Group(t, "Join");
+            var jb = UIFactory.Panel(joinGroup.transform, C, new Vector2(4000, 4000), new Color(0, 0, 0, 0.55f));
+            jb.gameObject.GetComponent<Image>().raycastTarget = true;
+            UIFactory.RoundPanel(joinGroup.transform, C, Vector2.zero, new Vector2(820, 520), new Color(0.08f, 0.11f, 0.2f, 1f));
+            UIFactory.Shadowed(UIFactory.Label(joinGroup.transform, "اكتب كود الأوضة", 44, C, new Vector2(0, 205), new Color(1f, 0.85f, 0.3f)));
+            for (int i = 0; i < 4; i++)
+            {
+                var p = UIFactory.RoundPanel(joinGroup.transform, C, new Vector2(-165 + i * 110, 120), new Vector2(96, 110), new Color(0.03f, 0.05f, 0.1f, 1f), false);
+                digitBox[i] = p.GetComponent<Image>();
+                digitTxt[i] = UIFactory.Label(joinGroup.transform, "", 78, C, new Vector2(-165 + i * 110, 120), Color.cyan);
+            }
+            string[] keys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0" };
+            for (int i = 0; i < 10; i++)
+            {
+                string k = keys[i]; int col = i % 5, row = i / 5;
+                UIFactory.BigButton(joinGroup.transform, k, C, new Vector2(-240 + col * 120, 20 - row * 82), new Vector2(104, 70), new Color(0.2f, 0.28f, 0.5f), () => JoinKey(k));
+            }
+            joinErr = UIFactory.Label(joinGroup.transform, "", 26, C, new Vector2(0, -110), new Color(1f, 0.5f, 0.45f));
+            UIFactory.BigButton(joinGroup.transform, "مسح", C, new Vector2(-280, -185), new Vector2(190, 72), new Color(0.75f, 0.3f, 0.25f), () => JoinKey("<"));
+            UIFactory.BigButton(joinGroup.transform, "ادخل", C, new Vector2(0, -185), new Vector2(330, 80), new Color(0.2f, 0.65f, 0.35f), SubmitJoin);
+            UIFactory.BigButton(joinGroup.transform, "رجوع", C, new Vector2(280, -185), new Vector2(190, 72), new Color(0.35f, 0.38f, 0.48f), () => OpenJoin(false));
+            joinGroup.SetActive(false);
+
+            // ---- room: one shared screen for both players ----
             roomGroup = Group(t, "Room");
-            UIFactory.RoundPanel(roomGroup.transform, new Vector2(0.5f, 0.6f), Vector2.zero, new Vector2(520, 130), new Color(0.03f, 0.05f, 0.1f, 0.9f));
-            UIFactory.Label(roomGroup.transform, "كود الأوضة", 20, new Vector2(0.5f, 0.6f), new Vector2(0, 40), new Color(1, 1, 1, 0.7f));
-            codeTxt = UIFactory.Label(roomGroup.transform, "", 76, new Vector2(0.5f, 0.6f), new Vector2(0, -10), Color.cyan);
+            UIFactory.RoundPanel(roomGroup.transform, C, new Vector2(-50, 218), new Vector2(480, 104), new Color(0.03f, 0.05f, 0.1f, 0.92f));
+            UIFactory.Label(roomGroup.transform, "كود الأوضة", 24, C, new Vector2(-205, 218), new Color(1, 1, 1, 0.75f));
+            codeTxt = UIFactory.Label(roomGroup.transform, "", 74, C, new Vector2(15, 218), Color.cyan);
             UIFactory.Shadowed(codeTxt);
-            shareBtn = UIFactory.BigButton(roomGroup.transform, "ابعت دعوة بلينك", new Vector2(0.84f, 0.6f), Vector2.zero, new Vector2(300, 84), new Color(0.1f, 0.6f, 0.45f), () => OnShare?.Invoke()).gameObject;
-            rolePanel = Group(roomGroup.transform, "RolePanel");
-            UIFactory.RoundPanel(rolePanel.transform, new Vector2(0.5f, 0.3f), Vector2.zero, new Vector2(900, 150), new Color(0.03f, 0.05f, 0.1f, 0.9f));
-            UIFactory.Label(rolePanel.transform, "اختار دورك:", 26, new Vector2(0.5f, 0.3f), new Vector2(0, 45), Color.white);
-            pedalsBtn = UIFactory.BigButton(rolePanel.transform, "أنا البنزين والفرامل", new Vector2(0.5f, 0.3f), new Vector2(-215, -15), new Vector2(400, 76), new Color(0.85f, 0.45f, 0.1f), () => OnRole?.Invoke("pedals"));
-            wheelBtn = UIFactory.BigButton(rolePanel.transform, "أنا الدريكسيون", new Vector2(0.5f, 0.3f), new Vector2(215, -15), new Vector2(400, 76), new Color(0.5f, 0.25f, 0.75f), () => OnRole?.Invoke("wheel"));
+            shareBtn = UIFactory.BigButton(roomGroup.transform, "ابعت دعوة بلينك", C, new Vector2(400, 218), new Vector2(340, 84), new Color(0.1f, 0.6f, 0.45f), () => OnShare?.Invoke()).gameObject;
 
-            statusTxt = UIFactory.Label(t, "", 30, new Vector2(0.5f, 0.075f), Vector2.zero, new Color(1f, 0.7f, 0.25f));
+            MakeCard(roomGroup.transform, wheelCard, new Vector2(300, 28), "UI/wheel", "الدريكسيون", "بتشوف الطريق وبتوجّه صاحبك", "wheel");
+            MakeCard(roomGroup.transform, pedalsCard, new Vector2(-300, 28), "UI/pedal_gas", "البنزين والفرامل", "مبتشوفش الطريق وبتسمع كلام صاحبك", "pedals");
+
+            hostLbl = UIFactory.Label(roomGroup.transform, "", 30, C, new Vector2(300, -135), Color.white);
+            peerLbl = UIFactory.Label(roomGroup.transform, "", 30, C, new Vector2(-300, -135), Color.white);
+            startBtn = UIFactory.BigButton(roomGroup.transform, "يلا نبدأ!", C, new Vector2(0, -215), new Vector2(520, 92), new Color(0.2f, 0.7f, 0.3f), () => OnStart?.Invoke()).gameObject;
+            startImg = startBtn.GetComponent<Image>();
+            waitLbl = UIFactory.Label(roomGroup.transform, "", 32, C, new Vector2(0, -215), new Color(1f, 0.75f, 0.3f));
+            roomGroup.SetActive(false);
+
+            statusTxt = UIFactory.Label(t, "", 32, new Vector2(0.5f, 0.06f), Vector2.zero, new Color(1f, 0.7f, 0.25f));
             UIFactory.Shadowed(statusTxt);
 
             // ---- credits ----
             creditsGroup = Group(t, "Credits");
-            var cbg = UIFactory.Panel(creditsGroup.transform, new Vector2(0.5f, 0.5f), new Vector2(4000, 4000), new Color(0, 0, 0, 0.8f));
+            var cbg = UIFactory.Panel(creditsGroup.transform, C, new Vector2(4000, 4000), new Color(0, 0, 0, 0.8f));
             cbg.gameObject.GetComponent<Image>().raycastTarget = true;
-            UIFactory.RoundPanel(creditsGroup.transform, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1060, 470), new Color(0.08f, 0.11f, 0.2f, 1f));
-            UIFactory.Shadowed(UIFactory.Label(creditsGroup.transform, "الشكر والحقوق", 40, new Vector2(0.5f, 0.5f), new Vector2(0, 190), new Color(1f, 0.85f, 0.3f)));
+            UIFactory.RoundPanel(creditsGroup.transform, C, Vector2.zero, new Vector2(1160, 520), new Color(0.08f, 0.11f, 0.2f, 1f));
+            UIFactory.Shadowed(UIFactory.Label(creditsGroup.transform, "الشكر والحقوق", 44, C, new Vector2(0, 218), new Color(1f, 0.85f, 0.3f)));
             string[] lines = {
                 "Characters: Modular Humanoid Characters (Male) by joaobaltieri, CC BY 4.0",
                 "Characters: Human Fall Flat Player 1 by YourBoy, CC BY 4.0",
@@ -95,60 +137,115 @@ namespace BlindDriver.UI
                 "Mazda Miata by Lexyc16 | Ural 4320 by Ford mondeo | Chevrolet C10 by ROH3D",
                 "Animals (CC BY 4.0): Camel by kdev66 | Cow by Josue Boisvert | Sheep by creosine | Goat by sambasivarao | Horse by abhayexe",
                 "Road and ground textures: ambientCG.com, CC0",
-                "Font: Tajawal, SIL Open Font License 1.1",
+                "Font: IBM Plex Sans Arabic, SIL Open Font License 1.1",
                 "Sources: sketchfab.com and ambientcg.com"
             };
-            for (int i = 0; i < lines.Length; i++) UIFactory.Label(creditsGroup.transform, lines[i], 21, new Vector2(0.5f, 0.5f), new Vector2(0, 140 - i * 36), new Color(0.9f, 0.92f, 0.97f));
-            UIFactory.BigButton(creditsGroup.transform, "رجوع", new Vector2(0.5f, 0.5f), new Vector2(0, -190), new Vector2(240, 66), new Color(0.35f, 0.38f, 0.48f), () => creditsGroup.SetActive(false));
+            for (int i = 0; i < lines.Length; i++) { var lt = UIFactory.Label(creditsGroup.transform, lines[i], 23, C, new Vector2(0, 160 - i * 36), new Color(0.9f, 0.92f, 0.97f)); ((RectTransform)lt.transform).sizeDelta = new Vector2(1120, 40); lt.resizeTextForBestFit = true; lt.resizeTextMaxSize = 23; lt.resizeTextMinSize = 12; }
+            UIFactory.BigButton(creditsGroup.transform, "رجوع", C, new Vector2(0, -215), new Vector2(260, 70), new Color(0.35f, 0.38f, 0.48f), () => creditsGroup.SetActive(false));
             creditsGroup.SetActive(false);
-
-            roomGroup.SetActive(false);
-            rolePanel.SetActive(false);
         }
 
-        TouchScreenKeyboard kb;
-        void AskCode()
+        void MakeCard(Transform parent, Card cd, Vector2 pos, string icon, string title, string sub, string role)
         {
-            kb = TouchScreenKeyboard.Open("", TouchScreenKeyboardType.NumberPad, false, false, false, false, "code", 6);
+            cd.btn = UIFactory.BigButton(parent, "", C, pos, new Vector2(540, 270), new Color(0.16f, 0.22f, 0.4f), () => OnCardTap(role));
+            var rt = (RectTransform)cd.btn.transform;
+            cd.img = cd.btn.GetComponent<Image>();
+            var lab = rt.Find("Label"); if (lab != null) lab.gameObject.SetActive(false);
+            Img(rt, TexSpr(icon), C, new Vector2(0, 70), new Vector2(130, 130), role == "wheel" ? 10f : 0f, Color.white);
+            UIFactory.Shadowed(UIFactory.Label(rt, title, 44, C, new Vector2(0, -22), new Color(1f, 0.9f, 0.4f)));
+            var st = UIFactory.Label(rt, sub, 25, C, new Vector2(0, -66), new Color(1, 1, 1, 0.9f));
+            ((RectTransform)st.transform).sizeDelta = new Vector2(500, 40);
+            var cp = UIFactory.RoundPanel(rt, C, new Vector2(0, -108), new Vector2(330, 48), new Color(0, 0, 0, 0.45f), false);
+            cd.chipBg = cp.GetComponent<Image>();
+            cd.chip = UIFactory.Label(rt, "", 28, C, new Vector2(0, -108), Color.white);
         }
 
-        // Called every frame by GameManager. Returns the code once the keyboard closes with text.
-        public string PollKeyboard()
+        void OnCardTap(string role)
         {
-            if (kb != null && (kb.status == TouchScreenKeyboard.Status.Done || kb.status == TouchScreenKeyboard.Status.Canceled))
+            if (curPeer == role) return;           // friend already has it
+            OnRole?.Invoke(role);
+        }
+
+        // ---- join pad ----
+        void JoinKey(string k)
+        {
+            if (k == "<") { if (joinCode.Length > 0) joinCode = joinCode.Substring(0, joinCode.Length - 1); }
+            else if (joinCode.Length < 4) joinCode += k;
+            if (joinErr != null) SetT(joinErr, "");
+            RefreshJoin();
+        }
+        void RefreshJoin()
+        {
+            for (int i = 0; i < 4; i++)
             {
-                var t = kb.text;
-                kb = null;
-                if (!string.IsNullOrEmpty(t)) return t.Trim();
+                digitTxt[i].text = i < joinCode.Length ? joinCode[i].ToString() : "";
+                digitBox[i].color = i == joinCode.Length ? new Color(0.1f, 0.3f, 0.45f, 1f) : new Color(0.03f, 0.05f, 0.1f, 1f);
             }
-            return null;
+        }
+        void SubmitJoin()
+        {
+            if (joinCode.Length < 4) { SetT(joinErr, "اكتب الكود كله (٤ أرقام)"); return; }
+            SetT(joinErr, "بيدخل...");
+            OnJoin?.Invoke(joinCode);
+        }
+        public void OpenJoin(bool on)
+        {
+            joinGroup.SetActive(on);
+            if (on) { joinCode = ""; if (joinErr != null) SetT(joinErr, ""); RefreshJoin(); }
+        }
+        public void JoinError(string msg) { if (joinGroup.activeSelf) SetT(joinErr, msg); }
+
+        // kept for the old call site: no system keyboard anymore
+        public string PollKeyboard() { return null; }
+
+        public void ShowStatus(string s) { SetT(statusTxt, s); }
+
+        // ---- room ----
+        public void ShowRoom(string code, bool host)
+        {
+            menuGroup.SetActive(false); joinGroup.SetActive(false); roomGroup.SetActive(true); decoRoot.SetActive(false);
+            codeTxt.text = code;
+            curHost = host;
+            shareBtn.SetActive(host);
+            SetRoom(null, null, !host);
+        }
+        public void SetRoom(string my, string peer, bool peerHere)
+        {
+            curMy = my; curPeer = peer; curPeerHere = peerHere;
+            ApplyCard(wheelCard, "wheel");
+            ApplyCard(pedalsCard, "pedals");
+            SetT(hostLbl, curHost ? "إنت: صاحب الأوضة" : "إنت: ضيف");
+            SetT(peerLbl, peerHere ? "صاحبك: دخل" : "صاحبك: لسه مدخلش");
+            peerLbl.color = peerHere ? new Color(0.5f, 1f, 0.6f) : new Color(1f, 0.7f, 0.3f);
+            bool ready = peerHere && my != null && peer != null && my != peer;
+            startBtn.SetActive(curHost);
+            waitLbl.gameObject.SetActive(!curHost);
+            if (curHost)
+            {
+                startImg.color = ready ? new Color(0.2f, 0.7f, 0.3f) : new Color(0.3f, 0.33f, 0.4f);
+                var l = startBtn.transform.Find("Label");
+                if (l != null) { var tx = l.GetComponent<Text>(); SetT(tx, ready ? "يلا نبدأ!" : (!peerHere ? "مستنيين صاحبك يدخل" : "اختاروا الأدوار الأول")); }
+                startBtn.GetComponent<Button>().interactable = ready;
+            }
+            else
+            {
+                SetT(waitLbl, ready ? "مستني صاحب الأوضة يدوس ابدأ" : (my == null ? "اختار دورك" : "مستني صاحبك يختار"));
+            }
+        }
+        void ApplyCard(Card cd, string role)
+        {
+            bool mine = curMy == role, theirs = curPeer == role;
+            cd.img.color = mine ? new Color(0.12f, 0.58f, 0.36f) : (theirs ? new Color(0.78f, 0.42f, 0.12f) : new Color(0.16f, 0.22f, 0.4f));
+            SetT(cd.chip, mine ? "دورك" : (theirs ? "دور صاحبك" : "اضغط عشان تختاره"));
+            cd.chipBg.color = mine ? new Color(0, 0.25f, 0.1f, 0.6f) : (theirs ? new Color(0.3f, 0.12f, 0, 0.6f) : new Color(0, 0, 0, 0.45f));
         }
 
-        public void ShowStatus(string s)
-        {
-            statusTxt.text = BlindDriver.Util.ArabicShaper.IsArabic(s) ? BlindDriver.Util.ArabicShaper.Shape(s) : s;
-        }
-        public void ShowCode(string code)
-        {
-            menuGroup.SetActive(false); roomGroup.SetActive(true); Decos(false); if (tagline != null) tagline.gameObject.SetActive(false);
-            codeTxt.text = code;
-            if (shareBtn != null) shareBtn.SetActive(true);
-        }
-        int decoB; Transform decoT; int decoA0 = -1;
-        void Decos(bool on) { if (decoT == null) return; for (int i = Mathf.Max(0, decoB - 3); i < decoB && i < decoT.childCount; i++) decoT.GetChild(i).gameObject.SetActive(on); }
-        public void ShowRolePick(bool show) { rolePanel.SetActive(show); }
-        public void MarkRole(string role)
-        {
-            // grey out the taken role
-            if (role == "pedals" && pedalsBtn != null) pedalsBtn.interactable = false;
-            if (role == "wheel" && wheelBtn != null) wheelBtn.interactable = false;
-        }
         public void OpenCredits(bool on) { creditsGroup.SetActive(on); }
         public void Hide() { root.SetActive(false); }
         public void Show()
         {
-            root.SetActive(true); Decos(true); if (tagline != null) tagline.gameObject.SetActive(true); menuGroup.SetActive(true); roomGroup.SetActive(false); rolePanel.SetActive(false); creditsGroup.SetActive(false);
-            if (pedalsBtn != null) pedalsBtn.interactable = true; if (wheelBtn != null) wheelBtn.interactable = true;
+            root.SetActive(true); decoRoot.SetActive(true); menuGroup.SetActive(true); joinGroup.SetActive(false); roomGroup.SetActive(false); creditsGroup.SetActive(false);
+            curMy = null; curPeer = null;
         }
     }
 }

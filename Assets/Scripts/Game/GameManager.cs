@@ -24,6 +24,8 @@ namespace BlindDriver.Game
         Phase phase = Phase.Lobby;
         string myRole;            // "pedals" | "wheel"
         string peerRole;
+        bool isHost, peerPresent;
+        void RefreshRoom() { lobby.SetRoom(myRole, peerRole, peerPresent); }
         bool Master { get { return myRole == "wheel"; } }
 
         Track track;
@@ -56,9 +58,10 @@ namespace BlindDriver.Game
 
             lobby = new LobbyUI(canvas);
             cards = new CardUI(canvas);
-            lobby.OnCreate += () => { lobby.ShowStatus("بيفتح الأوضة..."); EnsureNet(); net.Send(new MsgCreate()); };
-            lobby.OnJoin += (code) => { lobby.ShowStatus("بيدخل..."); EnsureNet(); net.Send(MsgJoin.Of(code)); };
+            lobby.OnCreate += () => { isHost = true; peerPresent = false; lobby.ShowStatus("بيفتح الأوضة..."); EnsureNet(); net.Send(new MsgCreate()); };
+            lobby.OnJoin += (code) => { isHost = false; peerPresent = false; lobby.ShowStatus("بيدخل..."); EnsureNet(); net.Send(MsgJoin.Of(code)); };
             lobby.OnRole += PickRole;
+            lobby.OnStart += () => { if (isHost && peerPresent && myRole != null && peerRole != null && myRole != peerRole) { NL("host pressed start"); net.Send(MsgEvent.Of("start:" + levelIdx)); BeginCountdown(); } };
             lobby.OnShare += () => { if (net != null && net.RoomCode != null) ShareInvite(net.RoomCode); };
             Application.deepLinkActivated += OnDeepLink;
             if (!string.IsNullOrEmpty(Application.absoluteURL)) OnDeepLink(Application.absoluteURL);
@@ -161,17 +164,17 @@ namespace BlindDriver.Game
         void PickRole(string role)
         {
             NL("pick role " + role);
+            if (peerRole == role) return;
             myRole = role;
             net?.Send(MsgRole.Of(role));
-            lobby.MarkRole(role);
-            lobby.ShowStatus("مستني صاحبك يختار...");
+            RefreshRoom();
             CheckStart();
         }
 
         void CheckStart()
         {
             if (myRole == null || peerRole == null || myRole == peerRole) return;
-            if (Master) { NL("both ready, starting"); net.Send(MsgEvent.Of("start:" + levelIdx)); BeginCountdown(); }
+            if (netTest && isHost) { NL("both ready, starting"); net.Send(MsgEvent.Of("start:" + levelIdx)); BeginCountdown(); }
         }
 
         public bool IsPaused { get { return phase == Phase.Paused; } }
@@ -207,7 +210,7 @@ namespace BlindDriver.Game
             if (navHUD != null) { navHUD.Destroy(); navHUD = null; }
             lobby.Show();
             lobby.ShowStatus(msg);
-            myRole = null; peerRole = null;
+            myRole = null; peerRole = null; peerPresent = false; isHost = false;
             if (net != null) { net.Close(); net = null; }
         }
 
@@ -240,6 +243,7 @@ namespace BlindDriver.Game
             var m = System.Text.RegularExpressions.Regex.Match(url, @"join/(\d{4})");
             if (!m.Success) return;
             lobby.ShowStatus("بيدخل الأوضة من الدعوة...");
+            isHost = false; peerPresent = false;
             EnsureNet();
             net.Send(MsgJoin.Of(m.Groups[1].Value));
         }
@@ -289,12 +293,20 @@ namespace BlindDriver.Game
             {
                 case "room":
                     var room = JsonUtility.FromJson<MsgRoom>(json);
-                    lobby.ShowCode(room.code);
                     NL("ROOMCODE=" + room.code);
-                    lobby.ShowStatus("ابعت الكود لصاحبك");
-                    lobby.ShowRolePick(true);
+                    isHost = true; peerPresent = false;
+                    lobby.ShowRoom(room.code, true);
+                    lobby.ShowStatus("");
+                    break;
+                case "joined":
+                    var jr = JsonUtility.FromJson<MsgRoom>(json);
+                    isHost = false; peerPresent = true;
+                    lobby.ShowRoom(jr.code, false);
+                    lobby.ShowStatus("");
+                    RefreshRoom();
                     break;
                 case "peer_left":
+                    if (phase == Phase.Lobby) { peerPresent = false; peerRole = null; RefreshRoom(); lobby.ShowStatus("صاحبك فصل"); break; }
                     PauseGame("صاحبك فصل... مستنيينه");
                     break;
                 case "peer_back":
@@ -304,8 +316,10 @@ namespace BlindDriver.Game
                     BackToLobby("صاحبك مرجعش. اعملوا أوضة جديدة");
                     break;
                 case "peer_joined":
-                    lobby.ShowStatus("صاحبك دخل! اختاروا الأدوار");
-                    lobby.ShowRolePick(true);
+                    peerPresent = true;
+                    lobby.ShowStatus("");
+                    if (myRole != null) net.Send(MsgRole.Of(myRole));
+                    RefreshRoom();
                     if (netTest && myRole == null) PickRole("wheel");
                     break;
                 case "error":
@@ -313,8 +327,8 @@ namespace BlindDriver.Game
                     break;
                 case "role":
                     peerRole = JsonUtility.FromJson<MsgRole>(json).role;
-                    lobby.MarkRole(peerRole);
-                    if (peerRole == myRole) { myRole = peerRole == "pedals" ? "wheel" : "pedals"; } // conflict: I flip
+                    if (peerRole == myRole) { if (isHost) { net.Send(MsgRole.Of(myRole)); } else { myRole = null; } } // tie: host keeps it
+                    RefreshRoom();
                     CheckStart();
                     break;
                 case "input":
@@ -377,8 +391,6 @@ namespace BlindDriver.Game
 
             if (phase == Phase.Lobby && lobby != null)
             {
-                var code = lobby.PollKeyboard();
-                if (code != null) { lobby.ShowStatus("بيدخل..."); EnsureNet(); net.Send(MsgJoin.Of(code)); }
                 return;
             }
 
@@ -647,9 +659,15 @@ namespace BlindDriver.Game
         {
             lobby.Show();
             while (Time.time < 26f) yield return null;
-            lobby.ShowCode("4821"); lobby.ShowRolePick(true); lobby.ShowStatus("صاحبك دخل! اختاروا الأدوار");
+            lobby.OpenJoin(true);
+            while (Time.time < 30f) yield return null;
+            lobby.OpenJoin(false); isHost = true; lobby.ShowRoom("4821", true);
             while (Time.time < 34f) yield return null;
-            lobby.MarkRole("wheel"); lobby.ShowStatus("مستني صاحبك يختار...");
+            lobby.SetRoom("wheel", null, true);
+            while (Time.time < 36f) yield return null;
+            lobby.SetRoom("wheel", "pedals", true);
+            while (Time.time < 37f) yield return null;
+            lobby.ShowRoom("4821", false); lobby.SetRoom("pedals", "wheel", true);
             while (Time.time < 38f) yield return null;
             lobby.OpenCredits(true);
             while (Time.time < 46f) yield return null;

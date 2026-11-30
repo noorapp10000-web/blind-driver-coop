@@ -59,13 +59,13 @@ namespace BlindDriver.UI
             Clear(); root.SetActive(true); root.transform.SetAsLastSibling();
             var t = root.transform;
             UIFactory.GradientBg(t);
-            UIFactory.Label(t, "الفصل " + (idx + 1) + " من " + total, 30, new Vector2(0.5f, 0.88f), Vector2.zero, new Color(0.5f, 0.9f, 1f));
+            UIFactory.Label(t, "الفصل " + (idx + 1) + " من " + total, 34, new Vector2(0.5f, 0.88f), Vector2.zero, new Color(0.5f, 0.9f, 1f));
             UIFactory.Shadowed(UIFactory.Label(t, title, 74, new Vector2(0.5f, 0.74f), Vector2.zero, new Color(1f, 0.85f, 0.3f)));
-            UIFactory.Label(t, car.Length > 0 ? place + "  -  العربية: " + car : place, 30, new Vector2(0.5f, 0.62f), Vector2.zero, new Color(1, 1, 1, 0.75f));
-            UIFactory.RoundPanel(t, new Vector2(0.5f, 0.38f), Vector2.zero, new Vector2(980, 150), new Color(0.03f, 0.05f, 0.1f, 0.9f));
-            Wrapped(t, story, 28, new Vector2(0.5f, 0.38f), Vector2.zero, new Vector2(920, 130), Color.white);
-            UIFactory.RoundPanel(t, new Vector2(0.5f, 0.16f), Vector2.zero, new Vector2(980, 64), new Color(0.12f, 0.35f, 0.4f, 0.9f), false);
-            Wrapped(t, "نصيحة: " + tip, 22, new Vector2(0.5f, 0.16f), Vector2.zero, new Vector2(940, 60), new Color(0.85f, 1f, 1f));
+            UIFactory.Label(t, car.Length > 0 ? place + "  -  العربية: " + car : place, 34, new Vector2(0.5f, 0.62f), Vector2.zero, new Color(1, 1, 1, 0.75f));
+            UIFactory.RoundPanel(t, new Vector2(0.5f, 0.38f), Vector2.zero, new Vector2(1000, 170), new Color(0.03f, 0.05f, 0.1f, 0.9f));
+            Wrapped(t, story, 32, new Vector2(0.5f, 0.38f), Vector2.zero, new Vector2(950, 150), Color.white);
+            UIFactory.RoundPanel(t, new Vector2(0.5f, 0.16f), Vector2.zero, new Vector2(1000, 76), new Color(0.12f, 0.35f, 0.4f, 0.9f), false);
+            Wrapped(t, "نصيحة: " + tip, 27, new Vector2(0.5f, 0.16f), Vector2.zero, new Vector2(940, 60), new Color(0.85f, 1f, 1f));
         }
 
         // stars 1..3. onNext null = waiting text for the player who cannot press next.
@@ -88,13 +88,13 @@ namespace BlindDriver.UI
                 im.color = i < stars ? new Color(1f, 0.82f, 0.15f) : new Color(0.25f, 0.28f, 0.36f);
             }
             Wrapped(t, line, 28, new Vector2(0.5f, 0.5f), new Vector2(0, -8), new Vector2(820, 80), Color.white);
-            UIFactory.Label(t, "الوقت " + time.ToString("0.0") + " ثانية      الضرر " + dmg + "%", 24, new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Color(0.6f, 0.9f, 1f));
+            UIFactory.Label(t, "الوقت " + time.ToString("0.0") + " ثانية      الضرر " + dmg + "%", 32, new Vector2(0.5f, 0.5f), new Vector2(0, -60), new Color(0.6f, 0.9f, 1f));
             if (onNext != null)
             {
                 UIFactory.BigButton(t, last ? "العبوا تاني من الأول" : "الفصل الجاي", new Vector2(0.5f, 0.5f), new Vector2(150, -150), new Vector2(340, 80), new Color(0.15f, 0.6f, 0.9f), () => onNext());
                 if (onRetry != null) UIFactory.BigButton(t, "نعيد الفصل", new Vector2(0.5f, 0.5f), new Vector2(-150, -150), new Vector2(260, 80), new Color(0.85f, 0.5f, 0.15f), () => onRetry());
             }
-            else UIFactory.Label(t, "مستنيين صاحبك يختار...", 26, new Vector2(0.5f, 0.5f), new Vector2(0, -150), new Color(1f, 0.7f, 0.25f));
+            else UIFactory.Label(t, "مستنيين صاحبك يختار...", 32, new Vector2(0.5f, 0.5f), new Vector2(0, -150), new Color(1f, 0.7f, 0.25f));
         }
 
         public void Hide() { root.SetActive(false); }
