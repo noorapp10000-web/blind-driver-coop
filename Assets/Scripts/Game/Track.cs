@@ -627,6 +627,28 @@ namespace BlindDriver.Game
                     if (i % 26 == 16) addModel("mosslog", c[i] + right * sgn3 * (hw + 6f + (float)rng.NextDouble() * 5f), (float)rng.NextDouble() * 360f, 2.0f);
                 }
                 if (data.theme == 4 && fa == null && i % 18 == 8) addModel("mosslog", c[i] + right * ((i / 2) % 2 == 0 ? 1f : -1f) * (hw + 6f + (float)rng.NextDouble() * 5f), (float)rng.NextDouble() * 360f, 2.2f);
+                if ((data.theme == 2 || data.theme == 10) && fa == null)
+                {   // snow chapters: real log chalets off the roadside (Sketchfab CC-BY)
+                    float yawT4 = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn4 = (i / 2) % 2 == 0 ? 1f : -1f;
+                    if (i % 60 == 30) addModel("chalet", c[i] + right * sgn4 * (hw + 11f + (float)rng.NextDouble() * 4f), yawT4 + 90f, 1.0f);
+                }
+                if (data.theme == 6 && fa == null)
+                {   // old town: wooden market carts (Sketchfab CC-BY)
+                    float yawT6 = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn6 = (i / 2) % 2 == 0 ? 1f : -1f;
+                    if (i % 26 == 12) addModel("cart", c[i] + right * sgn6 * (hw + 3.4f), yawT6 + 90f, 1.3f);
+                }
+                if (data.theme == 7 && fa == null)
+                {   // sunset coast: beach kit clusters and beached fishing boats (Sketchfab CC-BY)
+                    float sgn7 = (i / 2) % 2 == 0 ? 1f : -1f;
+                    if (i % 55 == 27) addModel("beachkit", c[i] + right * sgn7 * (hw + 9f + (float)rng.NextDouble() * 6f), (float)rng.NextDouble() * 360f, 0.7f);
+                    if (i % 85 == 42) addModel("fisherboat", c[i] + right * sgn7 * (hw + 17f + (float)rng.NextDouble() * 8f), (float)rng.NextDouble() * 360f, 1.0f);
+                }
+                if (data.theme == 8 && fa == null)
+                {   // night city: glowing neon signs on the facades (Sketchfab CC-BY, emissive)
+                    float yawT8 = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn8 = (i / 2) % 2 == 0 ? 1f : -1f;
+                    if (i % 18 == 8) addModel("neonsign", c[i] + right * sgn8 * (hw + 3.6f) + Vector3.up * 2.4f, yawT8 + (sgn8 > 0 ? -90f : 90f), 0.03f);
+                    if (i % 34 == 16) addModel("signboard", c[i] + right * sgn8 * (hw + 5.0f) + Vector3.up * 3.2f, yawT8 + (sgn8 > 0 ? -90f : 90f), 0.06f);
+                }
                 if (data.theme != 1 && fa == null && (th.props == 2 || th.props == 3 || th.props == 4))
                 {   // near-road clutter for pine/forest/rock chapters: bushes, rocks, snow mounds
                     for (int q = 0; q < 3; q++)

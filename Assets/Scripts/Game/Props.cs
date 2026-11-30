@@ -172,7 +172,7 @@ namespace BlindDriver.Game
             return g;
         }
 
-        [System.Serializable] class TMat { public float[] col; public string tex; public string alpha; }
+        [System.Serializable] class TMat { public float[] col; public string tex; public string alpha; public int emis; }
         [System.Serializable] class TMeta { public TMat[] m; }
         static readonly Dictionary<string, KeyValuePair<Mesh, int>[]> tmeshes = new Dictionary<string, KeyValuePair<Mesh, int>[]>();
         static readonly Dictionary<string, Material[]> tmats = new Dictionary<string, Material[]>();
@@ -197,6 +197,7 @@ namespace BlindDriver.Game
                     var m = new Material(Shader.Find("BlindDriver/FlatLit"));
                     if (!string.IsNullOrEmpty(mm.tex)) m.mainTexture = Resources.Load<Texture2D>(dir + nm + "/" + mm.tex);
                     if (mm.alpha == "MASK") m.SetFloat("_Cut", 1f); // cutout fronds/leaves, no dark solid cards
+                    if (mm.emis == 1) { m.SetFloat("_Emis", 1f); m.SetFloat("_TexEm", 1f); } // self-lit (neon signs at night)
                     m.color = new Color(mm.col[0], mm.col[1], mm.col[2], 1f); mats[i] = m;
                 }
                 using (var br = new System.IO.BinaryReader(new System.IO.MemoryStream(Resources.Load<TextAsset>(dir + nm + "/model").bytes)))
