@@ -17,6 +17,7 @@ namespace BlindDriver.Game
         DriverHUD driverHUD;
         NavigatorHUD navHUD;
         GameAudio audio_;
+        float talkTimer; int talkN;
         GameObject[] zoo;
         Canvas canvas;
 
@@ -333,6 +334,7 @@ namespace BlindDriver.Game
                 BeginCountdown();
             }
             else if (kind == "crash" && !Master) { audio_.Crash(30); SetStatus(Story.CrashLine(crashN++)); }
+            else if (kind.StartsWith("talk:") && !Master) { SetStatus(Story.TalkLine(int.Parse(kind.Substring(5)))); }
             else if (kind.StartsWith("zone:") && !Master) { ZoneNote(int.Parse(kind.Substring(5))); }
             else if (kind == "swap" && !Master) { nextCheckpoint++; UpdateCpHud(); SwapRoles(); }
             else if (kind == "finish" && !Master) { phase = Phase.Finished; audio_.Win(); SetStatus("وصلنا!!"); ShowNext(); }
@@ -399,6 +401,8 @@ namespace BlindDriver.Game
                 else if (zk == 2) { sim.vmaxBonus = 10f; sim.speed = Mathf.Min(sim.speed + 22f * Time.deltaTime, 36f); }
             }
             lastZone = zi;
+            talkTimer += Time.deltaTime;
+            if (talkTimer > 34f) { talkTimer = 0f; net.Send(MsgEvent.Of("talk:" + talkN)); SetStatus(Story.TalkLine(talkN)); talkN++; }
             for (int zj = 0; zj < (track.data.zones != null ? track.data.zones.Length : 0); zj++)
             {
                 if (track.data.zones[zj].kind != 3) continue;

@@ -33,6 +33,18 @@ namespace BlindDriver.Game
         static readonly string[] crashLines = { "خبطنا!!", "آه!! التورتة!", "مين اللي قال يمين؟", "ده كان طريق ولا ملعب؟", "ماتزعلش، الحيطة اللي غلطانة", "كنا فاكرينه مش هيبقى هنا", "استنى، ده كان مكانه من الأول؟" };
         public static string CrashLine(int n) { return crashLines[((n % crashLines.Length) + crashLines.Length) % crashLines.Length]; }
 
+        static readonly string[] talkLines = {
+            "يا سواق: وصف الطريق لصاحبك كأنك معلق كورة!",
+            "يا بنزين: قول للسواق نكتة قبل أول لفة جاية",
+            "تحدي: السواق يتكلم بصوت مسرحي لحد الكوبري الجاي",
+            "اتفقوا على اسم للعربية دلوقتي!",
+            "يا فرامل: اصرخ 'وحوووش' كل ما تدوس بنزين",
+            "السواق: قول لصاحبك أنت شايف إيه بالظبط، بس من غير ما تقول كلمة يمين أو شمال",
+            "التورتة بتبصلكم من ورا وهي زعلانة، طمنوها!",
+            "مين فيكم هيقول اسم الفرح الأول؟"
+        };
+        public static string TalkLine(int n) { return talkLines[((n % talkLines.Length) + talkLines.Length) % talkLines.Length]; }
+
         static readonly string[] swapLines = { "تبديل!! دلوقتي انت اللي بتبص", "غيرتوا الأدوار! الدور عليك", "تبديل الأدوار!! ماتتلغبطش", "الكراسي اتبدلت!! يلا" };
         public static string SwapLine(int n) { return swapLines[((n % swapLines.Length) + swapLines.Length) % swapLines.Length]; }
 
