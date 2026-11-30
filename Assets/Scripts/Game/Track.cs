@@ -548,7 +548,7 @@ namespace BlindDriver.Game
                             }
                             else
                             {   // real bedouin tent (Sketchfab CC-BY)
-                                addModel("tent1", p, (float)rng.NextDouble() * 360f, 0.28f + (float)rng.NextDouble() * 0.07f);
+                                addModelV("tent1", p, (float)rng.NextDouble() * 360f, new Vector3(0.38f, 0.62f, 0.38f)); // tall enough to read as a canopy tent, not a slab
                             }
                             break;
                         }
