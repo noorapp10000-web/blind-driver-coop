@@ -784,7 +784,7 @@ namespace BlindDriver.Game
                     cam.fieldOfView = 40f;
                     cam.nearClipPlane = 0.05f;
                 }
-                else if (focus == "zoo")
+                else if (focus.StartsWith("zoo"))
                 {
                     Vector3 zt; Vector3 zb = track.AtStation(30f, out zt);
                     Vector3 zr = new Vector3(zt.z, 0, -zt.x);
@@ -798,7 +798,7 @@ namespace BlindDriver.Game
                             zoo[zi].transform.rotation = Quaternion.LookRotation(zr, Vector3.up);
                         }
                     }
-                    int zk = ((int)(tt / 3f)) % 10; int za = zk % 5; bool front = zk >= 5;
+                    int zk = ((int)(tt / 3f)) % 10; int za = zk % 5; bool front = zk >= 5; { int zf; if (focus.Length > 3 && int.TryParse(focus.Substring(3), out zf)) { za = zf; front = false; } }
                     Vector3 zp = zb + zr * (za * 14f - 28f);
                     cam.transform.position = zp + (front ? zr * 5f + Vector3.up * 1.6f : zt * 5f + Vector3.up * 1.6f);
                     cam.transform.LookAt(zp + Vector3.up * ((za == 0 || za == 4) ? 1.5f : 0.9f));
