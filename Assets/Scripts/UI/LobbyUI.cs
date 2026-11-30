@@ -51,9 +51,11 @@ namespace BlindDriver.UI
 
             UIFactory.GradientBg(t);
             // decoration: wheel on the left, pedals on the right
+            int decoA = t.childCount;
             Img(t, TexSpr("UI/wheel"), new Vector2(0.13f, 0.42f), Vector2.zero, new Vector2(300, 300), 14f, new Color(1, 1, 1, 0.95f));
             Img(t, TexSpr("UI/pedal_brake"), new Vector2(0.78f, 0.27f), Vector2.zero, new Vector2(150, 190), -6f, new Color(1, 1, 1, 0.95f));
             Img(t, TexSpr("UI/pedal_gas"), new Vector2(0.9f, 0.3f), Vector2.zero, new Vector2(150, 200), 6f, new Color(1, 1, 1, 0.95f));
+            decoB = t.childCount; decoT = t;
 
             UIFactory.Shadowed(UIFactory.Label(t, "السواق الأعمى", 88, new Vector2(0.5f, 0.84f), Vector2.zero, new Color(1f, 0.85f, 0.3f)));
             tagline = UIFactory.Label(t, "واحد دوسات وواحد دريكسيون - مكالمة واتساب بينكم", 28, new Vector2(0.5f, 0.71f), Vector2.zero, new Color(1, 1, 1, 0.85f));
@@ -127,10 +129,12 @@ namespace BlindDriver.UI
         }
         public void ShowCode(string code)
         {
-            menuGroup.SetActive(false); roomGroup.SetActive(true); if (tagline != null) tagline.gameObject.SetActive(false);
+            menuGroup.SetActive(false); roomGroup.SetActive(true); Decos(false); if (tagline != null) tagline.gameObject.SetActive(false);
             codeTxt.text = code;
             if (shareBtn != null) shareBtn.SetActive(true);
         }
+        int decoB; Transform decoT; int decoA0 = -1;
+        void Decos(bool on) { if (decoT == null) return; for (int i = Mathf.Max(0, decoB - 3); i < decoB && i < decoT.childCount; i++) decoT.GetChild(i).gameObject.SetActive(on); }
         public void ShowRolePick(bool show) { rolePanel.SetActive(show); }
         public void MarkRole(string role)
         {
@@ -142,7 +146,7 @@ namespace BlindDriver.UI
         public void Hide() { root.SetActive(false); }
         public void Show()
         {
-            root.SetActive(true); if (tagline != null) tagline.gameObject.SetActive(true); menuGroup.SetActive(true); roomGroup.SetActive(false); rolePanel.SetActive(false); creditsGroup.SetActive(false);
+            root.SetActive(true); Decos(true); if (tagline != null) tagline.gameObject.SetActive(true); menuGroup.SetActive(true); roomGroup.SetActive(false); rolePanel.SetActive(false); creditsGroup.SetActive(false);
             if (pedalsBtn != null) pedalsBtn.interactable = true; if (wheelBtn != null) wheelBtn.interactable = true;
         }
     }
