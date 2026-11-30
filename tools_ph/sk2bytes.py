@@ -6,6 +6,23 @@ opener = urllib.request.build_opener(); opener.addheaders = [('User-Agent', 'Moz
 import numpy as np, trimesh, fast_simplification
 from PIL import Image
 
+import cv2
+def bleed(im):
+    a = np.array(im); rgb = a[:, :, :3].copy(); al = a[:, :, 3]
+    known = (al > 100).astype(np.uint8)
+    k = np.ones((3, 3), np.uint8)
+    for _ in range(48):
+        if known.all(): break
+        grown = cv2.dilate(rgb * known[:, :, None], k)
+        cnt = cv2.dilate(known, k)
+        # average colour of known neighbours
+        sm = cv2.boxFilter((rgb * known[:, :, None]).astype(np.float32), -1, (3, 3), normalize=False)
+        n = cv2.boxFilter(known.astype(np.float32), -1, (3, 3), normalize=False)
+        new = (cnt > 0) & (known == 0)
+        rgb[new] = (sm[new] / np.maximum(n[new], 1)[:, None]).astype(np.uint8)
+        known = np.where(new, 1, known).astype(np.uint8)
+    a[:, :, :3] = rgb
+    return Image.fromarray(a, "RGBA")
 aid, target, texpx, outroot = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
 name = sys.argv[5] if len(sys.argv) > 5 else aid
 tok = open('/home/sandbox/.vault/sketchfab-api-token-8b1d5d/password').read().strip()
@@ -55,7 +72,7 @@ for gi, (key, ms) in enumerate(groups.items()):
         am = str(getattr(mat, "alphaMode", "OPAQUE"))
         rgba = tex.convert("RGBA"); a_ = np.array(rgba)[:, :, 3]
         if am == "MASK" or (a_ < 250).mean() > 0.02:
-            rgba.thumbnail((texpx, texpx)); rgba.save(f"{outdir}/tex{gi}.png"); mats.append({"col": [1, 1, 1, 1], "tex": f"tex{gi}", "alpha": "MASK"})
+            rgba.thumbnail((texpx, texpx)); rgba = bleed(rgba); rgba.save(f"{outdir}/tex{gi}.png"); mats.append({"col": [1, 1, 1, 1], "tex": f"tex{gi}", "alpha": "MASK"})
         else:
             im = tex.convert("RGB"); im.thumbnail((texpx, texpx)); im.save(f"{outdir}/tex{gi}.jpg", quality=82)
             mats.append({"col": [1, 1, 1, 1], "tex": f"tex{gi}", "alpha": "OPAQUE"})
