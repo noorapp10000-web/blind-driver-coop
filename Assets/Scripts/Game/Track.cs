@@ -109,7 +109,7 @@ namespace BlindDriver.Game
                     verts.Add(pa - ra * w + Vector3.up * y); verts.Add(pa + ra * w + Vector3.up * y); verts.Add(pb + rb * w + Vector3.up * y); verts.Add(pb - rb * w + Vector3.up * y);
                     tris.AddRange(new[] { v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3, v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2 });
                 }
-                var m = new Mesh(); m.SetVertices(verts); m.SetTriangles(tris, 0); m.RecalculateNormals();
+                var m = new Mesh(); m.SetVertices(verts); m.SetTriangles(tris, 0); var nrm = new System.Collections.Generic.List<Vector3>(); for (int ni = 0; ni < verts.Count; ni++) nrm.Add(Vector3.up); m.SetNormals(nrm);
                 var go = new GameObject("Zone" + zi, typeof(MeshFilter), typeof(MeshRenderer));
                 go.GetComponent<MeshFilter>().sharedMesh = m;
                 var mat = new Material(shader); mat.color = col;

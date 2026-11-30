@@ -15,7 +15,7 @@ namespace BlindDriver.UI
         readonly Text statusTxt, codeTxt;
         readonly GameObject rolePanel;
         Button pedalsBtn, wheelBtn;
-        GameObject shareBtn;
+        GameObject shareBtn; Text tagline;
 
         static Sprite TexSpr(string path)
         {
@@ -56,7 +56,7 @@ namespace BlindDriver.UI
             Img(t, TexSpr("UI/pedal_gas"), new Vector2(0.9f, 0.3f), Vector2.zero, new Vector2(150, 200), 6f, new Color(1, 1, 1, 0.95f));
 
             UIFactory.Shadowed(UIFactory.Label(t, "السواق الأعمى", 88, new Vector2(0.5f, 0.84f), Vector2.zero, new Color(1f, 0.85f, 0.3f)));
-            UIFactory.Label(t, "واحد دوسات وواحد دريكسيون - مكالمة واتساب بينكم", 28, new Vector2(0.5f, 0.71f), Vector2.zero, new Color(1, 1, 1, 0.85f));
+            tagline = UIFactory.Label(t, "واحد دوسات وواحد دريكسيون - مكالمة واتساب بينكم", 28, new Vector2(0.5f, 0.71f), Vector2.zero, new Color(1, 1, 1, 0.85f));
 
             // ---- menu ----
             menuGroup = Group(t, "Menu");
@@ -66,16 +66,16 @@ namespace BlindDriver.UI
 
             // ---- room ----
             roomGroup = Group(t, "Room");
-            UIFactory.RoundPanel(roomGroup.transform, new Vector2(0.5f, 0.55f), Vector2.zero, new Vector2(520, 150), new Color(0.03f, 0.05f, 0.1f, 0.9f));
-            UIFactory.Label(roomGroup.transform, "كود الأوضة", 22, new Vector2(0.5f, 0.55f), new Vector2(0, 46), new Color(1, 1, 1, 0.7f));
-            codeTxt = UIFactory.Label(roomGroup.transform, "", 84, new Vector2(0.5f, 0.55f), new Vector2(0, -12), Color.cyan);
+            UIFactory.RoundPanel(roomGroup.transform, new Vector2(0.5f, 0.6f), Vector2.zero, new Vector2(520, 130), new Color(0.03f, 0.05f, 0.1f, 0.9f));
+            UIFactory.Label(roomGroup.transform, "كود الأوضة", 20, new Vector2(0.5f, 0.6f), new Vector2(0, 40), new Color(1, 1, 1, 0.7f));
+            codeTxt = UIFactory.Label(roomGroup.transform, "", 76, new Vector2(0.5f, 0.6f), new Vector2(0, -10), Color.cyan);
             UIFactory.Shadowed(codeTxt);
-            shareBtn = UIFactory.BigButton(roomGroup.transform, "ابعت دعوة بلينك", new Vector2(0.84f, 0.55f), Vector2.zero, new Vector2(300, 84), new Color(0.1f, 0.6f, 0.45f), () => OnShare?.Invoke()).gameObject;
+            shareBtn = UIFactory.BigButton(roomGroup.transform, "ابعت دعوة بلينك", new Vector2(0.84f, 0.6f), Vector2.zero, new Vector2(300, 84), new Color(0.1f, 0.6f, 0.45f), () => OnShare?.Invoke()).gameObject;
             rolePanel = Group(roomGroup.transform, "RolePanel");
-            UIFactory.RoundPanel(rolePanel.transform, new Vector2(0.5f, 0.3f), Vector2.zero, new Vector2(900, 170), new Color(0.03f, 0.05f, 0.1f, 0.9f));
-            UIFactory.Label(rolePanel.transform, "اختار دورك:", 30, new Vector2(0.5f, 0.3f), new Vector2(0, 52), Color.white);
-            pedalsBtn = UIFactory.BigButton(rolePanel.transform, "أنا البنزين والفرامل", new Vector2(0.5f, 0.3f), new Vector2(-215, -22), new Vector2(400, 84), new Color(0.85f, 0.45f, 0.1f), () => OnRole?.Invoke("pedals"));
-            wheelBtn = UIFactory.BigButton(rolePanel.transform, "أنا الدريكسيون", new Vector2(0.5f, 0.3f), new Vector2(215, -22), new Vector2(400, 84), new Color(0.5f, 0.25f, 0.75f), () => OnRole?.Invoke("wheel"));
+            UIFactory.RoundPanel(rolePanel.transform, new Vector2(0.5f, 0.3f), Vector2.zero, new Vector2(900, 150), new Color(0.03f, 0.05f, 0.1f, 0.9f));
+            UIFactory.Label(rolePanel.transform, "اختار دورك:", 26, new Vector2(0.5f, 0.3f), new Vector2(0, 45), Color.white);
+            pedalsBtn = UIFactory.BigButton(rolePanel.transform, "أنا البنزين والفرامل", new Vector2(0.5f, 0.3f), new Vector2(-215, -15), new Vector2(400, 76), new Color(0.85f, 0.45f, 0.1f), () => OnRole?.Invoke("pedals"));
+            wheelBtn = UIFactory.BigButton(rolePanel.transform, "أنا الدريكسيون", new Vector2(0.5f, 0.3f), new Vector2(215, -15), new Vector2(400, 76), new Color(0.5f, 0.25f, 0.75f), () => OnRole?.Invoke("wheel"));
 
             statusTxt = UIFactory.Label(t, "", 30, new Vector2(0.5f, 0.075f), Vector2.zero, new Color(1f, 0.7f, 0.25f));
             UIFactory.Shadowed(statusTxt);
@@ -127,7 +127,7 @@ namespace BlindDriver.UI
         }
         public void ShowCode(string code)
         {
-            menuGroup.SetActive(false); roomGroup.SetActive(true);
+            menuGroup.SetActive(false); roomGroup.SetActive(true); if (tagline != null) tagline.gameObject.SetActive(false);
             codeTxt.text = code;
             if (shareBtn != null) shareBtn.SetActive(true);
         }
@@ -142,7 +142,7 @@ namespace BlindDriver.UI
         public void Hide() { root.SetActive(false); }
         public void Show()
         {
-            root.SetActive(true); menuGroup.SetActive(true); roomGroup.SetActive(false); rolePanel.SetActive(false); creditsGroup.SetActive(false);
+            root.SetActive(true); if (tagline != null) tagline.gameObject.SetActive(true); menuGroup.SetActive(true); roomGroup.SetActive(false); rolePanel.SetActive(false); creditsGroup.SetActive(false);
             if (pedalsBtn != null) pedalsBtn.interactable = true; if (wheelBtn != null) wheelBtn.interactable = true;
         }
     }
