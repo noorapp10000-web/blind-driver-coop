@@ -54,14 +54,14 @@ namespace BlindDriver.UI
             return starSpr;
         }
 
-        public void ShowChapter(int idx, int total, string place, string title, string story, string tip)
+        public void ShowChapter(int idx, int total, string place, string title, string story, string tip, string car = "")
         {
             Clear(); root.SetActive(true); root.transform.SetAsLastSibling();
             var t = root.transform;
             UIFactory.GradientBg(t);
             UIFactory.Label(t, "الفصل " + (idx + 1) + " من " + total, 30, new Vector2(0.5f, 0.88f), Vector2.zero, new Color(0.5f, 0.9f, 1f));
             UIFactory.Shadowed(UIFactory.Label(t, title, 74, new Vector2(0.5f, 0.74f), Vector2.zero, new Color(1f, 0.85f, 0.3f)));
-            UIFactory.Label(t, place, 30, new Vector2(0.5f, 0.62f), Vector2.zero, new Color(1, 1, 1, 0.75f));
+            UIFactory.Label(t, car.Length > 0 ? place + "  -  العربية: " + car : place, 30, new Vector2(0.5f, 0.62f), Vector2.zero, new Color(1, 1, 1, 0.75f));
             UIFactory.RoundPanel(t, new Vector2(0.5f, 0.38f), Vector2.zero, new Vector2(980, 150), new Color(0.03f, 0.05f, 0.1f, 0.9f));
             Wrapped(t, story, 28, new Vector2(0.5f, 0.38f), Vector2.zero, new Vector2(920, 130), Color.white);
             UIFactory.RoundPanel(t, new Vector2(0.5f, 0.16f), Vector2.zero, new Vector2(980, 64), new Color(0.12f, 0.35f, 0.4f, 0.9f), false);

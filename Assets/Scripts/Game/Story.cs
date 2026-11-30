@@ -20,6 +20,14 @@ namespace BlindDriver.Game
             new Chapter("الليلة الأخيرة", "الفرح", "آخر لفة. الفرح قدام عينكم والتورتة لسه سليمة. كل الطرق اتجمعت في طريق واحد. ماتبوظوهاش دلوقتي!", "ده آخر طريق. كل اللي اتعلمتوه هنا.")
         };
 
+        // car per chapter (indexes into CarVisual.Vehicles) and its Arabic name
+        static readonly int[] chapterCar = { 0, 1, 6, 15, 3, 5, 2, 4, 0, 1, 6, 4 };
+        public static int VehicleFor(int ch) { return chapterCar[ch < 0 ? 0 : (ch >= chapterCar.Length ? chapterCar.Length - 1 : ch)]; }
+        public static string VehicleName(int veh)
+        {
+            switch (veh) { case 0: return "تاكسي"; case 1: return "بيك أب مرفوع"; case 2: return "عربية بوليس"; case 3: return "لوري"; case 4: return "رودستر مكشوفة"; case 5: return "عربية مطافي"; case 6: return "بيك أب كلاسيك"; case 15: return "جرار"; default: return "عربية"; }
+        }
+
         public static Chapter Get(int i) { return Chapters[i < 0 ? 0 : (i >= Chapters.Length ? Chapters.Length - 1 : i)]; }
 
         static readonly string[] crashLines = { "خبطنا!!", "آه!! التورتة!", "مين اللي قال يمين؟", "ده كان طريق ولا ملعب؟", "ماتزعلش، الحيطة اللي غلطانة", "كنا فاكرينه مش هيبقى هنا", "استنى، ده كان مكانه من الأول؟" };

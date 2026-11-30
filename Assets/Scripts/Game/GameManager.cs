@@ -142,6 +142,7 @@ namespace BlindDriver.Game
             var data = TrackData.Levels()[levelIdx];
             track = new Track(data);
             worldRoot = track.BuildVisual(roadMat, groundMat, obMat, cpMat);
+            vehicleIdx = Story.VehicleFor(levelIdx);
             car = new CarVisual(bodyMat, darkMat, vehicleIdx);
             sim.Reset(track.StartPos, track.StartHeading);
             nextCheckpoint = 0;
@@ -247,7 +248,7 @@ namespace BlindDriver.Game
             countdown = 6.5f;
             SetupHud();
             var chp = Story.Get(levelIdx);
-            cards.ShowChapter(levelIdx, TrackData.Levels().Length, chp.place, chp.title, chp.story, chp.tip);
+            cards.ShowChapter(levelIdx, TrackData.Levels().Length, chp.place, chp.title, chp.story, chp.tip, Story.VehicleName(Story.VehicleFor(levelIdx)));
         }
 
         void SetupHud()
