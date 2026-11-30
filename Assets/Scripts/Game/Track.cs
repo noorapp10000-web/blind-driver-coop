@@ -77,6 +77,69 @@ namespace BlindDriver.Game
             }
             return -1;
         }
+        public int ZoneAt(float s)
+        {
+            if (data.zones == null) return -1;
+            for (int i = 0; i < data.zones.Length; i++) { float a = data.zones[i].f * Length; if (s >= a && s <= a + data.zones[i].len) return i; }
+            return -1;
+        }
+        public float ZoneStart(int i) { return data.zones[i].f * Length; }
+
+        void BuildZones(Transform parent)
+        {
+            if (data.zones == null) return;
+            float hw = data.width * 0.5f;
+            var shader = Shader.Find("BlindDriver/FlatLit");
+            for (int zi = 0; zi < data.zones.Length; zi++)
+            {
+                var z = data.zones[zi];
+                float s0 = z.f * Length, s1 = s0 + z.len;
+                Color col = z.kind == 0 ? new Color(0.72f, 0.56f, 0.3f, 0.92f) : z.kind == 1 ? new Color(0.65f, 0.88f, 1f, 0.75f) : z.kind == 2 ? new Color(0.2f, 1f, 0.35f, 0.95f) : new Color(1f, 1f, 1f, 0.95f);
+                var verts = new System.Collections.Generic.List<Vector3>(); var tris = new System.Collections.Generic.List<int>();
+                float step = z.kind == 2 ? 1.5f : (z.kind == 3 ? 1.6f : 2f);
+                for (float a = s0; a < s1 - 0.01f; a += step)
+                {
+                    if (z.kind == 2 && (int)((a - s0) / step) % 2 == 1) continue; // chevron stripes
+                    float b = Mathf.Min(a + step, s1);
+                    Vector3 ta, tb; Vector3 pa = AtStation(a, out ta); Vector3 pb = AtStation(b, out tb);
+                    Vector3 ra = new Vector3(ta.z, 0, -ta.x), rb = new Vector3(tb.z, 0, -tb.x);
+                    float w = hw * 0.97f;
+                    int v0 = verts.Count;
+                    float y = 0.05f + z.kind * 0.004f;
+                    verts.Add(pa - ra * w + Vector3.up * y); verts.Add(pa + ra * w + Vector3.up * y); verts.Add(pb + rb * w + Vector3.up * y); verts.Add(pb - rb * w + Vector3.up * y);
+                    tris.AddRange(new[] { v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3, v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2 });
+                }
+                var m = new Mesh(); m.SetVertices(verts); m.SetTriangles(tris, 0); m.RecalculateNormals();
+                var go = new GameObject("Zone" + zi, typeof(MeshFilter), typeof(MeshRenderer));
+                go.GetComponent<MeshFilter>().sharedMesh = m;
+                var mat = new Material(shader); mat.color = col;
+                go.GetComponent<MeshRenderer>().sharedMaterial = mat;
+                go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                go.transform.SetParent(parent, false);
+                if (z.kind == 3)
+                {
+                    Vector3 t0; Vector3 p0 = AtStation(s0, out t0);
+                    Vector3 r0 = new Vector3(t0.z, 0, -t0.x);
+                    foreach (int sd in new[] { -1, 1 })
+                    {
+                        var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(pole.GetComponent<Collider>());
+                        pole.transform.position = p0 + r0 * sd * (hw + 0.7f) + Vector3.up * 1.2f; pole.transform.localScale = new Vector3(0.1f, 1.2f, 0.1f);
+                        var pm = new Material(shader); pm.color = new Color(0.8f, 0.8f, 0.82f, 1f); pole.GetComponent<Renderer>().sharedMaterial = pm;
+                        pole.transform.SetParent(parent, true);
+                        var sign = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(sign.GetComponent<Collider>());
+                        sign.transform.position = p0 + r0 * sd * (hw + 0.7f) + Vector3.up * 2.6f; sign.transform.localScale = new Vector3(0.95f, 0.04f, 0.95f);
+                        sign.transform.rotation = Quaternion.LookRotation(-t0) * Quaternion.Euler(90, 0, 0);
+                        var sm = new Material(shader); sm.color = new Color(0.85f, 0.08f, 0.08f, 1f); sign.GetComponent<Renderer>().sharedMaterial = sm;
+                        sign.transform.SetParent(parent, true);
+                        var band = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.Destroy(band.GetComponent<Collider>());
+                        band.transform.position = sign.transform.position + (-t0) * 0.03f; band.transform.rotation = Quaternion.LookRotation(t0); band.transform.localScale = new Vector3(0.75f, 0.16f, 0.03f);
+                        var bm = new Material(shader); bm.color = Color.white; band.GetComponent<Renderer>().sharedMaterial = bm;
+                        band.transform.SetParent(parent, true);
+                    }
+                }
+            }
+        }
+
         public int ObstacleType(int i) { return data.otype != null && i < data.otype.Length ? data.otype[i] : 0; }
 
         // ---------- moving hazards: position is a pure function of race time ----------
@@ -417,6 +480,7 @@ namespace BlindDriver.Game
                 bar.transform.SetParent(gate.transform, true);
                 gate.transform.SetParent(root.transform, true);
             }
+            BuildZones(root.transform);
             return root;
         }
     }

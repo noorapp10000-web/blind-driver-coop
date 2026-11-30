@@ -36,7 +36,7 @@ namespace BlindDriver.Game
         float stateTimer, inputTimer;
         float invuln;
         MsgState lastRemote;
-        float finishTime;
+        float finishTime; CardUI cards; int crashN; int lastZone = -1; float lastS;
 
         Material roadMat, groundMat, obMat, cpMat, bodyMat, darkMat;
 
@@ -53,6 +53,7 @@ namespace BlindDriver.Game
             SetupCameraAndLight();
 
             lobby = new LobbyUI(canvas);
+            cards = new CardUI(canvas);
             lobby.OnCreate += () => { lobby.ShowStatus("بيفتح الأوضة..."); EnsureNet(); net.Send(new MsgCreate()); };
             lobby.OnJoin += (code) => { lobby.ShowStatus("بيدخل..."); EnsureNet(); net.Send(MsgJoin.Of(code)); };
             lobby.OnRole += PickRole;
@@ -146,6 +147,7 @@ namespace BlindDriver.Game
             nextCheckpoint = 0;
             raceTime = 0;
             invuln = 0;
+            lastS = 0; lastZone = -1;
         }
 
         bool netTest;
@@ -242,8 +244,10 @@ namespace BlindDriver.Game
             BuildWorld(levelIdx);
             lobby.Hide();
             phase = Phase.Countdown;
-            countdown = 3.2f;
+            countdown = 6.5f;
             SetupHud();
+            var chp = Story.Get(levelIdx);
+            cards.ShowChapter(levelIdx, TrackData.Levels().Length, chp.place, chp.title, chp.story, chp.tip);
         }
 
         void SetupHud()
@@ -262,9 +266,10 @@ namespace BlindDriver.Game
             NL("SwapRoles before=" + myRole + " cp=" + nextCheckpoint);
             myRole = myRole == "pedals" ? "wheel" : "pedals";
             remoteTh = 0; remoteBr = 0; remoteGear = 1;
+            if (track != null) { track.Project(sim.pos, out float ps0, out _); lastS = ps0; lastZone = track.ZoneAt(ps0); }
             SetupHud();
             NL("SwapRoles after=" + myRole + " drvThrottle=" + (driverHUD != null ? driverHUD.Throttle : -1f) + " remoteTh=" + remoteTh);
-            SetStatus("تبديل الأدوار!!");
+            SetStatus(Story.SwapLine(nextCheckpoint));
             audio_.Beep();
             CancelInvoke(nameof(ClearStatus));
             Invoke(nameof(ClearStatus), 2.2f);
@@ -325,10 +330,11 @@ namespace BlindDriver.Game
                 levelIdx = int.Parse(kind.Split(':')[1]);
                 BeginCountdown();
             }
-            else if (kind == "crash" && !Master) { audio_.Crash(30); SetStatus("خبطنا!!"); }
+            else if (kind == "crash" && !Master) { audio_.Crash(30); SetStatus(Story.CrashLine(crashN++)); }
+            else if (kind.StartsWith("zone:") && !Master) { ZoneNote(int.Parse(kind.Substring(5))); }
             else if (kind == "swap" && !Master) { nextCheckpoint++; UpdateCpHud(); SwapRoles(); }
             else if (kind == "finish" && !Master) { phase = Phase.Finished; audio_.Win(); SetStatus("وصلنا!!"); ShowNext(); }
-            else if (kind == "restart") { BeginCountdown(); }
+            else if (kind.StartsWith("restart")) { if (kind.Contains(":")) levelIdx = int.Parse(kind.Split(':')[1]); BeginCountdown(); }
         }
 
         float remoteTh, remoteBr; int remoteGear = 1; float nextNetLog;
@@ -354,7 +360,8 @@ namespace BlindDriver.Game
             {
                 countdown -= Time.deltaTime;
                 int n = Mathf.CeilToInt(countdown);
-                SetStatus(countdown > 0.2f ? n.ToString() : "يلا!!");
+                if (cards != null && cards.Visible && countdown < 3.3f) cards.Hide();
+                SetStatus(countdown > 3.3f ? "" : (countdown > 0.2f ? n.ToString() : "يلا!!"));
                 if (countdown <= 0) { phase = Phase.Racing; SetStatus(""); resumeToRacing = false; }
                 return;
             }
@@ -376,6 +383,31 @@ namespace BlindDriver.Game
             float th = remoteGear == 1 ? remoteTh : (remoteGear == -1 ? -remoteTh * 0.7f : 0f), br = remoteBr, steer = navHUD != null ? navHUD.Steer : 0f;
             if (netTest) { track.Project(sim.pos, out float _s0, out float lat0); steer = Mathf.Clamp(-lat0 * 0.15f, -1, 1); invuln = 99f; }
             car.gasInput = remoteTh; car.brakeInput = remoteBr;
+
+            // road hazard zones
+            track.Project(sim.pos, out float zs, out float zlat);
+            int zi = track.ZoneAt(zs);
+            sim.steerMul = 1f; sim.brakeMul = 1f; sim.vmaxBonus = 0f;
+            if (zi >= 0 && Mathf.Abs(zlat) < track.data.width * 0.55f)
+            {
+                int zk = track.data.zones[zi].kind;
+                if (zi != lastZone && zk != 3) { net.Send(MsgEvent.Of("zone:" + zk)); ZoneNote(zk); }
+                if (zk == 0) { if (sim.speed > 8f) sim.speed = Mathf.MoveTowards(sim.speed, 8f, 12f * Time.deltaTime); }
+                else if (zk == 1) { sim.steerMul = 0.45f; sim.brakeMul = 0.22f; }
+                else if (zk == 2) { sim.vmaxBonus = 10f; sim.speed = Mathf.Min(sim.speed + 22f * Time.deltaTime, 36f); }
+            }
+            lastZone = zi;
+            for (int zj = 0; zj < (track.data.zones != null ? track.data.zones.Length : 0); zj++)
+            {
+                if (track.data.zones[zj].kind != 3) continue;
+                float ls = track.ZoneStart(zj);
+                if (lastS < ls && zs >= ls && Mathf.Abs(zlat) < track.data.width * 0.6f)
+                {
+                    if (Mathf.Abs(sim.speed) > 5f) { sim.Crash(8f); net.Send(MsgEvent.Of("zone:4")); ZoneNote(4); audio_.Crash(8f); }
+                    else { net.Send(MsgEvent.Of("zone:5")); ZoneNote(5); }
+                }
+            }
+            lastS = zs;
 
             // input broadcast (pedals side sends; master just uses)
             bool wrecked = sim.Step(th, br, steer, Time.deltaTime);
@@ -404,7 +436,7 @@ namespace BlindDriver.Game
                         invuln = 1.2f;
                         audio_.Crash(hard);
                         net.Send(MsgEvent.Of("crash"));
-                        SetStatus(mh >= 0 ? "ده كان قريب!!" : "خبطنا!!");
+                        SetStatus(mh >= 0 ? "ده كان قريب!!" : Story.CrashLine(crashN++));
                     }
                 }
             }
@@ -495,15 +527,27 @@ namespace BlindDriver.Game
 
         void ShowNext()
         {
-            string time = finishTime > 0 ? finishTime.ToString("0.0") + " ثانية" : "";
-            SetStatus("وصلنا!!  " + time);
-            var c = canvas.transform;
-            UIFactory.BigButton(c, levelIdx + 1 < TrackData.Levels().Length ? "اللفة الجاية" : "العب تاني",
-                new Vector2(0.5f, 0.4f), Vector2.zero, new Vector2(420, 100), new Color(0.15f, 0.5f, 0.8f), () =>
-                {
-                    levelIdx = (levelIdx + 1) % TrackData.Levels().Length;
-                    if (Master) { net.Send(MsgEvent.Of("restart")); BeginCountdown(); }
-                });
+            float tm = finishTime > 0 && Master ? finishTime : raceTime;
+            int dmg = sim.damage;
+            int stars = dmg <= 10 ? 3 : (dmg <= 35 ? 2 : 1);
+            int total = TrackData.Levels().Length;
+            bool last = levelIdx + 1 >= total;
+            SetStatus("");
+            System.Action next = null, retry = null;
+            if (Master)
+            {
+                next = () => { levelIdx = last ? 0 : levelIdx + 1; net.Send(MsgEvent.Of("restart:" + levelIdx)); BeginCountdown(); };
+                retry = () => { net.Send(MsgEvent.Of("restart:" + levelIdx)); BeginCountdown(); };
+            }
+            cards.ShowResult(levelIdx, total, stars, tm, dmg, Story.ResultLine(stars, levelIdx), last, next, retry);
+        }
+
+        void ZoneNote(int k)
+        {
+            string[] msg = { "رمل!! العربية هتتقل", "تلج!! الفرامل مش هتمسك", "تربو!! امسكوا نفسكم", "", "قف!! مفيش فرامل... قولتلكم قف", "قفتوا صح!! كمّلوا" };
+            SetStatus(msg[k]);
+            CancelInvoke(nameof(ClearStatus));
+            Invoke(nameof(ClearStatus), 1.8f);
         }
 
         void ClearStatus() { SetStatus(""); }
@@ -527,12 +571,20 @@ namespace BlindDriver.Game
         System.Collections.IEnumerator UiRun()
         {
             lobby.Show();
-            while (Time.time < 28f) yield return null;
+            while (Time.time < 26f) yield return null;
             lobby.ShowCode("4821"); lobby.ShowRolePick(true); lobby.ShowStatus("صاحبك دخل! اختاروا الأدوار");
-            while (Time.time < 40f) yield return null;
+            while (Time.time < 34f) yield return null;
             lobby.MarkRole("wheel"); lobby.ShowStatus("مستني صاحبك يختار...");
-            while (Time.time < 47f) yield return null;
+            while (Time.time < 38f) yield return null;
             lobby.OpenCredits(true);
+            while (Time.time < 46f) yield return null;
+            lobby.OpenCredits(false); lobby.Hide();
+            var c3 = Story.Get(2);
+            cards.ShowChapter(2, 12, c3.place, c3.title, c3.story, c3.tip);
+            while (Time.time < 56f) yield return null;
+            cards.ShowResult(2, 12, 2, 84.3f, 22, Story.ResultLine(2, 2), false, () => { }, () => { });
+            while (Time.time < 66f) yield return null;
+            cards.ShowResult(11, 12, 3, 120.5f, 4, Story.ResultLine(3, 11), true, () => { }, () => { });
             while (true) yield return null;
         }
 
@@ -664,9 +716,11 @@ namespace BlindDriver.Game
                     track.UpdateMovers(tt2);
                     var mvs = track.data.movers; int nm = mvs != null ? mvs.Length : 0;
                     int no = Mathf.Min(track.data.obstacles.Length, 6);
-                    int idxs = ((int)(tt2 / 2.5f)) % (nm + no);
+                    int nz = track.data.zones != null ? track.data.zones.Length : 0;
+                    int idxs = ((int)(tt2 / 2.5f)) % (nm + no + nz);
                     Vector3 tp, ttan;
                     if (idxs < nm) { tp = track.MoverPos(idxs, tt2, out float yw, out bool sol); track.AtStation(mvs[idxs].s * track.Length, out ttan); }
+                    else if (idxs >= nm + no) { int zq = idxs - nm - no; tp = track.AtStation(track.ZoneStart(zq) + track.data.zones[zq].len * 0.5f, out ttan); }
                     else { var o = track.data.obstacles[(idxs - nm) * Mathf.Max(1, track.data.obstacles.Length / 6) % track.data.obstacles.Length]; tp = new Vector3(o.x, 0, o.y); track.AtStation(0, out ttan); track.Project(tp, out float ss, out float ll); track.AtStation(ss, out ttan); }
                     Vector3 rr = new Vector3(ttan.z, 0, -ttan.x);
                     cam.transform.position = tp - ttan * 9f + rr * 3.5f + Vector3.up * 2.6f;

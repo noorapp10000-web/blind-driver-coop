@@ -10,6 +10,7 @@ namespace BlindDriver.Game
         public float speed;        // m/s, signed (reverse allowed, slow)
         public int damage;         // 0..100, 100 = wrecked (stop 2s)
         public float wreckTimer;
+        public float steerMul = 1f, brakeMul = 1f, vmaxBonus = 0f;
 
         const float ACCEL = 9f, BRAKE = 16f, DRAG = 0.35f, ROLL = 1.2f;
         const float VMAX = 27f, VREV = -6f, STEER_DEG = 95f;
@@ -30,12 +31,12 @@ namespace BlindDriver.Game
                 return true;
             }
             speed += th * ACCEL * dt;
-            speed -= br * BRAKE * dt * Mathf.Sign(speed >= 0 ? 1 : -1) * (Mathf.Abs(speed) > 0.1f ? 1 : 0);
+            speed -= br * BRAKE * brakeMul * dt * Mathf.Sign(speed >= 0 ? 1 : -1) * (Mathf.Abs(speed) > 0.1f ? 1 : 0);
             speed -= speed * DRAG * dt + Mathf.Sign(speed) * ROLL * dt;
-            speed = Mathf.Clamp(speed, VREV, VMAX * (1f - damage * 0.004f));
+            speed = Mathf.Clamp(speed, VREV, VMAX * (1f - damage * 0.004f) + vmaxBonus);
 
             float grip = Mathf.Clamp01(Mathf.Abs(speed) / 6f);
-            float dh = steer * STEER_DEG * grip * dt * Mathf.Sign(speed >= 0 ? 1 : -1);
+            float dh = steer * steerMul * STEER_DEG * grip * dt * Mathf.Sign(speed >= 0 ? 1 : -1);
             heading += dh;
             pos += Forward() * speed * dt;
             return false;

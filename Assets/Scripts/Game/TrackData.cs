@@ -6,8 +6,12 @@ namespace BlindDriver.Game
     [System.Serializable]
     public class Mover { public int kind; public int sub; public float s; public float amp; public float speed; public float phase; }
 
+    [System.Serializable]
+    public class Zone { public int kind; public float f; public float len; }   // kind 0 sand, 1 ice, 2 boost, 3 stop line; f = fraction of track length
+
     public class TrackData
     {
+        public Zone[] zones;
         public string name;
         public Vector2[] pts;        // centerline
         public float width;          // road width (m)
@@ -45,6 +49,7 @@ namespace BlindDriver.Game
             {
                 all[i] = hand[i];
                 all[i].movers = Gen(i).movers;
+                all[i].zones = Gen(i).zones;
                 foreach (var mm in all[i].movers) if (mm.kind != 1) mm.amp = hand[i].width * 0.46f;
                 all[i].otype = new int[hand[i].obstacles.Length];
                 for (int j = 0; j < all[i].otype.Length; j++) all[i].otype[j] = POOL[i][j % POOL[i].Length];
@@ -123,7 +128,17 @@ namespace BlindDriver.Game
                 int kind = mpool[ch][(int)(rnd() * mpool[ch].Length) % mpool[ch].Length];
                 mv.Add(new Mover { kind = kind, sub = (int)(rnd() * 3f), s = fs, amp = kind == 1 ? 90f : width * 0.46f, speed = kind == 1 ? 11f + 6f * k : (kind == 3 ? 1.1f : 0.8f + rnd() * 0.5f), phase = rnd() * 6.28f });
             }
-            return new TrackData { name = (ch + 1).ToString(), theme = ch, width = width, pts = pts, obstacles = obs.ToArray(), otype = types, movers = mv.ToArray(), checkpointIdx = cps.ToArray() };
+            // road hazards: sand, ice, boost pads, stop lines
+            int[][] zpool = { new[]{2,3}, new[]{0,2}, new[]{1,3}, new[]{0,3}, new[]{3,2}, new[]{1,3}, new[]{3,0}, new[]{0,2}, new[]{3,2}, new[]{0,3}, new[]{1,1,3}, new[]{0,1,2,3} };
+            var zl = new System.Collections.Generic.List<Zone>();
+            int zc = 2 + Mathf.RoundToInt(3f * k);
+            for (int j = 0; j < zc; j++)
+            {
+                float f = 0.1f + (j + 0.5f) / zc * 0.8f + (rnd() - 0.5f) * 0.05f;
+                int zk = zpool[ch][(int)(rnd() * zpool[ch].Length) % zpool[ch].Length];
+                zl.Add(new Zone { kind = zk, f = f, len = zk == 0 ? 24f : zk == 1 ? 28f : zk == 2 ? 9f : 1.6f });
+            }
+            return new TrackData { name = (ch + 1).ToString(), theme = ch, width = width, pts = pts, obstacles = obs.ToArray(), otype = types, movers = mv.ToArray(), zones = zl.ToArray(), checkpointIdx = cps.ToArray() };
         }
 
         static Vector2[] Wp(params (float x, float z)[] a)
