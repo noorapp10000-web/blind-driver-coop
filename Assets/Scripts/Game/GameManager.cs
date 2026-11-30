@@ -610,9 +610,9 @@ namespace BlindDriver.Game
             if (navHUD != null)
             {
                 // chase camera
-                Vector3 back = sim.pos - Quaternion.Euler(0, sim.heading, 0) * Vector3.forward * 9f + Vector3.up * 5f;
+                Vector3 back = sim.pos - Quaternion.Euler(0, sim.heading, 0) * Vector3.forward * 6.2f + Vector3.up * 3.3f;
                 cam.transform.position = Vector3.Lerp(cam.transform.position, back, 0.2f);
-                cam.transform.LookAt(sim.pos + Vector3.up * 1.5f);
+                cam.transform.LookAt(sim.pos + Vector3.up * 1.2f);
                 navHUD.Tick();
                 navHUD.SetSpeed(sim.speed);
                 navHUD.SetDamage(sim.damage);
