@@ -142,7 +142,7 @@ namespace BlindDriver.Game
             {
                 var z = data.zones[zi];
                 float s0 = z.f * Length, s1 = s0 + z.len;
-                Color col = z.kind == 0 ? new Color(0.72f, 0.56f, 0.3f, 0.92f) : z.kind == 1 ? new Color(0.65f, 0.88f, 1f, 0.75f) : z.kind == 2 ? new Color(0.2f, 1f, 0.35f, 0.95f) : new Color(1f, 1f, 1f, 0.95f);
+                Color col = z.kind == 0 ? new Color(0.95f, 0.76f, 0.46f, 1f) : z.kind == 1 ? new Color(0.65f, 0.88f, 1f, 0.75f) : z.kind == 2 ? new Color(0.2f, 1f, 0.35f, 0.95f) : new Color(1f, 1f, 1f, 0.95f);
                 var verts = new System.Collections.Generic.List<Vector3>(); var tris = new System.Collections.Generic.List<int>();
                 float step = z.kind == 2 ? 1.5f : (z.kind == 3 ? 1.6f : 2f);
                 for (float a = s0; a < s1 - 0.01f; a += step)
@@ -164,6 +164,24 @@ namespace BlindDriver.Game
                 go.GetComponent<MeshRenderer>().sharedMaterial = mat;
                 go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 go.transform.SetParent(parent, false);
+                if (z.kind == 0)
+                {   // sand drifts: low mounds scattered over the strip so it reads as loose sand
+                    var zr = new System.Random(zi * 31 + 7);
+                    var sandMat = new Material(shader); sandMat.color = new Color(1.1f, 0.86f, 0.55f, 1f);
+                    var sandMat2 = new Material(shader); sandMat2.color = new Color(0.9f, 0.68f, 0.4f, 1f);
+                    int nm = Mathf.Max(6, (int)(z.len * 0.9f));
+                    for (int k = 0; k < nm; k++)
+                    {
+                        float ss = s0 + (float)zr.NextDouble() * z.len; Vector3 tt; Vector3 pp = AtStation(ss, out tt); Vector3 rr = new Vector3(tt.z, 0, -tt.x);
+                        Vector3 mpos = pp + rr * ((float)zr.NextDouble() * 2f - 1f) * hw * 0.9f;
+                        var mound = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.Destroy(mound.GetComponent<Collider>());
+                        float ms = 0.6f + (float)zr.NextDouble() * 1.1f;
+                        mound.transform.position = mpos + Vector3.up * 0.03f; mound.transform.localScale = new Vector3(ms * 1.6f, 0.16f + ms * 0.08f, ms);
+                        mound.transform.rotation = Quaternion.LookRotation(tt) * Quaternion.Euler(0, (float)zr.NextDouble() * 40f - 20f, 0);
+                        mound.GetComponent<Renderer>().sharedMaterial = (k % 2 == 0) ? sandMat : sandMat2; mound.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                        mound.transform.SetParent(parent, true);
+                    }
+                }
                 if (z.kind == 3)
                 {
                     Vector3 t0; Vector3 p0 = AtStation(s0, out t0);
