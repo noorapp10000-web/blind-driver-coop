@@ -726,7 +726,7 @@ namespace BlindDriver.Game
         {
             Debug.Log("[BD-DEMO] start");
             { var uf = Resources.Load<TextAsset>("demo_focus"); if (uf != null && uf.text.Trim() == "ui") { yield return UiRun(); yield break; } }
-            { var rf = Resources.Load<TextAsset>("demo_focus"); if (rf != null && rf.text.Trim().StartsWith("fullrun")) { autoRun = true; { var tx = rf.text.Trim().Substring(7); int st; if (int.TryParse(tx, out st)) startIdxAR = st; } Time.captureDeltaTime = 1f / 15f; yield return null; EnsureNet(); myRole = "wheel"; peerRole = "pedals"; levelIdx = startIdxAR; Debug.Log("[BD-RUN] start"); BeginCountdown(); yield break; } }
+            { var rf = Resources.Load<TextAsset>("demo_focus"); if (rf != null && rf.text.Trim().StartsWith("fullrun")) { autoRun = true; { var tx = rf.text.Trim().Substring(7).TrimEnd('q'); int st; if (int.TryParse(tx, out st)) startIdxAR = st; } Time.captureDeltaTime = 1f / 15f; yield return null; EnsureNet(); myRole = "wheel"; peerRole = "pedals"; levelIdx = startIdxAR; Debug.Log("[BD-RUN] start"); BeginCountdown(); yield break; } }
             { var nf = Resources.Load<TextAsset>("demo_focus"); if (nf != null && nf.text.Trim() == "nettest") { netTest = true; yield return null; EnsureNet(); NL("creating room"); net.Send(new MsgCreate()); yield break; } }
             Shader.SetGlobalFloat("_BDClipY", 1e9f);
             cam.clearFlags = CameraClearFlags.SolidColor;
