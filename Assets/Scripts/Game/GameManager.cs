@@ -148,10 +148,10 @@ namespace BlindDriver.Game
             Shader.SetGlobalColor("_BDFogCol", th.fog); Shader.SetGlobalFloat("_BDFogD", th.fogDensity);
 
             if (skyDome != null) Destroy(skyDome);
-            if (TrackData.Levels()[levelIdx].theme == 1)
+            if (true)
             {
                 var gt = new Texture2D(2, 64, TextureFormat.RGBA32, false); gt.wrapMode = TextureWrapMode.Clamp;
-                Color top = new Color(0.22f, 0.5f, 0.92f), hor = new Color(0.98f, 0.86f, 0.66f);
+                Color top = TrackData.Levels()[levelIdx].theme == 1 ? new Color(0.22f, 0.5f, 0.92f) : th.sky * 0.9f, hor = TrackData.Levels()[levelIdx].theme == 1 ? new Color(0.98f, 0.86f, 0.66f) : th.fog; top.a = 1f; hor.a = 1f;
                 for (int y = 0; y < 64; y++) { float v = y / 63f; Color cc = v < 0.5f ? hor : Color.Lerp(hor, top, Mathf.Pow(Mathf.Clamp01((v - 0.5f) * 2f), 0.3f)); for (int x = 0; x < 2; x++) gt.SetPixel(x, y, cc); }
                 gt.Apply();
                 skyDome = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(skyDome.GetComponent<Collider>());
