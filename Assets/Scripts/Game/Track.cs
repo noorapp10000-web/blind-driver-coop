@@ -560,6 +560,23 @@ namespace BlindDriver.Game
                         }
                     }
                 }
+                if (data.theme == 1 && fa == null)
+                {   // near-road clutter: dry shrubs, pebbles, road-edge marker posts
+                    for (int q = 0; q < 3; q++)
+                    {
+                        float sd2 = rng.NextDouble() < 0.5 ? -1f : 1f; float dd = hw + 1.6f + (float)rng.NextDouble() * 6f;
+                        Vector3 sp = c[i] + right * sd2 * dd + tan * ((float)rng.NextDouble() * 3f - 1.5f);
+                        double kk = rng.NextDouble();
+                        if (kk < 0.5) { float sz = 0.5f + (float)rng.NextDouble() * 0.8f; add(PrimitiveType.Sphere, sp + Vector3.up * sz * 0.35f, new Vector3(sz * 1.4f, sz * 0.8f, sz * 1.3f), Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), new Color(0.45f, 0.42f, 0.2f)); }
+                        else { float sz = 0.15f + (float)rng.NextDouble() * 0.35f; add(PrimitiveType.Sphere, sp + Vector3.up * sz * 0.3f, new Vector3(sz * 1.6f, sz, sz * 1.3f), Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), new Color(0.6f, 0.5f, 0.4f)); }
+                    }
+                    if (i % 8 == 0)
+                    {
+                        Vector3 mp = c[i] + right * (hw + 0.9f);
+                        add(PrimitiveType.Cylinder, mp + Vector3.up * 0.5f, new Vector3(0.1f, 0.5f, 0.1f), Quaternion.identity, new Color(0.95f, 0.95f, 0.95f));
+                        add(PrimitiveType.Cylinder, mp + Vector3.up * 0.85f, new Vector3(0.11f, 0.12f, 0.11f), Quaternion.identity, new Color(0.9f, 0.15f, 0.1f));
+                    }
+                }
                 // lamp posts near the road for city-like chapters
                 if ((th.props == 0 || th.props == 5) && i % 8 == 0)
                 {
