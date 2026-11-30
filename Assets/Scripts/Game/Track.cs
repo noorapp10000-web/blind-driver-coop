@@ -423,6 +423,30 @@ namespace BlindDriver.Game
                     add(PrimitiveType.Sphere, lp + Vector3.up * 6.1f, new Vector3(0.5f, 0.3f, 0.5f), Quaternion.identity, new Color(1f, 0.95f, 0.7f));
                 }
             }
+            // distant rolling hills so the horizon is not flat
+            {
+                var hr = new System.Random(data.theme * 313 + 5);
+                float hm = (data.theme == 5 || data.theme == 9 || data.theme == 3) ? 2.2f : 1f;
+                int placed = 0;
+                for (int i = 6; i < c.Length - 1 && placed < 22; i += 5)
+                {
+                    Vector3 tan = TangentAt(i), right = new Vector3(tan.z, 0, -tan.x);
+                    float side = hr.NextDouble() < 0.5 ? -1f : 1f;
+                    float rad = 22f + (float)hr.NextDouble() * 26f;
+                    Vector3 hp = c[i] + right * side * (hw + 40f + rad + (float)hr.NextDouble() * 50f);
+                    bool ok = true;
+                    for (int j = 0; j < c.Length; j += 2)
+                    {
+                        float dx = c[j].x - hp.x, dz = c[j].z - hp.z;
+                        if (dx * dx + dz * dz < (rad + hw + 14f) * (rad + hw + 14f)) { ok = false; break; }
+                    }
+                    if (!ok) continue;
+                    float hh = (5f + (float)hr.NextDouble() * 9f) * hm;
+                    Color hc = Color.Lerp(th.groundTint * 0.7f, th.propA, 0.2f); hc.a = 1f;
+                    add(PrimitiveType.Sphere, hp + Vector3.down * 0.5f, new Vector3(rad * 2f, hh * 2f, rad * 1.6f), Quaternion.Euler(0, (float)hr.NextDouble() * 360f, 0), hc);
+                    placed++;
+                }
+            }
             foreach (var kv in lists)
             {
                 var m = new Mesh(); m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
