@@ -691,7 +691,7 @@ namespace BlindDriver.Game
 
         void BuildProcWheel(Transform t, float R)
         {
-            var mW = Mat(new Color(0.07f, 0.07f, 0.08f)); var mS = Mat(new Color(0.2f, 0.2f, 0.22f));
+            var mW = Mat(new Color(0.46f, 0.47f, 0.52f)); var mS = Mat(new Color(0.7f, 0.72f, 0.76f));
             int n = 36;
             var ring = new GameObject("Ring").transform; ring.SetParent(t, false); ring.localRotation = steerTilt; t = ring;
             for (int i = 0; i < n; i++)
@@ -703,6 +703,7 @@ namespace BlindDriver.Game
             Cube(t, new Vector3(R * 0.5f, -0.01f, 0), new Vector3(R, 0.03f, 0.02f), mS);
             Cube(t, new Vector3(0, -R * 0.5f, 0), new Vector3(0.03f, R, 0.02f), mS);
             Sph(t, Vector3.zero, new Vector3(0.09f, 0.09f, 0.05f), mW);
+            Cube(t, new Vector3(0, R - 0.015f, 0.01f), new Vector3(0.05f, 0.07f, 0.045f), Mat(new Color(0.9f, 0.08f, 0.08f), 0.6f));
         }
 
         void BuildCockpit(Transform r, float cs, float cz, float floorY, Material mDark, Material mChrome)
