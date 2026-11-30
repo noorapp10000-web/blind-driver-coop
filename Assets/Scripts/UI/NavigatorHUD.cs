@@ -96,7 +96,7 @@ namespace BlindDriver.UI
                 float inside = rad - d;
                 // drips downward
                 float drip = 0f; for (int q = 0; q < 2; q++) { float cx = dx[q] * 0.8f; float w = 0.07f + 0.03f * q; if (Mathf.Abs(u - cx) < w && v < 0f && v > -0.95f + 0.3f * q) drip = Mathf.Max(drip, 0.02f); }
-                float a = Mathf.Clamp01((inside + drip) * 28f);
+                float a = Mathf.Clamp01((inside + drip) * 10f);
                 float shade = Mathf.Clamp01(0.5f + inside * 1.2f);
                 Color c = Color.Lerp(new Color(0.22f, 0.13f, 0.06f), new Color(0.42f, 0.28f, 0.14f), shade);
                 { float hl = Mathf.Clamp01((u * 0.9f + v * 0.9f) * 0.8f + 0.1f) * Mathf.Clamp01(inside * 6f) * 0.3f; c = Color.Lerp(c, new Color(0.65f, 0.5f, 0.32f), hl); }
@@ -137,15 +137,15 @@ namespace BlindDriver.UI
             var mr = (RectTransform)mudRoot.transform; mr.anchorMin = Vector2.zero; mr.anchorMax = Vector2.one; mr.offsetMin = mr.offsetMax = Vector2.zero;
             mudCg = mudRoot.GetComponent<CanvasGroup>(); mudCg.blocksRaycasts = false; mudCg.interactable = false;
             var rnd = new System.Random((int)(Time.realtimeSinceStartup * 100f));
-            for (int i = 0; i < 8; i++)
+            for (int i = 0; i < 12; i++)
             {
-                float w = 150 + rnd.Next(0, 190);
+                float w = 70 + rnd.Next(0, 110);
                 var go = new GameObject("Splat", typeof(RectTransform), typeof(Image));
                 go.transform.SetParent(mudRoot.transform, false);
                 var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
                 rt.anchoredPosition = new Vector2(rnd.Next(-560, 560), rnd.Next(-30, 230)); rt.sizeDelta = new Vector2(w, w * 1.25f);
                 var im = go.GetComponent<Image>(); im.sprite = MudBlob(rnd.Next()); im.raycastTarget = false;
-                im.color = new Color(1f, 1f, 1f, 0.96f);
+                im.color = new Color(1f, 1f, 1f, 0.85f);
             }
             mudT = mudDur = dur;
         }

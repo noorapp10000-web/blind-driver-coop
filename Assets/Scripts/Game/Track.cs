@@ -559,14 +559,17 @@ namespace BlindDriver.Game
                         }
                         case 3:
                         {
-                            addModel("birchA", p, (float)rng.NextDouble() * 360f, (0.8f + (float)rng.NextDouble() * 0.6f) * rs);
+                            double tk = rng.NextDouble();
+                            if (tk < 0.4) addModel("birchA", p, (float)rng.NextDouble() * 360f, (0.8f + (float)rng.NextDouble() * 0.6f) * rs);
+                            else if (tk < 0.75) addModel("searsia_burchellii", p, (float)rng.NextDouble() * 360f, (0.9f + (float)rng.NextDouble() * 0.5f) * rs);
+                            else addModel("searsia_lucida", p, (float)rng.NextDouble() * 360f, (1.2f + (float)rng.NextDouble() * 0.8f) * rs);
                             break;
                         }
                         default:
                         {
                             float s2 = (1.5f + (float)rng.NextDouble() * 3.5f) * rs;
-                            string[] bn2 = { "namaqualand_boulder_03", "namaqualand_boulder_05" };
-                            addModel(bn2[rng.Next(bn2.Length)], p + Vector3.up * 0.1f, (float)rng.NextDouble() * 360f, s2 * 0.5f);
+                            if (data.theme == 9 && rng.NextDouble() < 0.45) addModel("moon_rock_01", p + Vector3.up * 0.1f, (float)rng.NextDouble() * 360f, s2 * 12f);
+                            else { string[] bn2 = { "namaqualand_boulder_03", "namaqualand_boulder_05" }; addModel(bn2[rng.Next(bn2.Length)], p + Vector3.up * 0.1f, (float)rng.NextDouble() * 360f, s2 * 0.5f); }
                             break;
                         }
                     }
@@ -590,7 +593,7 @@ namespace BlindDriver.Game
                         Vector3 sp = c[i] + right * sd2 * dd + tan * ((float)rng.NextDouble() * 3f - 1.5f);
                         double kk = rng.NextDouble();
                         if (kk < 0.5) { float sz = 0.5f + (float)rng.NextDouble() * 0.8f; addModel(RockName(rng), sp + Vector3.up * 0.05f, (float)rng.NextDouble() * 360f, sz * 1.0f); }
-                        else { float sz = 0.15f + (float)rng.NextDouble() * 0.35f; addModel("sand_rocks_small_01", sp, (float)rng.NextDouble() * 360f, sz * 2.2f); }
+                        else { float sz = 0.15f + (float)rng.NextDouble() * 0.35f; if (rng.NextDouble() < 0.5) addModel("sand_rocks_small_01", sp, (float)rng.NextDouble() * 360f, sz * 2.2f); else addModel("boulder_01", sp, (float)rng.NextDouble() * 360f, sz * 2.6f); }
                     }
                     {   // real roadside props (Poly Haven CC0 scans)
                         float yawT = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn = (i / 2) % 2 == 0 ? 1f : -1f;
@@ -606,6 +609,8 @@ namespace BlindDriver.Game
                         if (i % 16 == 2) addModel("wild_rooibos_bush", c[i] + right * sgn * (hw + 2.8f), (float)rng.NextDouble() * 360f, 1.8f);
                         if (i % 40 == 20) addModel("utility_box_01", c[i] + right * sgn * (hw + 3.5f), yawT, 2.0f);
                         if (i % 34 == 22) addModel("well1", c[i] + right * sgn * (hw + 5.0f), yawT + 180f, 0.0035f); // old well (Sketchfab CC-BY)
+                        if (i % 16 == 10) addModel("tirestack", c[i] + right * sgn * (hw + 2.4f), yawT + 30f, 1.0f); // stacked tires (Sketchfab CC-BY)
+                        if (i % 26 == 18) addModel("barrels2", c[i] + right * sgn * (hw + 4.5f), yawT, 0.14f); // barrel cluster (Sketchfab CC-BY)
                     }
                     if (i % 8 == 0)
                     {
@@ -614,6 +619,14 @@ namespace BlindDriver.Game
                         add(PrimitiveType.Cylinder, mp + Vector3.up * 0.85f, new Vector3(0.11f, 0.12f, 0.11f), Quaternion.identity, new Color(0.9f, 0.15f, 0.1f));
                     }
                 }
+                if (data.theme == 3 && fa == null)
+                {   // countryside farm props: fences, hay bales, mossy logs (Sketchfab CC-BY / Poly Haven CC0)
+                    float yawT3 = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn3 = (i / 2) % 2 == 0 ? 1f : -1f;
+                    if (i % 14 == 4) addModel("fence1", c[i] + right * sgn3 * (hw + 3.5f), yawT3 + 90f, 0.8f);
+                    if (i % 20 == 10) addModel("haybale", c[i] + right * sgn3 * (hw + 5f + (float)rng.NextDouble() * 6f), (float)rng.NextDouble() * 360f, 1.2f);
+                    if (i % 26 == 16) addModel("mosslog", c[i] + right * sgn3 * (hw + 6f + (float)rng.NextDouble() * 5f), (float)rng.NextDouble() * 360f, 2.0f);
+                }
+                if (data.theme == 4 && fa == null && i % 18 == 8) addModel("mosslog", c[i] + right * ((i / 2) % 2 == 0 ? 1f : -1f) * (hw + 6f + (float)rng.NextDouble() * 5f), (float)rng.NextDouble() * 360f, 2.2f);
                 if (data.theme != 1 && fa == null && (th.props == 2 || th.props == 3 || th.props == 4))
                 {   // near-road clutter for pine/forest/rock chapters: bushes, rocks, snow mounds
                     for (int q = 0; q < 3; q++)
@@ -633,7 +646,14 @@ namespace BlindDriver.Game
                     add(PrimitiveType.Cylinder, lp + Vector3.up * 3f, new Vector3(0.12f, 3f, 0.12f), Quaternion.identity, new Color(0.2f, 0.2f, 0.22f));
                     add(PrimitiveType.Sphere, lp + Vector3.up * 6.1f, new Vector3(0.5f, 0.3f, 0.5f), Quaternion.identity, new Color(1f, 0.95f, 0.7f));
                 }
+                if ((th.props == 0 || th.props == 5) && fa == null)
+                {   // real roadside barriers and cone clusters (Sketchfab CC-BY)
+                    float yawT2 = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn2 = (i / 2) % 2 == 0 ? 1f : -1f;
+                    if (i % 18 == 6) addModel("roadbarrier", c[i] + right * sgn2 * (hw + 2.6f), yawT2, 0.22f);
+                    if (i % 22 == 14) addModel("conebar", c[i] + right * sgn2 * (hw + 2.8f), yawT2 + 15f, 0.55f);
+                }
             }
+            Mesh pyr = null; int pyrMi = -1;
             if (data.theme == 1)
             {   // distant real pyramids on the horizon (Egypt): smooth 4-sided mesh with sandstone texture
                 var pr = new System.Random(77);
@@ -644,8 +664,17 @@ namespace BlindDriver.Game
                     float sd = (q % 2 == 0 ? 1f : -1f);
                     Vector3 pp = c[ci] + rt * sd * (170f + (float)pr.NextDouble() * 90f);
                     float bs = 60f + (float)pr.NextDouble() * 50f;
-                    // real scanned Giza pyramid (Sketchfab CC-BY)
-                    addModelV("pyramid1", pp, 15f + (float)pr.NextDouble() * 30f, Vector3.one * (bs / 4.0f));
+                    if (pyr == null)
+                    {
+                        pyr = PyramidMesh();
+                        var pmat = new Material(Shader.Find("BlindDriver/FlatLit"));
+                        pmat.mainTexture = Resources.Load<Texture2D>("Tex/Rock030");
+                        pmat.color = new Color(1.5f, 1.28f, 0.95f);
+                        mats.Add(pmat); pyrMi = mats.Count - 1;
+                    }
+                    int kp = pyrMi + curChunk * 1000;
+                    if (!lists.ContainsKey(kp)) lists[kp] = new List<CombineInstance>();
+                    lists[kp].Add(new CombineInstance { mesh = pyr, transform = Matrix4x4.TRS(pp, Quaternion.Euler(0, 15f + (float)pr.NextDouble() * 30f, 0), new Vector3(bs, bs, bs)) });
                 }
             }
             // distant rolling hills so the horizon is not flat
@@ -668,9 +697,9 @@ namespace BlindDriver.Game
                     }
                     if (!ok) continue;
                     float hh = (5f + (float)hr.NextDouble() * 9f) * hm;
-                    // real rock hill: a boulder model stretched into a hill silhouette instead of a smooth sphere
+                    // real rock hill: a boulder model stretched into a hill silhouette, sunk into the ground so it never floats
                     string hnm = hr.NextDouble() < 0.7 ? "namaqualand_boulder_03" : "namaqualand_boulder_05";
-                    addModelV(hnm, hp, (float)hr.NextDouble() * 360f, new Vector3(rad * 2f / 2.6f, hh / 1.45f, rad * 1.7f / 2.6f));
+                    addModelV(hnm, hp + Vector3.down * (hh * 0.3f), (float)hr.NextDouble() * 360f, new Vector3(rad * 2f / 2.6f, hh * 1.35f / 1.45f, rad * 1.7f / 2.6f));
                     placed++;
                 }
             }
@@ -859,22 +888,32 @@ namespace BlindDriver.Game
                 Vector3 tan = TangentAt(si);
                 Vector3 right = new Vector3(tan.z, 0, -tan.x);
                 var gate = new GameObject("Checkpoint");
+                var gps = Shader.Find("BlindDriver/FlatLit");
+                var postMat2 = new Material(gps); postMat2.color = new Color(0.14f, 0.15f, 0.18f);
+                var banMat = new Material(gps); banMat.mainTexture = Resources.Load<Texture2D>("Tex/checker"); banMat.color = Color.white;
                 foreach (int side in new[]{ -1, 1 })
                 {
                     var post = GameObject.CreatePrimitive(PrimitiveType.Cube);
                     Object.Destroy(post.GetComponent<Collider>());
-                    post.transform.position = c[si] + right * side * (hw + 0.4f) + Vector3.up * 1.75f;
-                    post.transform.localScale = new Vector3(0.35f, 3.5f, 0.35f);
-                    post.GetComponent<Renderer>().sharedMaterial = cpMat;
+                    post.transform.position = c[si] + right * side * (hw + 0.4f) + Vector3.up * 1.9f;
+                    post.transform.localScale = new Vector3(0.4f, 3.8f, 0.4f);
+                    post.GetComponent<Renderer>().sharedMaterial = postMat2;
                     post.transform.SetParent(gate.transform, true);
                 }
                 var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 Object.Destroy(bar.GetComponent<Collider>());
-                bar.transform.position = c[si] + Vector3.up * 3.6f;
-                bar.transform.localScale = new Vector3(0.3f, 0.3f, (hw + 0.6f) * 2f);
+                bar.transform.position = c[si] + Vector3.up * 3.9f;
+                bar.transform.localScale = new Vector3(0.28f, 0.9f, (hw + 0.6f) * 2f);
                 bar.transform.rotation = Quaternion.LookRotation(tan);
-                bar.GetComponent<Renderer>().sharedMaterial = cpMat;
+                bar.GetComponent<Renderer>().sharedMaterial = banMat;
                 bar.transform.SetParent(gate.transform, true);
+                var trim = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                Object.Destroy(trim.GetComponent<Collider>());
+                trim.transform.position = c[si] + Vector3.up * 4.42f;
+                trim.transform.localScale = new Vector3(0.3f, 0.16f, (hw + 0.6f) * 2f);
+                trim.transform.rotation = Quaternion.LookRotation(tan);
+                trim.GetComponent<Renderer>().sharedMaterial = cpMat;
+                trim.transform.SetParent(gate.transform, true);
                 gate.transform.SetParent(root.transform, true);
             }
             BuildZones(root.transform);

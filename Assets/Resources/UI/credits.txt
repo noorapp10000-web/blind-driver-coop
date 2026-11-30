@@ -19,12 +19,20 @@ All Sketchfab models below are licensed CC BY 4.0 (https://creativecommons.org/l
   - "Goat" by sambasivarao - https://sketchfab.com/3d-models/a1008ad98bdf420e80d46c29af1928c4
   - "Horse Rigged(Game Ready)" by abhayexe - https://sketchfab.com/3d-models/bc64f4ff7966474ca9bacd42fa73a754
 - Desert scene props (all Sketchfab, CC BY 4.0; decimated and resized for mobile):
-  - "Great Pyramid of Giza" by ianicolo - https://sketchfab.com/3d-models/4a251113722f4d969b6cf2ca5f35c502
   - "Egyptian Ruins" by local.yany - https://sketchfab.com/3d-models/19337b2afcc94f689203b2c9bf6c9f85
   - "Modern Bedouin Tent - Type 1 (High Poly)" by Jamil_Khalili - https://sketchfab.com/3d-models/7116751ea8244385ac9837bc919db50b
   - "Old Well with Hanging Bucket" by glowbox3d - https://sketchfab.com/3d-models/7fa29793eff14a7587ee0af15446a675
   - "Rusty Stop Sign" by Yanez-Designs - https://sketchfab.com/3d-models/2225bb40891b4ed083a75bd17e447dd0
   - "Realistic Animated Donkey" by WildMesh_3D - https://sketchfab.com/3d-models/2b4086035df94d9e88fd0f18d34b3872
+- Road and chapter props (all Sketchfab, CC BY 4.0; decimated and resized for mobile):
+  - "Barrier & Traffic Cone Pack" by sabriayes - https://sketchfab.com/3d-models/23c4dfca76a24bf0b21894847867af2a
+  - "Road Barrier" by sousinho - https://sketchfab.com/3d-models/85b489ac36344ca9af98a78ecffa186f
+  - "Old, dirty, stacked tires, PBR textures" by ZiemniaQ - https://sketchfab.com/3d-models/f9d64bd1fdde49fe8571f83f59114663
+  - "Barrels" by katykate - https://sketchfab.com/3d-models/dd939d6e5f5d478ead53622ddaa120c7
+  - "Hay Bales" by FrodoUndead - https://sketchfab.com/3d-models/6b775049e57e4d9da87977905493ebfb
+  - "Wooden fence Building Farm" by ahmagh2e - https://sketchfab.com/3d-models/3a1e2a4bcbcf4a66a465e34e8ac5fb8f
+  - "Mossy old tree log" by Julian Malik - https://sketchfab.com/3d-models/c65a00ca4a174653beb4c59cb42b9143
+- More Poly Haven models (CC0, decimated for mobile): Boulder 01 (boulder_01), Moon Rock 01 (moon_rock_01), Searsia Lucida (searsia_lucida), Searsia Burchellii (searsia_burchellii) - https://polyhaven.com
 - Font: IBM Plex Sans Arabic by IBM, SIL Open Font License 1.1.
 
 ## Poly Haven (CC0 1.0, https://polyhaven.com) - models decimated and textures shrunk for mobile
