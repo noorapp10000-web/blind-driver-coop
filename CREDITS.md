@@ -40,4 +40,4 @@
 - Wasteland Clouds (Pure Sky) (wasteland_clouds_puresky) by Jarod Guest, Sergej Majboroda - https://polyhaven.com/a/wasteland_clouds_puresky
 - Kloofendal 28d Misty (Pure Sky) (kloofendal_28d_misty_puresky) by Greg Zaal, Jenelle van Heerden - https://polyhaven.com/a/kloofendal_28d_misty_puresky
 - Qwantani Dusk 2 (Pure Sky) (qwantani_dusk_2_puresky) by Greg Zaal, Jarod Guest - https://polyhaven.com/a/qwantani_dusk_2_puresky
-- Ground/road textures: Gravelly Sand and Asphalt 02, Poly Haven (CC0), https://polyhaven.com/a/gravelly_sand , https://polyhaven.com/a/asphalt_02
+- Ground/road textures: Gravelly Sand and Asphalt 02, Poly Haven (CC0), https://polyhaven.com/a/coast_sand_01 , https://polyhaven.com/a/asphalt_02
