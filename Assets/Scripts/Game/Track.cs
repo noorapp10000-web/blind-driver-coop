@@ -479,6 +479,7 @@ namespace BlindDriver.Game
                 lists[k].Add(new CombineInstance { mesh = pm(pt), transform = Matrix4x4.TRS(pos, rot, scl) });
             };
             var texMatIdx = new Dictionary<Material, int>();
+            System.Func<System.Random, string> RockName = (rr) => { string[] rn = { "namaqualand_boulder_03", "namaqualand_boulder_05", "namaqualand_boulder_03", "namaqualand_boulder_05", "sand_rocks_small_01" }; return rn[rr.Next(rn.Length)]; };
             System.Action<string, Vector3, float, float> addModel = (nm, pos, yaw, scl) =>
             {
                 var parts = Props.PropParts(nm);
@@ -507,7 +508,7 @@ namespace BlindDriver.Game
                     {
                         Vector3 pm0 = (c[i] + fa.p[i - fa.i0]) * 0.5f;
                         float s2i = 1.0f + (float)rng.NextDouble() * 1.4f;
-                        add(PrimitiveType.Sphere, pm0 + right * ((float)rng.NextDouble() * 3f - 1.5f) + Vector3.up * s2i * 0.3f, new Vector3(s2i * 1.6f, s2i, s2i * 1.3f), Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), rng.NextDouble() < 0.6 ? th.propA : th.propB);
+                        addModel(RockName(rng), pm0 + right * ((float)rng.NextDouble() * 3f - 1.5f) + Vector3.up * 0.1f, (float)rng.NextDouble() * 360f, s2i * 1.1f);
                         continue;
                     }
                     Vector3 p = pbase + right * side * dist + tan * ((float)rng.NextDouble() * 4f - 2f);
@@ -578,7 +579,7 @@ namespace BlindDriver.Game
                         }
                     }
                 }
-                if (data.theme == 1 && fa == null)
+                if (false && data.theme == 1 && fa == null)
                 {   // ground tone patches: wind-ripple areas and darker hardpan so the sand is not one flat colour
                     for (int q = 0; q < 3; q++)
                     {
@@ -596,8 +597,8 @@ namespace BlindDriver.Game
                         float sd2 = rng.NextDouble() < 0.5 ? -1f : 1f; float dd = hw + 1.6f + (float)rng.NextDouble() * 6f;
                         Vector3 sp = c[i] + right * sd2 * dd + tan * ((float)rng.NextDouble() * 3f - 1.5f);
                         double kk = rng.NextDouble();
-                        if (kk < 0.5) { float sz = 0.5f + (float)rng.NextDouble() * 0.8f; add(PrimitiveType.Sphere, sp + Vector3.up * sz * 0.35f, new Vector3(sz * 1.4f, sz * 0.8f, sz * 1.3f), Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), new Color(0.45f, 0.42f, 0.2f)); }
-                        else { float sz = 0.15f + (float)rng.NextDouble() * 0.35f; add(PrimitiveType.Sphere, sp + Vector3.up * sz * 0.3f, new Vector3(sz * 1.6f, sz, sz * 1.3f), Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), new Color(0.6f, 0.5f, 0.4f)); }
+                        if (kk < 0.5) { float sz = 0.5f + (float)rng.NextDouble() * 0.8f; addModel(RockName(rng), sp + Vector3.up * 0.05f, (float)rng.NextDouble() * 360f, sz * 1.0f); }
+                        else { float sz = 0.15f + (float)rng.NextDouble() * 0.35f; addModel("sand_rocks_small_01", sp, (float)rng.NextDouble() * 360f, sz * 2.2f); }
                     }
                     {   // real roadside props (Poly Haven CC0 scans)
                         float yawT = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn = (i / 2) % 2 == 0 ? 1f : -1f;
@@ -629,7 +630,7 @@ namespace BlindDriver.Game
                         float sz = 0.5f + (float)rng.NextDouble() * 1.1f; double kk = rng.NextDouble();
                         Color cl = th.snow ? new Color(0.95f, 0.97f, 1f) : (kk < 0.5 ? th.propA * 0.8f : new Color(0.5f, 0.48f, 0.45f)); cl.a = 1f;
                         if (th.props == 4 && kk > 0.5) cl = th.propB;
-                        add(PrimitiveType.Sphere, sp + Vector3.up * sz * 0.3f, new Vector3(sz * 1.6f, sz * 0.9f, sz * 1.4f), Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), cl);
+                        addModel(RockName(rng), sp + Vector3.up * 0.1f, (float)rng.NextDouble() * 360f, sz * 1.5f);
                     }
                 }
                 // lamp posts near the road for city-like chapters

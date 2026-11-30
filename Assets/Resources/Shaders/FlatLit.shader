@@ -9,6 +9,7 @@ Shader "BlindDriver/FlatLit"
         _ClipOn ("ClipOn", Float) = 0
         _TexEm ("TexEmis", Float) = 0
         _Cut ("Cutout", Float) = 0
+        _Det ("Detail", Float) = 0
     }
     SubShader
     {
@@ -53,6 +54,7 @@ Shader "BlindDriver/FlatLit"
             float _BDFogD;
             float _ClipOn;
             float _Cut;
+            float _Det;
             float _TexEm;
             float _BDClipY;
 
@@ -81,6 +83,16 @@ Shader "BlindDriver/FlatLit"
                 float3 lit = _LightColor0.rgb * ndl * sh + ambient + rim * unity_AmbientSky.rgb;
                 fixed4 tc = tex2D(_MainTex, i.uv);
                 if (_Cut > 0.5 && tc.a < 0.45) discard;
+                if (_Det > 0.5)
+                {
+                    float3 W = float3(.3,.59,.11);
+                    float l1 = dot(tex2D(_MainTex, i.uv * 0.083 + float2(.37,.11)).rgb, W);
+                    float l2 = dot(tex2D(_MainTex, i.uv * 0.021 + float2(.7,.3)).rgb, W);
+                    float l3 = dot(tex2D(_MainTex, i.uv * 5.3 + float2(.2,.9)).rgb, W);
+                    float lum = dot(tc.rgb, W) + 0.001;
+                    tc.rgb *= lerp(0.62, 1.38, saturate((l1 * 0.55 + l2 * 0.45) * 1.7));
+                    tc.rgb *= lerp(0.8, 1.2, saturate(l3 * 1.6));
+                }
                 float3 col = _Color.rgb * tc.rgb * lit;
                 col = lerp(col, _Color.rgb * lerp(float3(1,1,1), tc.rgb, _TexEm), saturate(_Emis));
                 float fd = distance(_WorldSpaceCameraPos, i.wpos) * _BDFogD;
