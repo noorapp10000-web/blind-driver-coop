@@ -37,7 +37,8 @@ namespace BlindDriver.Game
     public static class Props
     {
         public const int Drum = 0, Cone = 1, Jersey = 2, Block = 3, Tires = 4, Crate = 5, Pothole = 6, Barrier = 7, Hay = 8, Rock = 9;
-        public const int MCross = 0, MOncoming = 1, MAnimal = 2, MPed = 3, MGate = 4;
+        public const int MCross = 0, MOncoming = 1, MAnimal = 2, MPed = 3, MGate = 4, MHammer = 5, MFan = 6, MCrusher = 7, MSpin = 8;
+        public static bool Fixed(int k) { return k >= 4; }
 
         static Mesh lowSphere;
         public static Mesh LowSphere()
@@ -365,6 +366,64 @@ namespace BlindDriver.Game
             for (int i = 0; i < 8; i++)
                 Pr(pivot, PrimitiveType.Cube, new Vector3((i + 0.5f) * len / 8f, 0, 0), new Vector3(len / 8f, 0.22f, 0.12f), i % 2 == 0 ? red : white);
             bar = pivot;
+            return r.gameObject;
+        }
+
+        static readonly Color steel = new Color(0.5f, 0.54f, 0.6f), hazY = new Color(0.98f, 0.78f, 0.08f), hazK = new Color(0.1f, 0.1f, 0.12f);
+
+        // swinging hammer: root at road centre, "Arm" pivots (rotate about local z)
+        public static GameObject MakeHammer(float roadW, float L, out Transform arm)
+        {
+            var r = new GameObject("Hammer").transform;
+            float h = roadW * 0.5f + 0.8f, H = L + 0.9f;
+            Pr(r, PrimitiveType.Cube, new Vector3(-h, H * 0.5f, 0), new Vector3(0.6f, H + 0.6f, 0.6f), steel);
+            Pr(r, PrimitiveType.Cube, new Vector3(h, H * 0.5f, 0), new Vector3(0.6f, H + 0.6f, 0.6f), steel);
+            Pr(r, PrimitiveType.Cube, new Vector3(0, H + 0.2f, 0), new Vector3(h * 2f + 0.6f, 0.6f, 0.7f), hazY);
+            for (int i = 0; i < 6; i++) Pr(r, PrimitiveType.Cube, new Vector3(-h + (i + 0.5f) * (h * 2f / 6f), H + 0.2f, -0.36f), new Vector3(h * 2f / 12f, 0.5f, 0.05f), hazK);
+            var pivot = new GameObject("Arm").transform; pivot.SetParent(r, false); pivot.localPosition = new Vector3(0, H, 0);
+            Pr(pivot, PrimitiveType.Cube, new Vector3(0, -L * 0.5f, 0), new Vector3(0.22f, L, 0.22f), steel);
+            Pr(pivot, PrimitiveType.Cube, new Vector3(0, -L - 0.1f, 0), new Vector3(1.9f, 1.5f, 1.5f), red);
+            Pr(pivot, PrimitiveType.Cube, new Vector3(0, -L - 0.1f, 0), new Vector3(2.0f, 0.3f, 1.6f), hazY);
+            Pr(pivot, PrimitiveType.Cube, new Vector3(0, -L - 0.9f, 0), new Vector3(1.2f, 0.35f, 1.2f), black);
+            arm = pivot;
+            return r.gameObject;
+        }
+
+        // rotor with `blades` evenly spaced arms of length R. root at pivot, "Spin" rotates about Y
+        public static GameObject MakeRotor(int blades, float R, float hubH, out Transform rotor)
+        {
+            var r = new GameObject("Rotor").transform;
+            Pr(r, PrimitiveType.Cylinder, new Vector3(0, hubH * 0.5f, 0), new Vector3(0.7f, hubH * 0.5f, 0.7f), steel);
+            var rot = new GameObject("Spin").transform; rot.SetParent(r, false); rot.localPosition = new Vector3(0, hubH, 0);
+            Pr(rot, PrimitiveType.Cylinder, Vector3.zero, new Vector3(1.1f, 0.18f, 1.1f), hazY);
+            int segs = 5;
+            for (int b = 0; b < blades; b++)
+            {
+                var q = Quaternion.Euler(0, 360f * b / blades, 0);
+                for (int i = 0; i < segs; i++)
+                {
+                    float u0 = (i + 0.5f) / segs * R;
+                    var blade = Pr(rot, PrimitiveType.Cube, Vector3.zero, new Vector3(R / segs, 0.34f, 0.7f), i % 2 == 0 ? hazY : hazK);
+                    blade.transform.localRotation = q; blade.transform.localPosition = q * new Vector3(u0, 0, 0);
+                }
+            }
+            rotor = rot;
+            return r.gameObject;
+        }
+
+        // crusher: block that drops across the road; "Block" moves vertically
+        public static GameObject MakeCrusher(float roadW, out Transform block)
+        {
+            var r = new GameObject("Crusher").transform;
+            float h = roadW * 0.5f + 0.6f;
+            Pr(r, PrimitiveType.Cube, new Vector3(-h, 3f, 0), new Vector3(0.9f, 6f, 1.6f), steel);
+            Pr(r, PrimitiveType.Cube, new Vector3(h, 3f, 0), new Vector3(0.9f, 6f, 1.6f), steel);
+            Pr(r, PrimitiveType.Cube, new Vector3(0, 6.2f, 0), new Vector3(h * 2f + 0.9f, 0.7f, 1.8f), hazY);
+            var b = new GameObject("Block").transform; b.SetParent(r, false); b.localPosition = new Vector3(0, 4.5f, 0);
+            Pr(b, PrimitiveType.Cube, new Vector3(0, 0, 0), new Vector3(h * 2f - 0.6f, 1.5f, 1.3f), concrete);
+            for (int i = 0; i < 8; i++) Pr(b, PrimitiveType.Cube, new Vector3(-h + 0.5f + (i + 0.5f) * ((h * 2f - 1f) / 8f), -0.85f, 0), new Vector3((h * 2f - 1f) / 16f, 0.3f, 1.0f), hazK);
+            Pr(b, PrimitiveType.Cube, new Vector3(0, 0.8f, -0.67f), new Vector3(h * 2f - 0.6f, 0.4f, 0.05f), red);
+            block = b;
             return r.gameObject;
         }
     }

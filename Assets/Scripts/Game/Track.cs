@@ -153,6 +153,25 @@ namespace BlindDriver.Game
             return Vector3.Lerp(c[lo], c[hi], f);
         }
 
+        public bool CrusherDown(Mover m, float t) { return ((t * 0.17f + m.phase) % 1f) < 0.42f; }
+        public float FanOff(Mover m) { return ((m.sub % 2) == 0 ? -1f : 1f) * data.width * 0.17f; }
+        public float RotorR(Mover m) { return m.kind == Props.MSpin ? data.width * 0.5f + 0.4f : Mathf.Clamp(data.width * 0.3f, 1.4f, 2.1f); }
+        public float RotorTheta(Mover m, float t) { return t * m.speed + m.phase * 6.2832f; }
+        public const float HammerL = 4.2f;
+        bool BladeHit(Vector3 pos, Vector3 pc, Vector3 tan, float theta, int n, float R, float thick)
+        {
+            Vector3 d = pos - pc; Vector3 right = new Vector3(tan.z, 0, -tan.x);
+            float c = Vector3.Dot(d, right), a = Vector3.Dot(d, tan);
+            if (c * c + a * a < 1.0f * 1.0f) return true;
+            for (int k = 0; k < n; k++)
+            {
+                float ang = theta + 6.2832f * k / n; float ca = Mathf.Cos(ang), sa = Mathf.Sin(ang);
+                float proj = c * ca + a * sa, dist = Mathf.Abs(a * ca - c * sa);
+                if (proj > 0f && proj < R + 0.3f && dist < thick) return true;
+            }
+            return false;
+        }
+
         public bool GateClosed(Mover m, float t) { return ((t * 0.1f + m.phase) % 1f) < 0.42f; }
 
         // world position + yaw of mover i at time t. active=false when it is not a collider right now.
@@ -160,10 +179,10 @@ namespace BlindDriver.Game
         {
             Vector3 pr = RawMoverPos(i, t, out yaw, out solid);
             var mi = data.movers[i];
-            if (mi.kind == Props.MGate) return pr;
+            if (Props.Fixed(mi.kind)) return pr;
             for (int j = 0; j < i; j++)
             {
-                if (data.movers[j].kind == Props.MGate) continue;
+                if (Props.Fixed(data.movers[j].kind)) continue;
                 Vector3 pj = RawMoverPos(j, t, out _, out _);
                 float dx = pj.x - pr.x, dz = pj.z - pr.z;
                 if (dx * dx + dz * dz < 7.5f * 7.5f) { solid = false; return new Vector3(pr.x, -60f, pr.z); }
@@ -194,6 +213,9 @@ namespace BlindDriver.Game
                 solid = GateClosed(m, t);
                 return pc;
             }
+            if (m.kind == Props.MCrusher) { yaw = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; solid = CrusherDown(m, t); return pc; }
+            if (m.kind == Props.MSpin) { yaw = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; return pc; }
+            if (m.kind == Props.MFan) { yaw = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; return pc + rt * FanOff(m); }
             float ph = t * m.speed + m.phase;
             float lat = m.amp * Mathf.Sin(ph);
             float vel = Mathf.Cos(ph) * (m.kind == Props.MCross ? 1f : 1f);
@@ -211,13 +233,20 @@ namespace BlindDriver.Game
                 MoverPos(i, t, out _, out bool solid);
                 if (!solid) continue;
                 Vector3 p = MoverPos(i, t, out _, out _);
-                float r = m.kind == Props.MOncoming || m.kind == Props.MCross ? 1.3f : (m.kind == Props.MPed ? 0.55f : (m.kind == Props.MGate ? 0.6f : 0.9f));
-                if (m.kind == Props.MGate)
+                float r = m.kind == Props.MHammer ? 1.2f : m.kind == Props.MOncoming || m.kind == Props.MCross ? 1.3f : (m.kind == Props.MPed ? 0.55f : (m.kind == Props.MGate ? 0.6f : 0.9f));
+                if (m.kind == Props.MGate || m.kind == Props.MCrusher)
                 {
                     Vector3 tan; AtStation(m.s * Length, out tan);
                     Vector3 d = pos - p;
                     float along = Vector3.Dot(d, tan), across = Mathf.Abs(Vector3.Dot(d, new Vector3(tan.z, 0, -tan.x)));
-                    if (Mathf.Abs(along) < 0.9f && across < data.width * 0.5f + 0.5f) return i;
+                    if (Mathf.Abs(along) < (m.kind == Props.MCrusher ? 1.5f : 0.9f) && across < data.width * 0.5f + 0.5f) return i;
+                    continue;
+                }
+                if (m.kind == Props.MSpin || m.kind == Props.MFan)
+                {
+                    Vector3 tan; AtStation(m.s * Length, out tan);
+                    bool spin = m.kind == Props.MSpin;
+                    if (BladeHit(pos, p, tan, RotorTheta(m, t), spin ? 2 : 3, RotorR(m), 0.35f + carR * 0.6f)) return i;
                     continue;
                 }
                 float dx = pos.x - p.x, dz = pos.z - p.z;
@@ -237,6 +266,23 @@ namespace BlindDriver.Game
                 moverGo[i].transform.position = p;
                 moverGo[i].transform.rotation = Quaternion.Euler(0, yaw, 0);
                 var m = data.movers[i];
+                if (m.kind >= Props.MHammer && gateBar[i] != null)
+                {
+                    Vector3 htan; Vector3 pc0 = AtStation(m.s * Length, out htan);
+                    if (m.kind == Props.MHammer)
+                    {
+                        Vector3 hr = new Vector3(htan.z, 0, -htan.x);
+                        float lat = Vector3.Dot(p - pc0, hr);
+                        moverGo[i].transform.position = pc0; moverGo[i].transform.rotation = Quaternion.Euler(0, Mathf.Atan2(htan.x, htan.z) * Mathf.Rad2Deg, 0);
+                        gateBar[i].localRotation = Quaternion.Euler(0, 0, Mathf.Asin(Mathf.Clamp(lat / HammerL, -1f, 1f)) * Mathf.Rad2Deg);
+                    }
+                    else if (m.kind == Props.MCrusher)
+                    {
+                        var lp = gateBar[i].localPosition; lp.y = Mathf.Lerp(lp.y, solid ? 0.95f : 4.6f, solid ? 0.35f : 0.12f); gateBar[i].localPosition = lp;
+                    }
+                    else gateBar[i].localRotation = Quaternion.Euler(0, -RotorTheta(m, t) * Mathf.Rad2Deg, 0);
+                    continue;
+                }
                 if (m.kind == Props.MGate && gateBar[i] != null)
                     gateBar[i].localRotation = Quaternion.Lerp(gateBar[i].localRotation, Quaternion.Euler(0, 0, solid ? 0f : 80f), 0.15f);
                 else if (m.kind == Props.MAnimal || m.kind == Props.MPed)
@@ -259,6 +305,10 @@ namespace BlindDriver.Game
                     case Props.MCross: case Props.MOncoming: { string[] tn = { "taxi", "pickup", "van", "miata", "cop" }; g = Props.MakeModelTraffic(tn[(m.sub + i) % tn.Length]); if (g == null) g = Props.MakeTrafficCar(carCols[(m.sub + i) % carCols.Length], m.sub == 2); break; }
                     case Props.MAnimal: { bool desert = data.theme == 1 || data.theme == 7; int[] pool = desert ? new[] { 0, 0, 3, 0 } : new[] { 1, 2, 3, 4, 1, 2 }; g = Props.MakeAnimal(pool[(m.sub + i) % pool.Length]); break; }
                     case Props.MPed: g = Props.MakePed(carCols[(m.sub + i) % carCols.Length]); break;
+                    case Props.MHammer: g = Props.MakeHammer(data.width, HammerL, out gateBar[i]); break;
+                    case Props.MCrusher: g = Props.MakeCrusher(data.width, out gateBar[i]); break;
+                    case Props.MSpin: g = Props.MakeRotor(2, RotorR(m), 0.9f, out gateBar[i]); break;
+                    case Props.MFan: g = Props.MakeRotor(3, RotorR(m), 1.0f, out gateBar[i]); break;
                     default: g = Props.MakeGate(data.width, out gateBar[i]); break;
                 }
                 g.transform.SetParent(parent, false);

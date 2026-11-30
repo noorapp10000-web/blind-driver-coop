@@ -156,7 +156,7 @@ namespace BlindDriver.Game
             nextCheckpoint = 0;
             raceTime = 0;
             invuln = 0;
-            lastS = 0; lastZone = -1;
+            lastS = 0; lastZone = -1; warned = null;
         }
 
         bool netTest;
@@ -414,6 +414,15 @@ namespace BlindDriver.Game
             if (autoRun)
             {
                 remoteGear = 1; remoteTh = sim.speed < 13f ? 1f : 0f; remoteBr = 0f;
+                if (track.data.movers != null)
+                {
+                    track.Project(sim.pos, out float aps, out float _al);
+                    foreach (var am in track.data.movers)
+                    {
+                        float ad = am.s * track.Length - aps;
+                        if (am.kind >= 5 && ad > -2f && ad < 20f) { remoteTh = sim.speed < 7f ? 1f : 0f; remoteBr = sim.speed > 8f ? 0.6f : 0f; break; }
+                    }
+                }
                 if (raceTime - arLastLog > 10f) { arLastLog = raceTime; track.Project(sim.pos, out float lps, out float llat); Debug.Log("[BD-RUN] prog ch=" + (levelIdx + 1) + " t=" + raceTime.ToString("0") + " s=" + lps.ToString("0") + "/" + track.Length.ToString("0") + " lat=" + llat.ToString("0.0") + " v=" + sim.speed.ToString("0.0") + " dmg=" + sim.damage); }
                 if (raceTime > 150f && phase == Phase.Racing) { Debug.Log("[BD-RUN] ch=" + (levelIdx + 1) + " result=TIMEOUT dmg=" + sim.damage); finishTime = raceTime; phase = Phase.Finished; AutoNext_(); return; }
             }
@@ -423,7 +432,7 @@ namespace BlindDriver.Game
             UpdateHudAndCamera();
         }
 
-        int startIdxAR = 0; bool autoRun; int arSwaps; float arLastLog;
+        bool[] warned; int startIdxAR = 0; bool autoRun; int arSwaps; float arLastLog;
         float AutoSteer()
         {
             track.Project(sim.pos, out float ps, out float plat);
@@ -495,6 +504,17 @@ namespace BlindDriver.Game
                 }
             }
             lastS = zs;
+            if (track.data.movers != null)
+            {
+                if (warned == null || warned.Length != track.data.movers.Length) warned = new bool[track.data.movers.Length];
+                for (int wi = 0; wi < warned.Length; wi++)
+                {
+                    var wm = track.data.movers[wi];
+                    if (wm.kind < 5 || warned[wi]) continue;
+                    float wd = wm.s * track.Length - zs;
+                    if (wd > 0f && wd < 36f) { warned[wi] = true; net.Send(MsgEvent.Of("zone:" + (wm.kind + 1))); ZoneNote(wm.kind + 1); }
+                }
+            }
 
             // input broadcast (pedals side sends; master just uses)
             bool wrecked = sim.Step(th, br, steer, Time.deltaTime);
@@ -632,7 +652,7 @@ namespace BlindDriver.Game
 
         void ZoneNote(int k)
         {
-            string[] msg = { "رمل!! العربية هتتقل", "تلج!! الفرامل مش هتمسك", "تربو!! امسكوا نفسكم", "", "قف!! مفيش فرامل... قولتلكم قف", "قفتوا صح!! كمّلوا" };
+            string[] msg = { "رمل!! العربية هتتقل", "تلج!! الفرامل مش هتمسك", "تربو!! امسكوا نفسكم", "", "قف!! مفيش فرامل... قولتلكم قف", "قفتوا صح!! كمّلوا", "مطرقة!! استنوا لحد ما تعدي", "مروحة!! عدوا من بين الريش", "كسارة!! استنوا لحد ما تطلع", "عارضة بتلف!! عدوا لما تبقى مع الطريق" };
             SetStatus(msg[k]);
             CancelInvoke(nameof(ClearStatus));
             Invoke(nameof(ClearStatus), 1.8f);

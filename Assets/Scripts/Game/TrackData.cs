@@ -65,7 +65,7 @@ namespace BlindDriver.Game
                 }
                 all[i].movers = Gen(i).movers;
                 all[i].zones = Gen(i).zones;
-                foreach (var mm in all[i].movers) if (mm.kind != 1) mm.amp = hand[i].width * 0.46f;
+                foreach (var mm in all[i].movers) if (mm.kind != 1 && mm.kind < 5) mm.amp = hand[i].width * 0.46f;
                 all[i].otype = new int[hand[i].obstacles.Length];
                 for (int j = 0; j < all[i].otype.Length; j++) all[i].otype[j] = POOL[i][j % POOL[i].Length];
             }
@@ -94,7 +94,7 @@ namespace BlindDriver.Game
             uint seed = (uint)(1234567 + ch * 7919);
             System.Func<float> rnd = () => { seed = seed * 1664525u + 1013904223u; return ((seed >> 8) & 0xFFFF) / 65535f; };
             float k = Mathf.Clamp01(ch / 11f);                       // 0..1 difficulty
-            int n = 24 + ch * 3;
+            int n = 34 + ch * 4;
             float step = 17f - 3f * k;
             float amp = 22f + 26f * k;               // degrees per step
             float width = 6.4f - 2.0f * k;
@@ -112,7 +112,7 @@ namespace BlindDriver.Game
                 x += Mathf.Sin(r) * step; z += Mathf.Cos(r) * step;
                 pts[i] = new Vector2(x, z);
             }
-            int cpEvery = Mathf.Max(3, 5 - ch / 5);
+            int cpEvery = Mathf.Max(7, 10 - ch / 3);
             var cps = new System.Collections.Generic.List<int>();
             for (int i = cpEvery; i < n - 1; i += cpEvery) cps.Add(i);
             cps.Add(n - 1);
@@ -142,6 +142,21 @@ namespace BlindDriver.Game
                 fs = 0.1f + fs * 0.8f;
                 int kind = mpool[ch][(int)(rnd() * mpool[ch].Length) % mpool[ch].Length];
                 mv.Add(new Mover { kind = kind, sub = (int)(rnd() * 3f), s = fs, amp = kind == 1 ? 90f : width * 0.46f, speed = kind == 1 ? 11f + 6f * k : (kind == 3 ? 1.1f : 0.8f + rnd() * 0.5f), phase = rnd() * 6.28f });
+            }
+            // timed set pieces: hammer, fan, crusher, spinning bar (pair must wait for the right moment)
+            {
+                int[][] hpool = { new[]{7}, new[]{5,7}, new[]{8}, new[]{5,6}, new[]{8,7}, new[]{6,5}, new[]{7,8,5}, new[]{6,8}, new[]{5,7,6}, new[]{8,5,6}, new[]{5,6,7,8}, new[]{5,6,7,8} };
+                int hc = 2 + Mathf.RoundToInt(4f * k);
+                for (int j = 0; j < hc; j++)
+                {
+                    float fs = 0.1f + (j + 0.5f) / hc * 0.8f + 0.5f / hc * 0.3f;
+                    int hk = hpool[ch][(int)(rnd() * hpool[ch].Length) % hpool[ch].Length];
+                    var hm = new Mover { kind = hk, sub = (int)(rnd() * 4f), s = Mathf.Min(0.95f, fs), phase = rnd() };
+                    if (hk == 5) { hm.amp = Mathf.Min(3.8f, width * 0.55f); hm.speed = 1.0f + 0.5f * rnd() + 0.4f * k; }
+                    else if (hk == 6) { hm.speed = (rnd() < 0.5f ? -1f : 1f) * (1.6f + 0.8f * k); }
+                    else if (hk == 8) { hm.speed = (rnd() < 0.5f ? -1f : 1f) * (1.1f + 0.7f * k); }
+                    mv.Add(hm);
+                }
             }
             // road hazards: sand, ice, boost pads, stop lines
             int[][] zpool = { new[]{2,3}, new[]{0,2}, new[]{1,3}, new[]{0,3}, new[]{3,2}, new[]{1,3}, new[]{3,0}, new[]{0,2}, new[]{3,2}, new[]{0,3}, new[]{1,1,3}, new[]{0,1,2,3} };
