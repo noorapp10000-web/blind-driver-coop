@@ -739,6 +739,14 @@ namespace BlindDriver.Game
             Cube(c, new Vector3(1.0f, 0.88f, -0.1f), new Vector3(0.1f, 0.5f, 1.9f), mDash);
             }
 
+            if (modelCar)
+            {
+                // seat under the pedal player so he never floats
+                var mPS = Mat(new Color(0.2f, 0.18f, 0.18f));
+                Cube(c, new Vector3(SX, 0.66f, PedHipZ + 0.02f), new Vector3(0.62f, 0.14f, 0.62f), mPS);
+                Cube(c, new Vector3(SX, 0.98f, PedHipZ - 0.32f), new Vector3(0.62f, 0.6f, 0.12f), mPS, new Vector3(-8, 0, 0));
+            }
+
             // steering wheel
             var sp = new GameObject("SteeringPivot");
             sp.transform.SetParent(c, false);

@@ -647,10 +647,14 @@ namespace BlindDriver.Game
                     Shader.SetGlobalFloat("_BDClipY", car.ClipWorldY());
                     Vector3 M = (car.FigT(true).position + car.FigT(false).position) * 0.5f + new Vector3(0, 0.15f, 0);
                     Vector3[] oof = { new Vector3(-3.0f, 0.2f, 0f), new Vector3(3.0f, 0.2f, 0f), new Vector3(0, 0.5f, 3.2f), new Vector3(0, 3.6f, 0.2f), new Vector3(0, 0.9f, -3.0f), new Vector3(-2.2f, 1.6f, -1.8f) };
-                    int oi = ((int)(tt / 3f)) % oof.Length;
-                    cam.transform.position = M + hq * oof[oi];
-                    cam.transform.LookAt(M);
-                    cam.fieldOfView = 36f;
+                    int oi = ((int)(tt / 3f)) % (oof.Length + 3);
+                    if (oi < oof.Length) { cam.transform.position = M + hq * oof[oi]; cam.transform.LookAt(M); cam.fieldOfView = 36f; }
+                    else if (car.SteerT != null)
+                    {
+                        Vector3 W2 = car.SteerT.position;
+                        Vector3[] gg = { new Vector3(0, 0.8f, -0.5f), new Vector3(-0.8f, 0.3f, -0.2f), new Vector3(0.7f, 0.4f, -0.5f) };
+                        cam.transform.position = W2 + hq * gg[oi - oof.Length]; cam.transform.LookAt(W2); cam.fieldOfView = 40f; cam.nearClipPlane = 0.05f;
+                    }
                 }
                 else if (focus.StartsWith("cab"))
                 {
