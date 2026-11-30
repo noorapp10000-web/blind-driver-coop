@@ -126,12 +126,12 @@ namespace BlindDriver.Game
                     break;
                 case Pothole:
                     b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.03f, new Vector3(2.1f, 0.01f, 1.75f), rot, new Color(0.2f, 0.19f, 0.18f));
-                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.04f, new Vector3(1.6f, 0.01f, 1.3f), rot, new Color(0.07f, 0.06f, 0.055f));
+                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.04f, new Vector3(1.6f, 0.01f, 1.3f), rot, new Color(0.1f, 0.08f, 0.065f));
                     for (int k = 0; k < 10; k++)
                     {
                         float ang = k * 36f * Mathf.Deg2Rad; float rr = 0.95f + (k % 3) * 0.08f;
                         Vector3 off = rot * new Vector3(Mathf.Cos(ang) * rr * 1.0f, 0, Mathf.Sin(ang) * rr * 0.8f);
-                        b.Add(PrimitiveType.Sphere, p + off + Vector3.up * 0.06f, new Vector3(0.38f + (k % 2) * 0.15f, 0.14f, 0.3f), rot * Quaternion.Euler(0, k * 40f, 0), k % 2 == 0 ? new Color(0.3f, 0.29f, 0.28f) : new Color(0.17f, 0.16f, 0.16f));
+                        b.Add(PrimitiveType.Sphere, p + off + Vector3.up * 0.1f, new Vector3(0.5f + (k % 2) * 0.2f, 0.3f, 0.4f), rot * Quaternion.Euler(0, k * 40f, 0), k % 2 == 0 ? new Color(0.3f, 0.29f, 0.28f) : new Color(0.17f, 0.16f, 0.16f));
                     }
                     b.Add(PrimitiveType.Sphere, p + rot * new Vector3(0.3f, 0.02f, 0.1f), new Vector3(0.7f, 0.08f, 0.5f), rot, new Color(0.03f, 0.03f, 0.035f));
                     break;
