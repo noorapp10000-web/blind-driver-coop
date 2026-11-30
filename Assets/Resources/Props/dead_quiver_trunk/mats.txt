@@ -1,1 +1,1 @@
-{"m": [{"col": [1, 1, 1, 1], "tex": "tex0", "alpha": "OPAQUE"}]}
+{"m": [{"col": [0.62, 0.57, 0.5, 1], "tex": "tex0", "alpha": "OPAQUE"}]}
