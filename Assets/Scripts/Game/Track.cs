@@ -317,8 +317,36 @@ namespace BlindDriver.Game
             var mats = new List<Material>();
             System.Func<Color, int> matIdx = col =>
             {
-                for (int i = 0; i < mats.Count; i++) if (mats[i].color == col) return i;
+                for (int i = 0; i < mats.Count; i++) if (mats[i].mainTexture == null && mats[i].color == col) return i;
                 var m = new Material(Shader.Find("BlindDriver/FlatLit")); m.color = col; mats.Add(m); return mats.Count - 1;
+            };
+            var winIdx = new HashSet<int>();
+            Texture2D winTex = null;
+            System.Func<Color, int> matW = col =>
+            {
+                for (int i = 0; i < mats.Count; i++) if (winIdx.Contains(i) && mats[i].color == col) return i;
+                if (winTex == null)
+                {
+                    int tw = 64, th2 = 128;
+                    winTex = new Texture2D(tw, th2, TextureFormat.RGBA32, true);
+                    var px = new Color[tw * th2];
+                    for (int y = 0; y < th2; y++)
+                        for (int x = 0; x < tw; x++)
+                        {
+                            int cx = x % 16, cy = y % 16;
+                            bool win = cx >= 3 && cx < 13 && cy >= 4 && cy < 13;
+                            Color cc = Color.white;
+                            if (win)
+                            {
+                                bool lit = ((x / 16) * 7 + (y / 16) * 13) % 5 == 0;
+                                cc = lit ? new Color(1f, 0.92f, 0.55f) : new Color(0.22f, 0.3f, 0.4f);
+                            }
+                            else if (cy < 2) cc = new Color(0.8f, 0.8f, 0.8f);
+                            px[y * tw + x] = cc;
+                        }
+                    winTex.SetPixels(px); winTex.wrapMode = TextureWrapMode.Repeat; winTex.Apply();
+                }
+                var m = new Material(Shader.Find("BlindDriver/FlatLit")); m.color = col; m.mainTexture = winTex; mats.Add(m); winIdx.Add(mats.Count - 1); return mats.Count - 1;
             };
             var prim = new Dictionary<PrimitiveType, Mesh>();
             System.Func<PrimitiveType, Mesh> pm = pt =>
@@ -349,7 +377,7 @@ namespace BlindDriver.Game
                         {
                             float h = 6f + (float)rng.NextDouble() * (th.props == 0 ? 20f : 9f), w = 5f + (float)rng.NextDouble() * 5f;
                             Color bc = rng.NextDouble() < 0.5 ? th.propA : th.propB;
-                            add(PrimitiveType.Cube, p + Vector3.up * h / 2f, new Vector3(w, h, w), rot, bc);
+                            { int kb = matW(bc); if (!lists.ContainsKey(kb)) lists[kb] = new List<CombineInstance>(); lists[kb].Add(new CombineInstance { mesh = pm(PrimitiveType.Cube), transform = Matrix4x4.TRS(p + Vector3.up * h / 2f, rot, new Vector3(w, h, w)) }); }
                             if (th.props == 5) add(PrimitiveType.Cube, p + Vector3.up * (h + 0.6f), new Vector3(w + 0.8f, 1.2f, w + 0.8f), rot, th.propB);
                             if (th.props == 0 && th.sky.r < 0.2f) add(PrimitiveType.Cube, p + Vector3.up * h * 0.6f + new Vector3(0, 0, 0), new Vector3(w + 0.1f, 1.2f, w + 0.1f), rot, th.propB);
                             break;
