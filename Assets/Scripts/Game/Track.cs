@@ -643,8 +643,8 @@ namespace BlindDriver.Game
                     if (i % 55 == 27) addModel("beachkit", c[i] + right * sgn7 * (hw + 9f + (float)rng.NextDouble() * 6f), (float)rng.NextDouble() * 360f, 0.7f);
                     if (i % 85 == 42) addModel("fisherboat", c[i] + right * sgn7 * (hw + 17f + (float)rng.NextDouble() * 8f), (float)rng.NextDouble() * 360f, 1.0f);
                 }
-                if (data.theme == 8 && fa == null)
-                {   // night city: glowing neon signs on the facades (Sketchfab CC-BY, emissive)
+                if ((data.theme == 8 || data.theme == 11) && fa == null)
+                {   // night city + neon end road: glowing neon signs on the facades (Sketchfab CC-BY, emissive)
                     float yawT8 = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn8 = (i / 2) % 2 == 0 ? 1f : -1f;
                     if (i % 18 == 8) addModel("neonsign", c[i] + right * sgn8 * (hw + 3.6f) + Vector3.up * 2.4f, yawT8 + (sgn8 > 0 ? -90f : 90f), 0.03f);
                     if (i % 34 == 16) addModel("signboard", c[i] + right * sgn8 * (hw + 5.0f) + Vector3.up * 3.2f, yawT8 + (sgn8 > 0 ? -90f : 90f), 0.06f);
