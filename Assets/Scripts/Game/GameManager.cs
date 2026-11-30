@@ -344,8 +344,24 @@ namespace BlindDriver.Game
         float remoteTh, remoteBr; int remoteGear = 1; float nextNetLog;
         PedalView pedalView;
 
+        float pfAcc, pfMax, pfT; int pfN;
+        void PerfTick()
+        {
+            float dt = Time.unscaledDeltaTime;
+            pfAcc += dt; pfN++; if (dt > pfMax) pfMax = dt; pfT += dt;
+            if (pfT >= 5f)
+            {
+                long tris = 0; int rends = 0;
+                foreach (var mf in FindObjectsByType<MeshFilter>(FindObjectsSortMode.None)) { if (mf.sharedMesh != null && mf.GetComponent<Renderer>() != null && mf.GetComponent<Renderer>().enabled) { tris += mf.sharedMesh.triangles.Length / 3; rends++; } }
+                Debug.Log("[BD-PERF] fps=" + (pfN / pfAcc).ToString("0.0") + " worst_ms=" + (pfMax * 1000f).ToString("0") + " tris=" + tris + " renderers=" + rends
+                    + " totalMB=" + (UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() / 1048576) + " monoMB=" + (UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() / 1048576));
+                pfAcc = 0; pfN = 0; pfMax = 0; pfT = 0;
+            }
+        }
+
         void Update()
         {
+            PerfTick();
             net?.Tick();
             if (netTest && Time.time > nextNetLog)
             {
