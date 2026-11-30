@@ -479,15 +479,15 @@ namespace BlindDriver.Game
                 lists[k].Add(new CombineInstance { mesh = pm(pt), transform = Matrix4x4.TRS(pos, rot, scl) });
             };
             Color trunk = new Color(0.32f, 0.22f, 0.13f);
-            for (int i = 4; i < c.Length - 1; i += (data.theme == 1 ? 2 : 4))
+            for (int i = 4; i < c.Length - 1; i += (data.theme == 1 || th.props == 2 || th.props == 3 || th.props == 4 ? 2 : 4))
             {
                 curChunk = i / 12;
                 Vector3 tan = TangentAt(i), right = new Vector3(tan.z, 0, -tan.x);
                 Alt fa = null; foreach (var al in alts) if (i >= al.i0 && i < al.i0 + al.p.Length) fa = al;
                 for (int side = -1; side <= 1; side += (fa != null ? 1 : 2))
                 {
-                    if (rng.NextDouble() < 0.25) continue;
-                    float dist = hw + 7f + (float)rng.NextDouble() * 24f;
+                    if (rng.NextDouble() < 0.15) continue;
+                    float dist = hw + 6f + (float)rng.NextDouble() * 24f;
                     Vector3 pbase = c[i];
                     if (fa != null && side > 0) pbase = fa.p[i - fa.i0];
                     if (fa != null && side == 0)
@@ -604,6 +604,18 @@ namespace BlindDriver.Game
                         Vector3 mp = c[i] + right * (hw + 0.9f);
                         add(PrimitiveType.Cylinder, mp + Vector3.up * 0.5f, new Vector3(0.1f, 0.5f, 0.1f), Quaternion.identity, new Color(0.95f, 0.95f, 0.95f));
                         add(PrimitiveType.Cylinder, mp + Vector3.up * 0.85f, new Vector3(0.11f, 0.12f, 0.11f), Quaternion.identity, new Color(0.9f, 0.15f, 0.1f));
+                    }
+                }
+                if (data.theme != 1 && fa == null && (th.props == 2 || th.props == 3 || th.props == 4))
+                {   // near-road clutter for pine/forest/rock chapters: bushes, rocks, snow mounds
+                    for (int q = 0; q < 3; q++)
+                    {
+                        float sd2 = rng.NextDouble() < 0.5 ? -1f : 1f; float dd = hw + 1.8f + (float)rng.NextDouble() * 9f;
+                        Vector3 sp = c[i] + right * sd2 * dd + tan * ((float)rng.NextDouble() * 3f - 1.5f);
+                        float sz = 0.5f + (float)rng.NextDouble() * 1.1f; double kk = rng.NextDouble();
+                        Color cl = th.snow ? new Color(0.95f, 0.97f, 1f) : (kk < 0.5 ? th.propA * 0.8f : new Color(0.5f, 0.48f, 0.45f)); cl.a = 1f;
+                        if (th.props == 4 && kk > 0.5) cl = th.propB;
+                        add(PrimitiveType.Sphere, sp + Vector3.up * sz * 0.3f, new Vector3(sz * 1.6f, sz * 0.9f, sz * 1.4f), Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0), cl);
                     }
                 }
                 // lamp posts near the road for city-like chapters
