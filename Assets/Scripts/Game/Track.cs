@@ -656,9 +656,8 @@ namespace BlindDriver.Game
                         float sd2 = rng.NextDouble() < 0.5 ? -1f : 1f; float dd = hw + 1.8f + (float)rng.NextDouble() * 9f;
                         Vector3 sp = c[i] + right * sd2 * dd + tan * ((float)rng.NextDouble() * 3f - 1.5f);
                         float sz = 0.5f + (float)rng.NextDouble() * 1.1f; double kk = rng.NextDouble();
-                        Color cl = th.snow ? new Color(0.95f, 0.97f, 1f) : (kk < 0.5 ? th.propA * 0.8f : new Color(0.5f, 0.48f, 0.45f)); cl.a = 1f;
-                        if (th.props == 4 && kk > 0.5) cl = th.propB;
-                        addModel(RockName(rng), sp + Vector3.up * 0.1f, (float)rng.NextDouble() * 360f, sz * 0.8f);
+                        if (th.snow && kk > 0.45f) add(PrimitiveType.Sphere, sp, new Vector3(sz * 2.4f, sz * 0.5f, sz * 2.4f), Quaternion.identity, new Color(0.96f, 0.97f, 1f)); // snow drift mound
+                        else addModel(RockName(rng), sp + Vector3.up * (th.snow ? -0.12f : 0.1f), (float)rng.NextDouble() * 360f, sz * 0.8f); // rocks sunk into snow so nothing floats
                     }
                 }
                 // lamp posts near the road for city-like chapters
