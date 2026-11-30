@@ -580,12 +580,12 @@ namespace BlindDriver.Game
                 }
                 if (data.theme == 1 && fa == null)
                 {   // ground tone patches: wind-ripple areas and darker hardpan so the sand is not one flat colour
-                    for (int q = 0; q < 2; q++)
+                    for (int q = 0; q < 3; q++)
                     {
                         float sd3 = rng.NextDouble() < 0.5 ? -1f : 1f; float dd3 = hw + 9f + (float)rng.NextDouble() * 38f;
                         Vector3 gp = c[i] + right * sd3 * dd3 + tan * ((float)rng.NextDouble() * 6f - 3f);
                         float gw = 4f + (float)rng.NextDouble() * 8f;
-                        Color gc = rng.NextDouble() < 0.5 ? new Color(1.02f, 0.7f, 0.38f) : new Color(0.8f, 0.54f, 0.29f);
+                        double gk = rng.NextDouble(); Color gc = gk < 0.34 ? new Color(1.05f, 0.78f, 0.45f) : gk < 0.67 ? new Color(0.88f, 0.6f, 0.34f) : new Color(0.95f, 0.66f, 0.42f);
                         add(PrimitiveType.Cylinder, gp + Vector3.up * 0.045f, new Vector3(gw * 1.6f, 0.005f, gw), Quaternion.Euler(0, (float)rng.NextDouble() * 180f, 0), gc);
                     }
                 }
@@ -623,12 +623,12 @@ namespace BlindDriver.Game
                     curChunk = ci / 12; Vector3 tn = TangentAt(ci), rt = new Vector3(tn.z, 0, -tn.x);
                     float sd = (q % 2 == 0 ? 1f : -1f);
                     Vector3 pp = c[ci] + rt * sd * (170f + (float)pr.NextDouble() * 90f);
-                    float bs = 55f + (float)pr.NextDouble() * 45f; int steps = 14;
+                    float bs = 38f + (float)pr.NextDouble() * 30f; int steps = 40;
                     Color pc = new Color(0.98f, 0.83f, 0.55f);
                     for (int k = 0; k < steps; k++)
                     {
-                        float f = 1f - k / (float)steps; float w2 = bs * f; float hh = bs * 0.9f / steps;
-                        add(PrimitiveType.Cube, pp + Vector3.up * (k * hh + hh * 0.5f), new Vector3(w2, hh * 1.02f, w2), Quaternion.Euler(0, 20f, 0), k % 2 == 0 ? pc : pc * 0.93f);
+                        float f = 1f - k / (float)steps; float w2 = bs * f; float hh = bs * 0.85f / steps;
+                        add(PrimitiveType.Cube, pp + Vector3.up * (k * hh + hh * 0.5f), new Vector3(w2, hh * 1.02f, w2), Quaternion.Euler(0, 20f, 0), k % 2 == 0 ? pc : pc * 0.975f);
                     }
                 }
             }
