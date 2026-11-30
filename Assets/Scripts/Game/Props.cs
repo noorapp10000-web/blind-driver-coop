@@ -140,6 +140,66 @@ namespace BlindDriver.Game
             return g;
         }
 
+        [System.Serializable] class TMat { public float[] col; public string tex; public string alpha; }
+        [System.Serializable] class TMeta { public TMat[] m; }
+        static readonly Dictionary<string, KeyValuePair<Mesh, int>[]> tmeshes = new Dictionary<string, KeyValuePair<Mesh, int>[]>();
+        static readonly Dictionary<string, Material[]> tmats = new Dictionary<string, Material[]>();
+
+        public static GameObject MakeModelTraffic(string nm)
+        {
+            var root = new GameObject("TrafficModel");
+            try
+            {
+                if (!tmats.ContainsKey(nm))
+                {
+                    var meta = JsonUtility.FromJson<TMeta>(Resources.Load<TextAsset>("Cars/" + nm + "/mats").text);
+                    var mats = new Material[meta.m.Length];
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        var mm = meta.m[i];
+                        var m = new Material(Shader.Find("BlindDriver/FlatLit"));
+                        Color col = new Color(mm.col[0], mm.col[1], mm.col[2], mm.col[3]);
+                        if (!string.IsNullOrEmpty(mm.tex)) m.mainTexture = Resources.Load<Texture2D>("Cars/" + nm + "/" + mm.tex);
+                        if (mm.alpha == "BLEND" && col.a < 0.99f) { col.a = 0.22f; m.SetFloat("_ZW", 0f); m.renderQueue = 3000; }
+                        m.color = col; mats[i] = m;
+                    }
+                    var list = new List<KeyValuePair<Mesh, int>>();
+                    using (var br = new System.IO.BinaryReader(new System.IO.MemoryStream(Resources.Load<TextAsset>("Cars/" + nm + "/model").bytes)))
+                    {
+                        int n = br.ReadInt32();
+                        for (int i = 0; i < n; i++)
+                        {
+                            int nl = br.ReadInt32(); int mi = br.ReadInt32();
+                            string pn = System.Text.Encoding.UTF8.GetString(br.ReadBytes(nl));
+                            int vc = br.ReadInt32(); int ic = br.ReadInt32();
+                            var v = new Vector3[vc]; var nr = new Vector3[vc]; var uv = new Vector2[vc]; var tr = new int[ic];
+                            for (int k = 0; k < vc; k++) v[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
+                            for (int k = 0; k < vc; k++) nr[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
+                            for (int k = 0; k < vc; k++) uv[k] = new Vector2(br.ReadSingle(), br.ReadSingle());
+                            for (int k = 0; k < ic; k++) tr[k] = (int)br.ReadUInt32();
+                            string ln = pn.ToLower();
+                            if (ln.Contains("numberplate") || ln.Contains("badges") || ln.Contains("steering")) continue;
+                            var mesh = new Mesh(); mesh.name = pn;
+                            if (vc > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                            mesh.vertices = v; mesh.normals = nr; mesh.uv = uv; mesh.triangles = tr; mesh.RecalculateBounds();
+                            list.Add(new KeyValuePair<Mesh, int>(mesh, mi));
+                        }
+                    }
+                    tmeshes[nm] = list.ToArray(); tmats[nm] = mats;
+                }
+                var ms = tmats[nm];
+                foreach (var kv in tmeshes[nm])
+                {
+                    var go = new GameObject(kv.Key.name);
+                    go.transform.SetParent(root.transform, false);
+                    go.AddComponent<MeshFilter>().sharedMesh = kv.Key;
+                    go.AddComponent<MeshRenderer>().sharedMaterial = kv.Value >= 0 && kv.Value < ms.Length ? ms[kv.Value] : ms[0];
+                }
+            }
+            catch (System.Exception) { Object.Destroy(root); return null; }
+            return root;
+        }
+
         public static GameObject MakeTrafficCar(Color body, bool truck)
         {
             var r = new GameObject("TrafficCar").transform;
