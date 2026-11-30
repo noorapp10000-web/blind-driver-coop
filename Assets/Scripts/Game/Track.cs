@@ -158,6 +158,21 @@ namespace BlindDriver.Game
         // world position + yaw of mover i at time t. active=false when it is not a collider right now.
         public Vector3 MoverPos(int i, float t, out float yaw, out bool solid)
         {
+            Vector3 pr = RawMoverPos(i, t, out yaw, out solid);
+            var mi = data.movers[i];
+            if (mi.kind == Props.MGate) return pr;
+            for (int j = 0; j < i; j++)
+            {
+                if (data.movers[j].kind == Props.MGate) continue;
+                Vector3 pj = RawMoverPos(j, t, out _, out _);
+                float dx = pj.x - pr.x, dz = pj.z - pr.z;
+                if (dx * dx + dz * dz < 7.5f * 7.5f) { solid = false; return new Vector3(pr.x, -60f, pr.z); }
+            }
+            return pr;
+        }
+
+        Vector3 RawMoverPos(int i, float t, out float yaw, out bool solid)
+        {
             var m = data.movers[i];
             float s0 = m.s * Length;
             solid = true;
