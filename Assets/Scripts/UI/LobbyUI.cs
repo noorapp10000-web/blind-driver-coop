@@ -135,7 +135,7 @@ namespace BlindDriver.UI
                 "Characters: Human Fall Flat Player 1 by YourBoy, CC BY 4.0",
                 "Cars (CC BY 4.0): Canyon '75, Lightbody '85, Fairheaven '80, LCT 3000 '95 by Daniel Zhabotinsky",
                 "Mazda Miata by Lexyc16 | Ural 4320 by Ford mondeo | Chevrolet C10 by ROH3D",
-                "Animals (CC BY 4.0): Camel by kdev66 | Cow by Josue Boisvert | Sheep by creosine | Goat by sambasivarao | Horse by abhayexe",
+                "Animals (CC BY 4.0): Camel by E.A.Cornell | Cow by Josue Boisvert | Sheep by creosine | Goat by sambasivarao | Horse by abhayexe",
                 "Trees (CC BY 4.0): Palm by Next Spring | Saguaro cactus and Norway spruce by PlantCatalog | Birch by evolveduk",
                 "Rocks, props and skies: Poly Haven (polyhaven.com), CC0 1.0",
                 "Road and ground textures: ambientCG.com and Poly Haven, CC0 1.0",
