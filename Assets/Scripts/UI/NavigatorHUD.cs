@@ -116,11 +116,11 @@ namespace BlindDriver.UI
             pzRoot = new GameObject("Puzzle", typeof(RectTransform));
             pzRoot.transform.SetParent(root.transform, false);
             var pr = (RectTransform)pzRoot.transform; pr.anchorMin = Vector2.zero; pr.anchorMax = Vector2.one; pr.offsetMin = pr.offsetMax = Vector2.zero;
-            UIFactory.RoundPanel(pr, new Vector2(0.5f, 0.5f), new Vector2(-440, 10), new Vector2(430, 190), new Color(0.04f, 0.05f, 0.09f, 0.72f), false);
-            UIFactory.Shadowed(UIFactory.Label(pr, "لغز! قول لصاحبك الألوان", 28, new Vector2(0.5f, 0.5f), new Vector2(-440, 85), new Color(1f, 0.85f, 0.3f)));
+            UIFactory.RoundPanel(pr, new Vector2(0.5f, 0.5f), new Vector2(-410, 10), new Vector2(430, 190), new Color(0.04f, 0.05f, 0.09f, 0.72f), false);
+            UIFactory.Shadowed(UIFactory.Label(pr, "لغز! قول لصاحبك الألوان", 28, new Vector2(0.5f, 0.5f), new Vector2(-410, 85), new Color(1f, 0.85f, 0.3f)));
             for (int i = 0; i < seq.Length; i++)
             {
-                float x = -440f + (i - (seq.Length - 1) / 2f) * 130f;
+                float x = -410f + (i - (seq.Length - 1) / 2f) * 130f;
                 var b = UIFactory.RoundPanel(pr, new Vector2(0.5f, 0.5f), new Vector2(x, 0), new Vector2(115, 100), PzCols[seq[i]], false);
                 UIFactory.Shadowed(UIFactory.Label(pr, i < progress ? "تمام" : PzNames[seq[i]], 28, new Vector2(0.5f, 0.5f), new Vector2(x, 0), i < progress ? new Color(1, 1, 1, 0.55f) : Color.white));
                 if (i < progress) b.GetComponent<UnityEngine.UI.Image>().color = new Color(PzCols[seq[i]].r, PzCols[seq[i]].g, PzCols[seq[i]].b, 0.35f);
