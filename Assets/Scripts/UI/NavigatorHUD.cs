@@ -24,9 +24,15 @@ namespace BlindDriver.UI
             rr.offsetMin = rr.offsetMax = Vector2.zero;
             var parent = root.transform;
 
+            Color pill = new Color(0.04f, 0.05f, 0.09f, 0.55f);
+            UIFactory.RoundPanel(parent, new Vector2(0.5f, 0.945f), Vector2.zero, new Vector2(820, 58), pill, false);
+            UIFactory.RoundPanel(parent, new Vector2(0.5f, 0.835f), Vector2.zero, new Vector2(190, 118), pill, false);
+            UIFactory.RoundPanel(parent, new Vector2(0.12f, 0.9f), Vector2.zero, new Vector2(210, 66), pill, false);
+            UIFactory.RoundPanel(parent, new Vector2(0.88f, 0.9f), Vector2.zero, new Vector2(250, 66), pill, false);
+            UIFactory.Shadowed(UIFactory.Label(parent, "كم/س", 22, new Vector2(0.5f, 0.795f), Vector2.zero, new Color(0.75f, 0.8f, 0.9f)));
             UIFactory.Label(parent, "انت شايف الطريق - وجّه صاحبك!", 30, new Vector2(0.5f, 0.945f), Vector2.zero, new Color(1f, 0.85f, 0.3f));
 
-            speedTxt = UIFactory.Label(parent, "0", 64, new Vector2(0.5f, 0.84f), Vector2.zero, Color.white);
+            speedTxt = UIFactory.Label(parent, "0", 64, new Vector2(0.5f, 0.85f), Vector2.zero, Color.white);
             cpTxt = UIFactory.Label(parent, "", 42, new Vector2(0.12f, 0.9f), Vector2.zero, Color.cyan);
             dmgTxt = UIFactory.Label(parent, "", 42, new Vector2(0.88f, 0.9f), Vector2.zero, new Color(1f, 0.4f, 0.4f));
             statusTxt = UIFactory.Label(parent, "", 40, new Vector2(0.5f, 0.62f), Vector2.zero, new Color(1f, 0.6f, 0.2f));
