@@ -401,7 +401,8 @@ namespace BlindDriver.Game
             if (autoRun)
             {
                 remoteGear = 1; remoteTh = sim.speed < 13f ? 1f : 0f; remoteBr = 0f;
-                if (raceTime > 300f && phase == Phase.Racing) { Debug.Log("[BD-RUN] ch=" + (levelIdx + 1) + " result=TIMEOUT dmg=" + sim.damage); finishTime = raceTime; phase = Phase.Finished; AutoNext_(); return; }
+                if (raceTime - arLastLog > 10f) { arLastLog = raceTime; track.Project(sim.pos, out float lps, out float llat); Debug.Log("[BD-RUN] prog ch=" + (levelIdx + 1) + " t=" + raceTime.ToString("0") + " s=" + lps.ToString("0") + "/" + track.Length.ToString("0") + " lat=" + llat.ToString("0.0") + " v=" + sim.speed.ToString("0.0") + " dmg=" + sim.damage); }
+                if (raceTime > 150f && phase == Phase.Racing) { Debug.Log("[BD-RUN] ch=" + (levelIdx + 1) + " result=TIMEOUT dmg=" + sim.damage); finishTime = raceTime; phase = Phase.Finished; AutoNext_(); return; }
             }
             if (Master) MasterTick();
             else ClientTick();
@@ -409,7 +410,7 @@ namespace BlindDriver.Game
             UpdateHudAndCamera();
         }
 
-        bool autoRun; int arSwaps; float arLastLog;
+        int startIdxAR = 0; bool autoRun; int arSwaps; float arLastLog;
         float AutoSteer()
         {
             track.Project(sim.pos, out float ps, out float plat);
@@ -442,7 +443,7 @@ namespace BlindDriver.Game
         System.Collections.IEnumerator AutoNext()
         {
             yield return new WaitForSeconds(1.5f);
-            arSwaps = 0;
+            arSwaps = 0; arLastLog = 0;
             if (levelIdx + 1 >= TrackData.Levels().Length) { Debug.Log("[BD-RUN] ALL DONE"); yield break; }
             levelIdx++; BeginCountdown();
         }
@@ -665,7 +666,7 @@ namespace BlindDriver.Game
         {
             Debug.Log("[BD-DEMO] start");
             { var uf = Resources.Load<TextAsset>("demo_focus"); if (uf != null && uf.text.Trim() == "ui") { yield return UiRun(); yield break; } }
-            { var rf = Resources.Load<TextAsset>("demo_focus"); if (rf != null && rf.text.Trim() == "fullrun") { autoRun = true; Time.captureDeltaTime = 1f / 15f; yield return null; EnsureNet(); myRole = "wheel"; peerRole = "pedals"; levelIdx = 0; Debug.Log("[BD-RUN] start"); BeginCountdown(); yield break; } }
+            { var rf = Resources.Load<TextAsset>("demo_focus"); if (rf != null && rf.text.Trim().StartsWith("fullrun")) { autoRun = true; { var tx = rf.text.Trim().Substring(7); int st; if (int.TryParse(tx, out st)) startIdxAR = st; } Time.captureDeltaTime = 1f / 15f; yield return null; EnsureNet(); myRole = "wheel"; peerRole = "pedals"; levelIdx = startIdxAR; Debug.Log("[BD-RUN] start"); BeginCountdown(); yield break; } }
             { var nf = Resources.Load<TextAsset>("demo_focus"); if (nf != null && nf.text.Trim() == "nettest") { netTest = true; yield return null; EnsureNet(); NL("creating room"); net.Send(new MsgCreate()); yield break; } }
             Shader.SetGlobalFloat("_BDClipY", 1e9f);
             cam.clearFlags = CameraClearFlags.SolidColor;
