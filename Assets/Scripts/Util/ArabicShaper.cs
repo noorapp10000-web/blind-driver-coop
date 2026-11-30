@@ -106,6 +106,18 @@ namespace BlindDriver.Util
             foreach (var ch in outp) if (ch != '\0') shaped.Append(ch);
             var arr = shaped.ToString().ToCharArray();
             System.Array.Reverse(arr);
+            // keep digit runs left-to-right
+            for (int a = 0; a < arr.Length; )
+            {
+                if ((arr[a] >= '0' && arr[a] <= '9') || arr[a] == '.')
+                {
+                    int b = a;
+                    while (b < arr.Length && ((arr[b] >= '0' && arr[b] <= '9') || arr[b] == '.')) b++;
+                    System.Array.Reverse(arr, a, b - a);
+                    a = b;
+                }
+                else a++;
+            }
             return new string(arr);
         }
 
