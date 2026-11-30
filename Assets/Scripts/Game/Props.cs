@@ -229,16 +229,44 @@ namespace BlindDriver.Game
         public static GameObject MakeAnimal(int kind)
         {
             var r = new GameObject("Animal").transform;
-            Color fur = kind == 0 ? new Color(0.78f, 0.6f, 0.36f) : kind == 1 ? new Color(0.95f, 0.95f, 0.92f) : new Color(0.95f, 0.95f, 0.95f);
-            float s = kind == 0 ? 1.25f : kind == 1 ? 0.6f : 1f;
+            Color dark = new Color(0.16f, 0.14f, 0.13f);
+            if (kind == 1)
+            {
+                // fluffy sheep
+                Color wool = new Color(0.96f, 0.95f, 0.9f);
+                float[] ox = { 0f, 0.18f, -0.18f, 0f, 0.15f, -0.15f };
+                float[] oy = { 0.75f, 0.72f, 0.72f, 0.95f, 0.9f, 0.9f };
+                float[] oz = { 0f, 0.3f, 0.3f, -0.1f, -0.35f, -0.35f };
+                for (int i = 0; i < 6; i++) Pr(r, PrimitiveType.Sphere, new Vector3(ox[i], oy[i], oz[i]), new Vector3(0.62f, 0.6f, 0.62f), wool);
+                Pr(r, PrimitiveType.Sphere, new Vector3(0, 0.88f, 0.62f), new Vector3(0.3f, 0.32f, 0.38f), dark);
+                Pr(r, PrimitiveType.Sphere, new Vector3(-0.17f, 0.95f, 0.55f), new Vector3(0.18f, 0.08f, 0.12f), dark);
+                Pr(r, PrimitiveType.Sphere, new Vector3(0.17f, 0.95f, 0.55f), new Vector3(0.18f, 0.08f, 0.12f), dark);
+                Pr(r, PrimitiveType.Sphere, new Vector3(-0.07f, 0.95f, 0.78f), new Vector3(0.06f, 0.06f, 0.04f), Color.white);
+                Pr(r, PrimitiveType.Sphere, new Vector3(0.07f, 0.95f, 0.78f), new Vector3(0.06f, 0.06f, 0.04f), Color.white);
+                foreach (float sx in new[] { -0.2f, 0.2f })
+                    foreach (float sz in new[] { -0.3f, 0.3f })
+                        Pr(r, PrimitiveType.Cylinder, new Vector3(sx, 0.22f, sz), new Vector3(0.1f, 0.24f, 0.1f), dark);
+                return r.gameObject;
+            }
+            Color fur = kind == 0 ? new Color(0.78f, 0.6f, 0.36f) : new Color(0.97f, 0.97f, 0.96f);
+            float s = kind == 0 ? 1.25f : 1f;
             Pr(r, PrimitiveType.Capsule, new Vector3(0, 0.95f * s, 0), new Vector3(0.7f * s, 0.8f * s, 0.7f * s), fur, new Vector3(90, 0, 0));
-            if (kind == 2) { Pr(r, PrimitiveType.Sphere, new Vector3(0.2f, 1.0f, 0.25f), new Vector3(0.5f, 0.4f, 0.5f), new Color(0.12f, 0.12f, 0.12f)); Pr(r, PrimitiveType.Sphere, new Vector3(-0.15f, 1.05f, -0.3f), new Vector3(0.45f, 0.4f, 0.4f), new Color(0.12f, 0.12f, 0.12f)); }
+            if (kind == 2)
+            {
+                Pr(r, PrimitiveType.Sphere, new Vector3(0.2f, 1.0f, 0.25f), new Vector3(0.5f, 0.4f, 0.5f), dark);
+                Pr(r, PrimitiveType.Sphere, new Vector3(-0.15f, 1.05f, -0.3f), new Vector3(0.45f, 0.4f, 0.4f), dark);
+                Pr(r, PrimitiveType.Sphere, new Vector3(0, 0.75f, 1.15f), new Vector3(0.3f, 0.2f, 0.2f), new Color(0.95f, 0.7f, 0.7f));
+                Pr(r, PrimitiveType.Cylinder, new Vector3(-0.17f, 1.55f, 1.0f), new Vector3(0.05f, 0.14f, 0.05f), Color.white, new Vector3(0, 0, 60));
+                Pr(r, PrimitiveType.Cylinder, new Vector3(0.17f, 1.55f, 1.0f), new Vector3(0.05f, 0.14f, 0.05f), Color.white, new Vector3(0, 0, -60));
+            }
             if (kind == 0) { Pr(r, PrimitiveType.Sphere, new Vector3(0, 1.6f, 0.1f), new Vector3(0.5f, 0.55f, 0.5f), fur); Pr(r, PrimitiveType.Sphere, new Vector3(0, 1.58f, -0.5f), new Vector3(0.5f, 0.5f, 0.5f), fur); }
             Pr(r, PrimitiveType.Capsule, new Vector3(0, (kind == 0 ? 1.5f : 1.1f) * s, 0.75f * s), new Vector3(0.22f * s, 0.55f * s, 0.22f * s), fur, new Vector3(-30, 0, 0));
-            Pr(r, PrimitiveType.Sphere, new Vector3(0, (kind == 0 ? 2.0f : 1.35f) * s, 1.0f * s), new Vector3(0.3f * s, 0.28f * s, 0.4f * s), kind == 1 ? new Color(0.2f, 0.2f, 0.2f) : fur);
+            Pr(r, PrimitiveType.Sphere, new Vector3(0, (kind == 0 ? 2.0f : 1.35f) * s, 1.0f * s), new Vector3(0.3f * s, 0.28f * s, 0.4f * s), fur);
+            Pr(r, PrimitiveType.Sphere, new Vector3(-0.09f, (kind == 0 ? 2.05f : 1.4f) * s, 1.17f * s), new Vector3(0.06f, 0.06f, 0.04f), dark);
+            Pr(r, PrimitiveType.Sphere, new Vector3(0.09f, (kind == 0 ? 2.05f : 1.4f) * s, 1.17f * s), new Vector3(0.06f, 0.06f, 0.04f), dark);
             foreach (float sx in new[] { -0.2f, 0.2f })
                 foreach (float sz in new[] { -0.4f, 0.4f })
-                    Pr(r, PrimitiveType.Cylinder, new Vector3(sx * s, 0.35f * s, sz * s), new Vector3(0.12f * s, 0.38f * s, 0.12f * s), kind == 1 ? new Color(0.2f, 0.2f, 0.2f) : Dim(fur, 0.85f));
+                    Pr(r, PrimitiveType.Cylinder, new Vector3(sx * s, 0.35f * s, sz * s), new Vector3(0.12f * s, 0.38f * s, 0.12f * s), Dim(fur, 0.85f));
             return r.gameObject;
         }
 
