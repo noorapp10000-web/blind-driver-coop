@@ -786,7 +786,7 @@ namespace BlindDriver.Game
             gasPedal.localRotation = Quaternion.Euler(-35, 0, 0);
 
             wheelFig = MakeFig(c, new Vector3(-SX, 0.82f, -0.14f), new Color(0.2f, 0.45f, 0.95f), new Color(1f, 1f, 1f), new Color(0.2f, 0.25f, 0.45f), new Color(0.82f, 0.6f, 0.45f), new Color(0.18f, 0.1f, 0.06f), false);
-            pedalsFig = MakeFig(c, new Vector3(SX, 0.82f, -0.14f), new Color(1f, 0.55f, 0.1f), new Color(0.2f, 0.2f, 0.2f), new Color(0.35f, 0.3f, 0.25f), new Color(1f, 0.85f, 0.72f), new Color(1f, 0.35f, 0.1f), true);
+            pedalsFig = MakeFig(c, new Vector3(SX, 0.82f, PedHipZ), new Color(1f, 0.55f, 0.1f), new Color(0.2f, 0.2f, 0.2f), new Color(0.35f, 0.3f, 0.25f), new Color(1f, 0.85f, 0.72f), new Color(1f, 0.35f, 0.1f), true);
         }
 
         // brushed-metal pedal pad with dark rubber slats and a glowing coloured border
@@ -811,6 +811,7 @@ namespace BlindDriver.Game
         {
             beamMat = Glassy(new Color(1f, 0.95f, 0.7f, 0.10f));
             beamMat.SetFloat("_Emis", 1f);
+            if (!Lights) return;
             float front = frontZ, hy = headY, hx = headX;
             beamL = P(PrimitiveType.Sphere, r, new Vector3(-hx, hy, front + 3.2f), new Vector3(0.7f, 0.5f, 7f), beamMat, Vector3.zero, false);
             beamR = P(PrimitiveType.Sphere, r, new Vector3(hx, hy, front + 3.2f), new Vector3(0.7f, 0.5f, 7f), beamMat, Vector3.zero, false);
@@ -818,6 +819,8 @@ namespace BlindDriver.Game
             groundGlow = P(PrimitiveType.Quad, r, new Vector3(0, 0.05f, front + 4.2f), new Vector3(2.6f, 7.5f, 1f), glowMat, new Vector3(90, 0, 0), false);
         }
 
+        public static bool Lights;
+        const float PedHipZ = -0.42f;
         float frontZ = 2.2f, headY = 0.72f, headX = 0.6f;
 
         // ---------- car-like bodies ----------
@@ -1125,7 +1128,7 @@ namespace BlindDriver.Game
             wheelFig.g.localRotation = Quaternion.Euler(sway * 0.5f, 0, -lean * 14f + sway);
             pedalsFig.g.localRotation = Quaternion.Euler(-gasInput * 6f + brakeInput * 12f, 0, -lean * 10f - sway);
             wheelFig.g.localPosition = new Vector3(-SX, 0.82f + bob, -0.14f);
-            pedalsFig.g.localPosition = new Vector3(SX, 0.82f + bob, -0.14f);
+            pedalsFig.g.localPosition = new Vector3(SX, 0.82f + bob, PedHipZ);
 
             // faces: blink, mouth opens with speed, heads look into turns
             blinkT -= dt;

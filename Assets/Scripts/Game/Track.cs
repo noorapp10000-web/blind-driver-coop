@@ -150,7 +150,7 @@ namespace BlindDriver.Game
                 for (int side = -1; side <= 1; side += 2)
                 {
                     if (rng.NextDouble() < 0.25) continue;
-                    float dist = hw + 3f + (float)rng.NextDouble() * 22f;
+                    float dist = hw + 7f + (float)rng.NextDouble() * 24f;
                     Vector3 p = c[i] + right * side * dist + tan * ((float)rng.NextDouble() * 4f - 2f);
                     float rs = 0.8f + (float)rng.NextDouble() * 0.8f;
                     var rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);

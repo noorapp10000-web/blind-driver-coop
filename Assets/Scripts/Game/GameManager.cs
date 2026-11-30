@@ -132,6 +132,7 @@ namespace BlindDriver.Game
             groundMat.color = th.groundTint; roadMat.color = th.roadTint;
             groundMat.mainTexture = Resources.Load<Texture2D>("Tex/" + th.ground);
             roadMat.mainTexture = Resources.Load<Texture2D>("Tex/" + th.road);
+            CarVisual.Lights = th.sky.r + th.sky.g + th.sky.b < 1.2f || th.fogDensity >= .01f;
             obMat.color = th.obstacle; cpMat.color = th.checkpoint;
             RenderSettings.ambientLight = th.ambient;
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = th.fog;
