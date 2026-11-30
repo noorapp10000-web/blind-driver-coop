@@ -103,6 +103,7 @@ namespace BlindDriver.Game
             return m;
         }
 
+        Light sunLight;
         void SetupCameraAndLight()
         {
             var camGo = new GameObject("MainCamera");
@@ -110,7 +111,7 @@ namespace BlindDriver.Game
             cam.tag = "MainCamera";
             cam.clearFlags = CameraClearFlags.Skybox;
             var lightGo = new GameObject("Sun");
-            var l = lightGo.AddComponent<Light>();
+            var l = lightGo.AddComponent<Light>(); sunLight = l;
             l.type = LightType.Directional;
             l.intensity = 1.25f;
             l.shadows = LightShadows.Soft;
@@ -144,6 +145,7 @@ namespace BlindDriver.Game
             CarVisual.Lights = th.sky.r + th.sky.g + th.sky.b < 1.2f || th.fogDensity >= .01f;
             obMat.color = th.obstacle; cpMat.color = th.checkpoint;
             RenderSettings.ambientLight = th.ambient;
+            if (sunLight != null) { bool des = TrackData.Levels()[levelIdx].theme == 1; sunLight.color = des ? new Color(1f, 0.9f, 0.72f) : Color.white; sunLight.intensity = des ? 1.35f : 1.25f; sunLight.transform.rotation = des ? Quaternion.Euler(38, -35, 0) : Quaternion.Euler(50, -30, 0); }
             cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = th.fog;
             Shader.SetGlobalColor("_BDFogCol", th.fog); Shader.SetGlobalFloat("_BDFogD", th.fogDensity);
 
