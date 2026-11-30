@@ -164,6 +164,7 @@ namespace BlindDriver.Game
                 sun.transform.SetParent(skyDome.transform, false); sun.transform.localPosition = new Vector3(0.18f, 0.2f, 0.42f); sun.transform.localScale = Vector3.one * 0.045f;
                 var sn = new Material(Shader.Find("BlindDriver/FlatLit")); sn.color = new Color(1f, 0.96f, 0.75f); sn.SetFloat("_Emis", 1f); sn.SetFloat("_ZW", 0f); sn.renderQueue = 1001;
                 sun.GetComponent<MeshRenderer>().sharedMaterial = sn; sun.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; sun.SetActive(th.sky.r + th.sky.g + th.sky.b > 1.5f && !th.snow);
+                { var skyTex = Resources.Load<Texture2D>("Sky/sky" + (levelIdx % 12)); if (skyTex != null) { skyTex.wrapMode = TextureWrapMode.Repeat; skyTex.filterMode = FilterMode.Bilinear; sm.mainTexture = skyTex; sun.SetActive(false); } }
             }
             var data = TrackData.Levels()[levelIdx];
             track = new Track(data);
