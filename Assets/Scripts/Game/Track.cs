@@ -241,6 +241,7 @@ namespace BlindDriver.Game
                     gateBar[i].localRotation = Quaternion.Lerp(gateBar[i].localRotation, Quaternion.Euler(0, 0, solid ? 0f : 80f), 0.15f);
                 else if (m.kind == Props.MAnimal || m.kind == Props.MPed)
                     moverGo[i].transform.position = p + Vector3.up * Mathf.Abs(Mathf.Sin(t * 6f + m.phase)) * 0.08f;
+                if (m.kind != Props.MGate && Camera.main != null) { Vector3 cp = Camera.main.transform.position; Vector3 mp = moverGo[i].transform.position; float cdx = cp.x - mp.x, cdz = cp.z - mp.z; if (cdx * cdx + cdz * cdz < 4.5f * 4.5f && Mathf.Abs(cp.y - mp.y) < 4f) moverGo[i].transform.position = new Vector3(mp.x, -60f, mp.z); }
             }
         }
 
