@@ -503,6 +503,7 @@ namespace BlindDriver.Game
             if (navHUD != null) navHUD.SetCheckpoint(nextCheckpoint, track != null ? track.CheckpointCount : 0);
         }
 
+        bool tourMode() { var f = Resources.Load<TextAsset>("demo_focus"); return f != null && f.text.Trim().StartsWith("tour"); }
         bool focusIsWorld() { var f = Resources.Load<TextAsset>("demo_focus"); return f != null && f.text.Trim() == "world"; }
 
         // ---- CI demo/screenshot mode: autopilot a few seconds, capture frames ----
@@ -558,7 +559,7 @@ namespace BlindDriver.Game
             while (true)
             {
                 chTimer += Time.deltaTime;
-                if (chTimer > (focusIsWorld() ? 11f : 20f) && ch < TrackData.Levels().Length)
+                if (chTimer > (focusIsWorld() ? 11f : 20f) && ch < TrackData.Levels().Length && !tourMode())
                 {
                     Debug.Log("[BD-DEMO] chapter " + ch);
                     BuildWorld(ch);
@@ -623,6 +624,23 @@ namespace BlindDriver.Game
                     cam.transform.LookAt(W);
                     cam.fieldOfView = 40f;
                     cam.nearClipPlane = 0.05f;
+                }
+                else if (focus.StartsWith("tour"))
+                {
+                    int tn = 0; int.TryParse(focus.Substring(4), out tn);
+                    if (levelIdx != tn) { BuildWorld(tn); }
+                    float tt2 = Time.time;
+                    track.UpdateMovers(tt2);
+                    var mvs = track.data.movers; int nm = mvs != null ? mvs.Length : 0;
+                    int no = Mathf.Min(track.data.obstacles.Length, 6);
+                    int idxs = ((int)(tt2 / 2.5f)) % (nm + no);
+                    Vector3 tp, ttan;
+                    if (idxs < nm) { tp = track.MoverPos(idxs, tt2, out float yw, out bool sol); track.AtStation(mvs[idxs].s * track.Length, out ttan); }
+                    else { var o = track.data.obstacles[(idxs - nm) * Mathf.Max(1, track.data.obstacles.Length / 6) % track.data.obstacles.Length]; tp = new Vector3(o.x, 0, o.y); track.AtStation(0, out ttan); track.Project(tp, out float ss, out float ll); track.AtStation(ss, out ttan); }
+                    Vector3 rr = new Vector3(ttan.z, 0, -ttan.x);
+                    cam.transform.position = tp - ttan * 9f + rr * 3.5f + Vector3.up * 2.6f;
+                    cam.transform.LookAt(tp + Vector3.up * 0.8f);
+                    cam.fieldOfView = 50f;
                 }
                 else if (focus.StartsWith("open"))
                 {
