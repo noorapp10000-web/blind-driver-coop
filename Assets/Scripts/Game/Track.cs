@@ -142,8 +142,8 @@ namespace BlindDriver.Game
             {
                 var z = data.zones[zi];
                 float s0 = z.f * Length, s1 = s0 + z.len;
-                Color col = z.kind == 0 ? new Color(0.95f, 0.76f, 0.46f, 1f) : z.kind == 1 ? new Color(0.85f, 0.93f, 1f, 0.35f) : z.kind == 2 ? new Color(0.2f, 1f, 0.35f, 0.95f) : new Color(1f, 1f, 1f, 0.95f);
-                var verts = new System.Collections.Generic.List<Vector3>(); var tris = new System.Collections.Generic.List<int>();
+                Color col = z.kind == 0 ? new Color(0.95f, 0.76f, 0.46f, 1f) : z.kind == 1 ? new Color(0.72f, 0.86f, 1f, 0.42f) : z.kind == 2 ? new Color(0.2f, 1f, 0.35f, 0.95f) : new Color(1f, 1f, 1f, 0.95f);
+                var verts = new System.Collections.Generic.List<Vector3>(); var tris = new System.Collections.Generic.List<int>(); var uvs = new System.Collections.Generic.List<Vector2>();
                 float step = z.kind == 2 ? 1.5f : (z.kind == 3 ? 1.6f : 2f);
                 for (float a = s0; a < s1 - 0.01f; a += step)
                 {
@@ -155,12 +155,14 @@ namespace BlindDriver.Game
                     int v0 = verts.Count;
                     float y = 0.05f + z.kind * 0.004f;
                     verts.Add(pa - ra * w + Vector3.up * y); verts.Add(pa + ra * w + Vector3.up * y); verts.Add(pb + rb * w + Vector3.up * y); verts.Add(pb - rb * w + Vector3.up * y);
+                    uvs.Add(new Vector2(a * 0.2f, 0f)); uvs.Add(new Vector2(a * 0.2f, 1f)); uvs.Add(new Vector2(b * 0.2f, 1f)); uvs.Add(new Vector2(b * 0.2f, 0f));
                     tris.AddRange(new[] { v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3, v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2 });
                 }
-                var m = new Mesh(); m.SetVertices(verts); m.SetTriangles(tris, 0); var nrm = new System.Collections.Generic.List<Vector3>(); for (int ni = 0; ni < verts.Count; ni++) nrm.Add(Vector3.up); m.SetNormals(nrm);
+                var m = new Mesh(); m.SetVertices(verts); m.SetTriangles(tris, 0); var nrm = new System.Collections.Generic.List<Vector3>(); for (int ni = 0; ni < verts.Count; ni++) nrm.Add(Vector3.up); m.SetNormals(nrm); m.SetUVs(0, uvs);
                 var go = new GameObject("Zone" + zi, typeof(MeshFilter), typeof(MeshRenderer));
                 go.GetComponent<MeshFilter>().sharedMesh = m;
                 var mat = new Material(shader); mat.color = col;
+                if (z.kind == 1) { mat.mainTexture = Resources.Load<Texture2D>("Tex/PH_snow"); mat.SetFloat("_Det", 1f); } // frozen ruts so the ice zone is not a flat slab
                 go.GetComponent<MeshRenderer>().sharedMaterial = mat;
                 go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 go.transform.SetParent(parent, false);
