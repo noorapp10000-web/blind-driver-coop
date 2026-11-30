@@ -36,6 +36,7 @@ namespace BlindDriver.UI
             cpTxt = UIFactory.Label(parent, "", 42, new Vector2(0.12f, 0.9f), Vector2.zero, Color.cyan);
             dmgTxt = UIFactory.Label(parent, "", 42, new Vector2(0.88f, 0.9f), Vector2.zero, new Color(1f, 0.4f, 0.4f));
             statusTxt = UIFactory.Label(parent, "", 40, new Vector2(0.5f, 0.62f), Vector2.zero, new Color(1f, 0.6f, 0.2f));
+            { var ol = statusTxt.gameObject.AddComponent<Outline>(); ol.effectColor = new Color(0f, 0f, 0f, 0.9f); ol.effectDistance = new Vector2(2.5f, -2.5f); UIFactory.Shadowed(statusTxt); }
 
             // the real wheel photo is the steering control: drag around it to turn it
             var hit = new GameObject("WheelHit", typeof(RectTransform), typeof(Image), typeof(EventTrigger));
