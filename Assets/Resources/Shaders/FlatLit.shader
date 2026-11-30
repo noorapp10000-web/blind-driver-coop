@@ -90,8 +90,8 @@ Shader "BlindDriver/FlatLit"
                     float l2 = dot(tex2D(_MainTex, i.uv * 0.021 + float2(.7,.3)).rgb, W);
                     float l3 = dot(tex2D(_MainTex, i.uv * 5.3 + float2(.2,.9)).rgb, W);
                     float lum = dot(tc.rgb, W) + 0.001;
-                    tc.rgb *= lerp(0.62, 1.38, saturate((l1 * 0.55 + l2 * 0.45) * 1.7));
-                    tc.rgb *= lerp(0.8, 1.2, saturate(l3 * 1.6));
+                    tc.rgb *= lerp(0.78, 1.22, saturate((l1 * 0.55 + l2 * 0.45) * 1.7));
+                    tc.rgb *= lerp(0.88, 1.12, saturate(l3 * 1.6));
                 }
                 float3 col = _Color.rgb * tc.rgb * lit;
                 col = lerp(col, _Color.rgb * lerp(float3(1,1,1), tc.rgb, _TexEm), saturate(_Emis));

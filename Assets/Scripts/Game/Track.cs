@@ -479,7 +479,7 @@ namespace BlindDriver.Game
                 lists[k].Add(new CombineInstance { mesh = pm(pt), transform = Matrix4x4.TRS(pos, rot, scl) });
             };
             var texMatIdx = new Dictionary<Material, int>();
-            System.Func<System.Random, string> RockName = (rr) => { string[] rn = { "namaqualand_boulder_03", "namaqualand_boulder_05", "namaqualand_boulder_03", "namaqualand_boulder_05", "sand_rocks_small_01" }; return rn[rr.Next(rn.Length)]; };
+            System.Func<System.Random, string> RockName = (rr) => { string[] rn = { "namaqualand_boulder_03", "namaqualand_boulder_05", "namaqualand_boulder_03", "namaqualand_boulder_05" }; return rn[rr.Next(rn.Length)]; };
             System.Action<string, Vector3, float, float> addModel = (nm, pos, yaw, scl) =>
             {
                 var parts = Props.PropParts(nm);
@@ -508,7 +508,7 @@ namespace BlindDriver.Game
                     {
                         Vector3 pm0 = (c[i] + fa.p[i - fa.i0]) * 0.5f;
                         float s2i = 1.0f + (float)rng.NextDouble() * 1.4f;
-                        addModel(RockName(rng), pm0 + right * ((float)rng.NextDouble() * 3f - 1.5f) + Vector3.up * 0.1f, (float)rng.NextDouble() * 360f, s2i * 1.1f);
+                        addModel(RockName(rng), pm0 + right * ((float)rng.NextDouble() * 3f - 1.5f) + Vector3.up * 0.1f, (float)rng.NextDouble() * 360f, s2i * 0.55f);
                         continue;
                     }
                     Vector3 p = pbase + right * side * dist + tan * ((float)rng.NextDouble() * 4f - 2f);
@@ -573,8 +573,8 @@ namespace BlindDriver.Game
                         default:
                         {
                             float s2 = (1.5f + (float)rng.NextDouble() * 3.5f) * rs;
-                            string[] bn2 = { "namaqualand_boulder_03", "namaqualand_boulder_05", "sand_rocks_small_01" };
-                            addModel(bn2[rng.Next(bn2.Length)], p + Vector3.up * 0.1f, (float)rng.NextDouble() * 360f, s2 * 0.8f);
+                            string[] bn2 = { "namaqualand_boulder_03", "namaqualand_boulder_05" };
+                            addModel(bn2[rng.Next(bn2.Length)], p + Vector3.up * 0.1f, (float)rng.NextDouble() * 360f, s2 * 0.5f);
                             break;
                         }
                     }
@@ -630,7 +630,7 @@ namespace BlindDriver.Game
                         float sz = 0.5f + (float)rng.NextDouble() * 1.1f; double kk = rng.NextDouble();
                         Color cl = th.snow ? new Color(0.95f, 0.97f, 1f) : (kk < 0.5 ? th.propA * 0.8f : new Color(0.5f, 0.48f, 0.45f)); cl.a = 1f;
                         if (th.props == 4 && kk > 0.5) cl = th.propB;
-                        addModel(RockName(rng), sp + Vector3.up * 0.1f, (float)rng.NextDouble() * 360f, sz * 1.5f);
+                        addModel(RockName(rng), sp + Vector3.up * 0.1f, (float)rng.NextDouble() * 360f, sz * 0.8f);
                     }
                 }
                 // lamp posts near the road for city-like chapters
