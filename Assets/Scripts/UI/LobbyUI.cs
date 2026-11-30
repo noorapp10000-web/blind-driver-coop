@@ -135,11 +135,12 @@ namespace BlindDriver.UI
                 "Characters: Human Fall Flat Player 1 by YourBoy, CC BY 4.0",
                 "Cars (CC BY 4.0): Canyon '75, Lightbody '85, Fairheaven '80, LCT 3000 '95 by Daniel Zhabotinsky",
                 "Mazda Miata by Lexyc16 | Ural 4320 by Ford mondeo | Chevrolet C10 by ROH3D",
-                "Animals (CC BY 4.0): Camel by kdev66 | Cow by Josue Boisvert | Sheep by creosine",
-                "Goat by sambasivarao | Horse by abhayexe",
-                "Road and ground textures: ambientCG.com, CC0",
+                "Animals (CC BY 4.0): Camel by kdev66 | Cow by Josue Boisvert | Sheep by creosine | Goat by sambasivarao | Horse by abhayexe",
+                "Trees (CC BY 4.0): Palm by Next Spring | Saguaro cactus and Norway spruce by PlantCatalog | Birch by evolveduk",
+                "Rocks, props and skies: Poly Haven (polyhaven.com), CC0 1.0",
+                "Road and ground textures: ambientCG.com and Poly Haven, CC0 1.0",
                 "Font: IBM Plex Sans Arabic, SIL Open Font License 1.1",
-                "Sources: sketchfab.com and ambientcg.com"
+                "Full list: CREDITS.md | Sources: sketchfab.com, polyhaven.com, ambientcg.com"
             };
             for (int i = 0; i < lines.Length; i++) { var lt = UIFactory.Label(creditsGroup.transform, lines[i], 23, C, new Vector2(0, 165 - i * 34), new Color(0.9f, 0.92f, 0.97f)); ((RectTransform)lt.transform).sizeDelta = new Vector2(1120, 40); lt.horizontalOverflow = HorizontalWrapMode.Wrap; lt.resizeTextForBestFit = true; lt.resizeTextMaxSize = 23; lt.resizeTextMinSize = 12; }
             UIFactory.BigButton(creditsGroup.transform, "رجوع", C, new Vector2(0, -215), new Vector2(260, 70), new Color(0.35f, 0.38f, 0.48f), () => creditsGroup.SetActive(false));
