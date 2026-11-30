@@ -882,6 +882,22 @@ namespace BlindDriver.Game
                     cam.transform.LookAt(tp + Vector3.up * 0.8f);
                     cam.fieldOfView = 50f;
                 }
+                else if (focus.StartsWith("fork"))
+                {
+                    int fn = 0; int.TryParse(focus.Substring(4), out fn);
+                    if (levelIdx != fn) { BuildWorld(fn); }
+                    track.UpdateMovers(Time.time);
+                    if (track.ForkCount > 0)
+                    {
+                        int fq = ((int)(Time.time / 6f)) % track.ForkCount; int fm = ((int)(Time.time / 3f)) % 2;
+                        float fs = fm == 0 ? track.ForkStartS(fq) : (track.ForkStartS(fq) + track.ForkEndS(fq)) * 0.5f;
+                        Vector3 fp = track.AtStation(fs, out Vector3 ft);
+                        Vector3 fr = new Vector3(ft.z, 0, -ft.x);
+                        cam.transform.position = fp - ft * 12f + Vector3.up * 14f;
+                        cam.transform.LookAt(fp + ft * 14f);
+                        cam.fieldOfView = 65f;
+                    }
+                }
                 else if (focus.StartsWith("open"))
                 {
                     Shader.SetGlobalFloat("_BDClipY", car.ClipWorldY());

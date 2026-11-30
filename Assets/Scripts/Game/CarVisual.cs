@@ -608,6 +608,11 @@ namespace BlindDriver.Game
                 default: BuildCar(r, d, mBody, mTrim, mDark, mChrome, mGlass, mTire, mRim, mWhite, mHead, mAmber, out cs, out cz, out floorY); break;
             }
 
+            if (d.kind == Kind.Model)
+            {   // solid fallback chassis (non-clipped material): stays visible even if the model's shader discards
+                Cube(r, new Vector3(0, 0.5f, 0), new Vector3(1.5f, 0.28f, 3.6f), mBody);
+                Cube(r, new Vector3(0, 0.78f, -0.1f), new Vector3(1.3f, 0.22f, 1.6f), mTrim);
+            }
             BuildBeams(r, d);
             BuildCockpit(r, cs, cz, floorY, mDark, mChrome);
         }

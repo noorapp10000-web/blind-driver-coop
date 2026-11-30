@@ -74,7 +74,7 @@ Shader "BlindDriver/FlatLit"
                 float ndl = saturate(dot(n, L));
                 float sh = SHADOW_ATTENUATION(i);
                 float3 V = normalize(_WorldSpaceCameraPos - i.wpos);
-                float rim = pow(1.0 - saturate(dot(n, V)), 3.0) * 0.25;
+                float rim = pow(1.0 - saturate(dot(n, V)), 3.0) * 0.12;
                 float3 ambient = unity_AmbientSky.rgb * (0.85 + 0.3 * n.y);
                 float3 lit = _LightColor0.rgb * ndl * sh + ambient + rim * unity_AmbientSky.rgb;
                 fixed4 tc = tex2D(_MainTex, i.uv);

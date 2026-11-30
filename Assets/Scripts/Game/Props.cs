@@ -125,15 +125,13 @@ namespace BlindDriver.Game
                     b.Add(PrimitiveType.Cube, W(new Vector3(0.7f, 0.3f, 0.5f)), new Vector3(0.7f, 0.6f, 0.7f), rot * Quaternion.Euler(0, 25, 0), wood);
                     break;
                 case Pothole:
-                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.03f, new Vector3(2.1f, 0.01f, 1.75f), rot, new Color(0.2f, 0.19f, 0.18f));
-                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.04f, new Vector3(1.6f, 0.01f, 1.3f), rot, new Color(0.1f, 0.08f, 0.065f));
-                    for (int k = 0; k < 10; k++)
-                    {
-                        float ang = k * 36f * Mathf.Deg2Rad; float rr = 0.95f + (k % 3) * 0.08f;
-                        Vector3 off = rot * new Vector3(Mathf.Cos(ang) * rr * 1.0f, 0, Mathf.Sin(ang) * rr * 0.8f);
-                        b.Add(PrimitiveType.Sphere, p + off + Vector3.up * 0.1f, new Vector3(0.5f + (k % 2) * 0.2f, 0.3f, 0.4f), rot * Quaternion.Euler(0, k * 40f, 0), k % 2 == 0 ? new Color(0.3f, 0.29f, 0.28f) : new Color(0.17f, 0.16f, 0.16f));
-                    }
-                    b.Add(PrimitiveType.Sphere, p + rot * new Vector3(0.3f, 0.02f, 0.1f), new Vector3(0.7f, 0.08f, 0.5f), rot, new Color(0.03f, 0.03f, 0.035f));
+                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.03f, new Vector3(2.2f, 0.01f, 1.8f), rot, new Color(0.24f, 0.23f, 0.22f));
+                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.04f, new Vector3(1.7f, 0.01f, 1.35f), rot, new Color(0.13f, 0.11f, 0.1f));
+                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.05f, new Vector3(1.1f, 0.01f, 0.85f), rot, new Color(0.04f, 0.035f, 0.03f));
+                    for (int k = 0; k < 7; k++)
+                        b.Add(PrimitiveType.Cube, p + rot * (Quaternion.Euler(0, k * 51f, 0) * new Vector3(0, 0.06f, 1.15f)), new Vector3(0.07f, 0.01f, 0.75f), rot * Quaternion.Euler(0, k * 51f + 8f, 0), new Color(0.03f, 0.03f, 0.03f));
+                    for (int k = 0; k < 6; k++)
+                        b.Add(PrimitiveType.Sphere, p + rot * (Quaternion.Euler(0, k * 60f + 20f, 0) * new Vector3(0, 0.07f, 1.0f)), new Vector3(0.28f, 0.1f, 0.22f), rot, new Color(0.3f, 0.29f, 0.28f));
                     break;
                 case Barrier:
                     b.Add(PrimitiveType.Cube, W(new Vector3(-0.9f, 0.45f, 0)), new Vector3(0.12f, 0.9f, 0.12f), rot, white);
