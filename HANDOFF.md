@@ -38,3 +38,9 @@ Sketchfab CC-BY 4.0: characters (Modular Humanoid Male by joaobaltieri; Human Fa
 - 6-10am full 12-chapter run + perf; 10-12:30 final fixes; 12:45pm hand final APK to the parent (deadline 1:15pm). Priority if short: cars+UI, timed obstacles, branching, puzzles, extras.
 Final report must include perf test (triangles, renderers, memory; caveat emulator fps) and full run result; credits in game and CREDITS.md.
 Recurring: hourly short report to the parent (wake schedule wakeschedule-01M8MQQP5GENE19N4W3NJANVDP belongs to the old agent; the replacement should make its own).
+
+## Update 2:40pm Nov 30
+- main = APK 1 (commit 972ad1c, run 46417882358). Emulator-verified, phone not.
+- batchA branch (not merged): hazards (hammer/fan/crusher/spin), longer chapters, fewer checkpoints, mud event, closer cam, AND forks (TrackData.Fork, Track alts, AtStationL, AddLaneObstacles, BuildAltRoads, BuildForkSigns). Fork compiled (d_tour4 run 46418562766 fatal=0) but NOT visually verified: need a dedicated view of a fork start (chapters >=3).
+- Next: verify fork/hazard close-ups, solid fallback car body, ramps, puzzles, denser world; desert quality-bar chapter by Tue Dec 1 11:00am; final Sat Dec 5 1:15pm.
+- Dispatch: /tmp/dispA.sh "msg" focus (batchA), dl4.sh outname runid.
