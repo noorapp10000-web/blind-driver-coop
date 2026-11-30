@@ -630,21 +630,33 @@ namespace BlindDriver.Game
                 }
             }
             if (data.theme == 1)
-            {   // distant stepped pyramids on the horizon (Egypt)
+            {   // distant real pyramids on the horizon (Egypt): smooth 4-sided mesh with sandstone texture
                 var pr = new System.Random(77);
+                Mesh pyr = null;
+                int pyrMi = -1;
                 for (int q = 0; q < 5; q++)
                 {
                     int ci = Mathf.Clamp((int)((q + 0.5f) / 5f * (c.Length - 2)), 2, c.Length - 2);
                     curChunk = ci / 12; Vector3 tn = TangentAt(ci), rt = new Vector3(tn.z, 0, -tn.x);
                     float sd = (q % 2 == 0 ? 1f : -1f);
                     Vector3 pp = c[ci] + rt * sd * (170f + (float)pr.NextDouble() * 90f);
-                    float bs = 38f + (float)pr.NextDouble() * 30f; int steps = 40;
-                    Color pc = new Color(0.98f, 0.83f, 0.55f);
-                    for (int k = 0; k < steps; k++)
+                    float bs = 60f + (float)pr.NextDouble() * 50f;
+                    if (pyr == null)
                     {
-                        float f = 1f - k / (float)steps; float w2 = bs * f; float hh = bs * 0.85f / steps;
-                        add(PrimitiveType.Cube, pp + Vector3.up * (k * hh + hh * 0.5f), new Vector3(w2, hh * 1.02f, w2), Quaternion.Euler(0, 20f, 0), k % 2 == 0 ? pc : pc * 0.975f);
+                        pyr = new Mesh { name = "pyramid" };
+                        var A = new Vector3(-0.5f, 0, -0.5f); var B = new Vector3(0.5f, 0, -0.5f); var D = new Vector3(0.5f, 0, 0.5f); var E = new Vector3(-0.5f, 0, 0.5f); var X = new Vector3(0, 0.75f, 0);
+                        pyr.vertices = new Vector3[] { A, X, B, B, X, D, D, X, E, E, X, A, D, B, A, A, E, D };
+                        pyr.uv = new Vector2[] { new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
+                        pyr.triangles = new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 };
+                        pyr.RecalculateNormals(); pyr.RecalculateBounds();
+                        var pmat = new Material(Shader.Find("BlindDriver/FlatLit"));
+                        pmat.mainTexture = Resources.Load<Texture2D>("Tex/Rock030");
+                        pmat.color = new Color(1.5f, 1.28f, 0.95f);
+                        mats.Add(pmat); pyrMi = mats.Count - 1;
                     }
+                    int kp = pyrMi + curChunk * 1000;
+                    if (!lists.ContainsKey(kp)) lists[kp] = new List<CombineInstance>();
+                    lists[kp].Add(new CombineInstance { mesh = pyr, transform = Matrix4x4.TRS(pp, Quaternion.Euler(0, 15f + (float)pr.NextDouble() * 30f, 0), new Vector3(bs, bs, bs)) });
                 }
             }
             // distant rolling hills so the horizon is not flat
