@@ -454,6 +454,7 @@ namespace BlindDriver.Game
             UpdateHudAndCamera();
         }
 
+        Transform propRow; float[] propSize = new float[32]; float[] propMidY = new float[32];
         float mudNext; bool[] warned; int startIdxAR = 0; bool autoRun; int arSwaps; float arLastLog;
         float AutoSteer()
         {
@@ -914,6 +915,31 @@ namespace BlindDriver.Game
                     cam.transform.position = zp + (front ? zr * 5f + Vector3.up * 1.6f : zt * 5f + Vector3.up * 1.6f);
                     cam.transform.LookAt(zp + Vector3.up * ((za == 0 || za == 4) ? 1.5f : 0.9f));
                     cam.fieldOfView = 50f;
+                }
+                else if (focus == "props")
+                {
+                    if (levelIdx != 1) { BuildWorld(1); }
+                    string[] pn = { "concrete_road_barrier", "old_tyre", "namaqualand_boulder_03", "namaqualand_boulder_05", "sand_rocks_small_01", "quiver_tree_01", "quiver_tree_02", "sledgehammer_01", "wooden_hammer_01", "street_lamp_01", "wooden_crate_01", "barrel_03", "metal_jerrycan", "wild_rooibos_bush", "dead_quiver_trunk", "utility_box_01" };
+                    if (propRow == null)
+                    {
+                        propRow = new GameObject("PropRow").transform;
+                        for (int q = 0; q < pn.Length; q++)
+                        {
+                            var holder = new GameObject(pn[q]); holder.transform.SetParent(propRow, false);
+                            holder.transform.position = new Vector3(2000f + q * 12f, 0, 2000f);
+                            foreach (var pt in Props.PropParts(pn[q])) { var g2 = new GameObject("p"); g2.transform.SetParent(holder.transform, false); g2.AddComponent<MeshFilter>().sharedMesh = pt.mesh; g2.AddComponent<MeshRenderer>().sharedMaterial = pt.mat; }
+                            var bb = new Bounds(); bool fb = true; foreach (var mf in holder.GetComponentsInChildren<MeshFilter>()) { if (fb) { bb = mf.sharedMesh.bounds; fb = false; } else bb.Encapsulate(mf.sharedMesh.bounds); }
+                            holder.transform.position += new Vector3(0, -bb.min.y, 0);
+                            propSize[q] = Mathf.Max(bb.size.x, bb.size.y, bb.size.z); propMidY[q] = bb.size.y * 0.5f;
+                        }
+                        var gp = GameObject.CreatePrimitive(PrimitiveType.Plane); gp.transform.position = new Vector3(2000f + 90f, -0.02f, 2000f); gp.transform.localScale = new Vector3(40, 1, 6);
+                        var gm = new Material(Shader.Find("BlindDriver/FlatLit")); gm.mainTexture = Resources.Load<Texture2D>("Tex/Ground054"); gm.mainTextureScale = new Vector2(60, 9); gm.color = new Color(2.5f, 2.15f, 1.75f); gp.GetComponent<Renderer>().sharedMaterial = gm;
+                    }
+                    int pi2 = ((int)(Time.time / 3f)) % pn.Length;
+                    Vector3 pc = new Vector3(2000f + pi2 * 12f, propMidY[pi2], 2000f);
+                    float ang = Time.time * 0.5f; float dist2 = Mathf.Max(1.2f, propSize[pi2] * 1.7f);
+                    cam.transform.position = pc + new Vector3(Mathf.Sin(ang), 0.25f, -Mathf.Cos(ang)) * dist2;
+                    cam.transform.LookAt(pc); cam.fieldOfView = 45f;
                 }
                 else if (focus.StartsWith("tour"))
                 {
