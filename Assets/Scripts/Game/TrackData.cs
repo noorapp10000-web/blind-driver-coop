@@ -79,7 +79,7 @@ namespace BlindDriver.Game
             uint seed = (uint)(1234567 + ch * 7919);
             System.Func<float> rnd = () => { seed = seed * 1664525u + 1013904223u; return ((seed >> 8) & 0xFFFF) / 65535f; };
             float k = Mathf.Clamp01(ch / 11f);                       // 0..1 difficulty
-            int n = 16 + ch * 2;
+            int n = 24 + ch * 3;
             float step = 17f - 3f * k;
             float amp = 22f + 26f * k;               // degrees per step
             float width = 6.4f - 2.0f * k;
