@@ -253,13 +253,13 @@ namespace BlindDriver.Game
                 Color fur = new Color(0.8f, 0.62f, 0.38f), furD = new Color(0.66f, 0.5f, 0.3f);
                 Pr(r, PrimitiveType.Capsule, new Vector3(0, 1.45f, 0), new Vector3(0.85f, 0.95f, 0.85f), fur, new Vector3(90, 0, 0));
                 Pr(r, PrimitiveType.Sphere, new Vector3(0, 2.05f, -0.15f), new Vector3(0.6f, 0.7f, 0.65f), fur);
-                Limb(r, new Vector3(0, 1.6f, 0.75f), new Vector3(0, 2.55f, 1.2f), 0.3f, fur);
-                Pr(r, PrimitiveType.Sphere, new Vector3(0, 2.62f, 1.3f), new Vector3(0.34f, 0.32f, 0.5f), fur);
-                Pr(r, PrimitiveType.Sphere, new Vector3(0, 2.52f, 1.62f), new Vector3(0.24f, 0.22f, 0.28f), furD);
-                Pr(r, PrimitiveType.Sphere, new Vector3(-0.16f, 2.7f, 1.38f), new Vector3(0.07f, 0.07f, 0.05f), dark);
-                Pr(r, PrimitiveType.Sphere, new Vector3(0.16f, 2.7f, 1.38f), new Vector3(0.07f, 0.07f, 0.05f), dark);
-                Pr(r, PrimitiveType.Sphere, new Vector3(-0.14f, 2.82f, 1.1f), new Vector3(0.1f, 0.18f, 0.08f), furD);
-                Pr(r, PrimitiveType.Sphere, new Vector3(0.14f, 2.82f, 1.1f), new Vector3(0.1f, 0.18f, 0.08f), furD);
+                Limb(r, new Vector3(0, 1.55f, 0.7f), new Vector3(0, 2.2f, 1.2f), 0.45f, fur);
+                Pr(r, PrimitiveType.Sphere, new Vector3(0, 2.28f, 1.33f), new Vector3(0.4f, 0.36f, 0.55f), fur);
+                Pr(r, PrimitiveType.Sphere, new Vector3(0, 2.15f, 1.68f), new Vector3(0.3f, 0.26f, 0.32f), furD);
+                Pr(r, PrimitiveType.Sphere, new Vector3(-0.19f, 2.38f, 1.45f), new Vector3(0.07f, 0.07f, 0.05f), dark);
+                Pr(r, PrimitiveType.Sphere, new Vector3(0.19f, 2.38f, 1.45f), new Vector3(0.07f, 0.07f, 0.05f), dark);
+                Pr(r, PrimitiveType.Sphere, new Vector3(-0.17f, 2.5f, 1.15f), new Vector3(0.1f, 0.18f, 0.08f), furD);
+                Pr(r, PrimitiveType.Sphere, new Vector3(0.17f, 2.5f, 1.15f), new Vector3(0.1f, 0.18f, 0.08f), furD);
                 Limb(r, new Vector3(0, 1.5f, -0.95f), new Vector3(0, 0.9f, -1.2f), 0.08f, furD);
                 foreach (float sx in new[] { -0.32f, 0.32f })
                     foreach (float sz in new[] { -0.7f, 0.7f })
