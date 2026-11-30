@@ -152,7 +152,7 @@ namespace BlindDriver.Game
             {
                 var gt = new Texture2D(2, 64, TextureFormat.RGBA32, false); gt.wrapMode = TextureWrapMode.Clamp;
                 Color top = new Color(0.22f, 0.5f, 0.92f), hor = new Color(0.98f, 0.86f, 0.66f);
-                for (int y = 0; y < 64; y++) { float v = y / 63f; Color cc = v < 0.5f ? hor : Color.Lerp(hor, top, Mathf.Pow(Mathf.Clamp01((v - 0.5f) * 2f), 0.6f)); for (int x = 0; x < 2; x++) gt.SetPixel(x, y, cc); }
+                for (int y = 0; y < 64; y++) { float v = y / 63f; Color cc = v < 0.5f ? hor : Color.Lerp(hor, top, Mathf.Pow(Mathf.Clamp01((v - 0.5f) * 2f), 0.3f)); for (int x = 0; x < 2; x++) gt.SetPixel(x, y, cc); }
                 gt.Apply();
                 skyDome = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(skyDome.GetComponent<Collider>());
                 skyDome.transform.localScale = Vector3.one * 120f;
