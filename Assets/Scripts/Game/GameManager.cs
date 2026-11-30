@@ -431,7 +431,8 @@ namespace BlindDriver.Game
                         if (leftOk && (!rightOk || Mathf.Abs(left - plat) < Mathf.Abs(right - plat))) want = left; else if (rightOk) want = right; else want = olat > 0 ? -hw : hw;
                     }
                 }
-            return Mathf.Clamp(-(plat - want) * 0.2f, -1f, 1f);
+            Vector3 atan; track.AtStation(ps + 8f, out atan); float dh = Mathf.DeltaAngle(sim.heading, Mathf.Atan2(atan.x, atan.z) * Mathf.Rad2Deg);
+            return Mathf.Clamp(dh * 0.05f - (plat - want) * 0.1f, -1f, 1f);
         }
 
         void AutoNext_() { StartCoroutine(AutoNext()); }
