@@ -21,7 +21,7 @@ namespace BlindDriver.Game
         };
 
         // car per chapter (indexes into CarVisual.Vehicles) and its Arabic name
-        static readonly int[] chapterCar = { 0, 6, 1, 3, 1, 5, 2, 4, 0, 3, 6, 4 };
+        static readonly int[] chapterCar = { 0, 6, 5, 3, 1, 0, 2, 4, 0, 3, 6, 4 };
         public static int VehicleFor(int ch) { return chapterCar[ch < 0 ? 0 : (ch >= chapterCar.Length ? chapterCar.Length - 1 : ch)]; }
         public static string VehicleName(int veh)
         {
