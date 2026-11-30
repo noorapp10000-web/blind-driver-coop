@@ -427,6 +427,18 @@ namespace BlindDriver.Game
             go.transform.SetParent(parent, false);
         }
 
+        // unit square-base pyramid: base 1x1 at y=0, apex y=0.75, flat faces, uv 0..1 per side
+        static Mesh PyramidMesh()
+        {
+            var pyr = new Mesh { name = "pyramid" };
+            var A = new Vector3(-0.5f, 0, -0.5f); var B = new Vector3(0.5f, 0, -0.5f); var D = new Vector3(0.5f, 0, 0.5f); var E = new Vector3(-0.5f, 0, 0.5f); var X = new Vector3(0, 0.75f, 0);
+            pyr.vertices = new Vector3[] { A, X, B, B, X, D, D, X, E, E, X, A, D, B, A, A, E, D };
+            pyr.uv = new Vector2[] { new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
+            pyr.triangles = new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 };
+            pyr.RecalculateNormals(); pyr.RecalculateBounds();
+            return pyr;
+        }
+
         // roadside scenery, batched into a few meshes (cheap on mid-range phones)
         void BuildProps(Transform parent, Theme th, float hw)
         {
@@ -480,6 +492,7 @@ namespace BlindDriver.Game
             {
                 addModelV(nm, pos, yaw, Vector3.one * scl);
             };
+            Mesh tentM = null; int tentMi = -1;
             Color trunk = new Color(0.32f, 0.22f, 0.13f);
             for (int i = 4; i < c.Length - 1; i += (data.theme == 1 || th.props == 2 || th.props == 3 || th.props == 4 ? 2 : 4))
             {
@@ -542,9 +555,19 @@ namespace BlindDriver.Game
                                 add(PrimitiveType.Cube, p + new Vector3(0, 5.6f, 0), new Vector3(6f, 0.5f, 1.4f), Quaternion.identity, sand2);
                             }
                             else
-                            {   // bedouin tent
-                                add(PrimitiveType.Cube, p + Vector3.up * 1.1f, new Vector3(3.4f, 2.2f, 2.6f), rot, new Color(0.7f, 0.22f, 0.15f));
-                                add(PrimitiveType.Cube, p + Vector3.up * 2.4f, new Vector3(3.8f, 0.3f, 3f), rot, new Color(0.9f, 0.85f, 0.7f));
+                            {   // bedouin tent: sadu-striped fabric body + ridged roof
+                                if (tentM == null)
+                                {
+                                    tentM = PyramidMesh();
+                                    var tm2 = new Material(Shader.Find("BlindDriver/FlatLit"));
+                                    tm2.mainTexture = Resources.Load<Texture2D>("Tex/tent_sadu");
+                                    tm2.color = new Color(1f, 0.97f, 0.94f);
+                                    mats.Add(tm2); tentMi = mats.Count - 1;
+                                }
+                                int kt = tentMi + curChunk * 1000;
+                                if (!lists.ContainsKey(kt)) lists[kt] = new List<CombineInstance>();
+                                lists[kt].Add(new CombineInstance { mesh = pm(PrimitiveType.Cube), transform = Matrix4x4.TRS(p + Vector3.up * 0.8f, rot, new Vector3(3.4f, 1.6f, 2.6f)) });
+                                lists[kt].Add(new CombineInstance { mesh = tentM, transform = Matrix4x4.TRS(p + Vector3.up * 1.6f, rot * Quaternion.Euler(0, 90, 0), new Vector3(3.0f, 1.9f, 4.2f)) });
                             }
                             break;
                         }
@@ -643,12 +666,7 @@ namespace BlindDriver.Game
                     float bs = 60f + (float)pr.NextDouble() * 50f;
                     if (pyr == null)
                     {
-                        pyr = new Mesh { name = "pyramid" };
-                        var A = new Vector3(-0.5f, 0, -0.5f); var B = new Vector3(0.5f, 0, -0.5f); var D = new Vector3(0.5f, 0, 0.5f); var E = new Vector3(-0.5f, 0, 0.5f); var X = new Vector3(0, 0.75f, 0);
-                        pyr.vertices = new Vector3[] { A, X, B, B, X, D, D, X, E, E, X, A, D, B, A, A, E, D };
-                        pyr.uv = new Vector2[] { new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0.5f, 1), new Vector2(1, 0), new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(0, 1), new Vector2(1, 1), new Vector2(1, 0) };
-                        pyr.triangles = new int[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17 };
-                        pyr.RecalculateNormals(); pyr.RecalculateBounds();
+                        pyr = PyramidMesh();
                         var pmat = new Material(Shader.Find("BlindDriver/FlatLit"));
                         pmat.mainTexture = Resources.Load<Texture2D>("Tex/Rock030");
                         pmat.color = new Color(1.5f, 1.28f, 0.95f);
