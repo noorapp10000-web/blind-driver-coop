@@ -43,10 +43,9 @@
 - Ground/road textures: Gravelly Sand and Asphalt 02, Poly Haven (CC0), https://polyhaven.com/a/coast_sand_01 , https://polyhaven.com/a/asphalt_02
 
 ## Sketchfab models (CC BY 4.0), decimated for mobile
-- Palm Tree Hibrid [FREE] by 3D Environment Artist Shop - https://sketchfab.com/3d-models/103453c0e14e496c9265b095b22b68c5
-- Realistic HD Date palm (17/78) by PlantCatalog - https://sketchfab.com/3d-models/9a6e53a3c4a94c3c8144492709fca607
-- Realistic HD Canary Island date palm (31/40) by PlantCatalog - https://sketchfab.com/3d-models/622ffb9dc2904166a1b6f58de6cee854
 - Realistic HD Saguaro cactus (28/30) by PlantCatalog - https://sketchfab.com/3d-models/386db8a965c443c390b91e2cc2528c7c
 
 ### More Poly Haven ground textures (CC0)
 - Grass Ground, Grass Path 2, Rocks Ground 02, Burned Ground 01, Snow 01, Square Cobblestone, Concrete Rock Path - https://polyhaven.com/textures
+- Realistic Palm Tree Free by Next Spring - https://sketchfab.com/3d-models/39052ea764c945858449e699318efa53
+- Realistic Palm Tree 4 Free by Next Spring - https://sketchfab.com/3d-models/917c18d6b2d04d33950dea6e20bc074f
