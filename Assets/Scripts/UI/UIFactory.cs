@@ -9,7 +9,7 @@ namespace BlindDriver.UI
     public static class UIFactory
     {
         static Font f;
-        public static Font DefaultFont { get { if (f == null) f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); return f; } }
+        public static Font DefaultFont { get { if (f == null) { f = Resources.Load<Font>("Fonts/Tajawal-Bold"); if (f == null) f = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); } return f; } }
 
         public static Canvas EnsureCanvas()
         {

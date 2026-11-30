@@ -3,3 +3,4 @@
 - Character model: "Modular Humanoid Characters | Male (Free demo)" by joaobaltieri, Sketchfab, CC BY 4.0. https://sketchfab.com/3d-models/modular-humanoid-characters-male-free-demo-dd4cb5e8d0e74cd9b05c44b0f738d2d9 . Split into parts, finger pose baked, recolored.
 - Road and ground textures: ambientCG (https://ambientcg.com), CC0 1.0: Asphalt031, Asphalt026C, Concrete034, Grass001, Grass004, Gravel023, Ground037, Ground054, PavingStones070, Rock030, Snow006.
 - Cars (Sketchfab, CC BY 4.0): Canyon '75 taxi, Lightbody Lifted '85 pickup, Fairheaven '80 police, LCT 3000 '95 truck by Daniel Zhabotinsky; Mazda Miata by Lexyc16; Ural 4320 fire truck by Ford mondeo; Chevrolet C10 by ROH3D.
+- Font: Tajawal by Boutros Fonts / Mohamed Gaber, SIL Open Font License 1.1.
