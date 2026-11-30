@@ -25,12 +25,12 @@ namespace BlindDriver.UI
             var parent = root.transform;
 
             Color pill = new Color(0.04f, 0.05f, 0.09f, 0.55f);
-            UIFactory.RoundPanel(parent, new Vector2(0.5f, 0.945f), Vector2.zero, new Vector2(900, 76), pill, false);
+            UIFactory.RoundPanel(parent, new Vector2(0.5f, 0.955f), Vector2.zero, new Vector2(900, 66), pill, false);
             UIFactory.RoundPanel(parent, new Vector2(0.5f, 0.775f), Vector2.zero, new Vector2(190, 118), pill, false);
             UIFactory.RoundPanel(parent, new Vector2(0.12f, 0.9f), Vector2.zero, new Vector2(210, 66), pill, false);
             UIFactory.RoundPanel(parent, new Vector2(0.88f, 0.9f), Vector2.zero, new Vector2(250, 66), pill, false);
             UIFactory.Shadowed(UIFactory.Label(parent, "كم/س", 24, new Vector2(0.5f, 0.735f), Vector2.zero, new Color(0.88f, 0.93f, 1f)));
-            UIFactory.Label(parent, "انت شايف الطريق - وجّه صاحبك!", 40, new Vector2(0.5f, 0.945f), Vector2.zero, new Color(1f, 0.85f, 0.3f));
+            UIFactory.Label(parent, "انت شايف الطريق - وجّه صاحبك!", 38, new Vector2(0.5f, 0.955f), Vector2.zero, new Color(1f, 0.85f, 0.3f));
 
             speedTxt = UIFactory.Label(parent, "0", 64, new Vector2(0.5f, 0.795f), Vector2.zero, Color.white);
             cpTxt = UIFactory.Label(parent, "", 42, new Vector2(0.12f, 0.9f), Vector2.zero, Color.cyan);

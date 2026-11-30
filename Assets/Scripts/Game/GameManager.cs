@@ -115,7 +115,7 @@ namespace BlindDriver.Game
             l.type = LightType.Directional;
             l.intensity = 1.25f;
             l.shadows = LightShadows.Soft;
-            l.shadowStrength = 0.75f;
+            l.shadowStrength = 0.42f;
             l.shadowBias = 0.05f;
             l.shadowNormalBias = 0.4f;
             QualitySettings.shadows = ShadowQuality.All;
