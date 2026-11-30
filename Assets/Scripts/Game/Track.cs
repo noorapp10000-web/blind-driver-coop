@@ -561,26 +561,19 @@ namespace BlindDriver.Game
                         }
                         case 2:
                         {
-                            float h = 5f + (float)rng.NextDouble() * 5f;
-                            add(PrimitiveType.Cylinder, p + Vector3.up * 0.8f, new Vector3(0.4f, 0.8f, 0.4f), rot, trunk);
-                            for (int l = 0; l < 3; l++)
-                            {
-                                float lw = (3.6f - l * 0.9f) * rs;
-                                add(PrimitiveType.Sphere, p + Vector3.up * (1.8f + l * h * 0.22f), new Vector3(lw, h * 0.34f, lw), rot, l == 2 && th.snow ? th.propB : th.propA);
-                            }
+                            addModel("spruceA", p, (float)rng.NextDouble() * 360f, (4.5f + (float)rng.NextDouble() * 3.5f) * rs);
                             break;
                         }
                         case 3:
                         {
-                            float h = 3.5f + (float)rng.NextDouble() * 2f;
-                            add(PrimitiveType.Cylinder, p + Vector3.up * h / 2f, new Vector3(0.5f, h / 2f, 0.5f), rot, trunk);
-                            add(PrimitiveType.Sphere, p + Vector3.up * (h + 1.5f), new Vector3(4.5f * rs, 4f * rs, 4.5f * rs), rot, th.propA);
+                            addModel("birchA", p, (float)rng.NextDouble() * 360f, (0.8f + (float)rng.NextDouble() * 0.6f) * rs);
                             break;
                         }
                         default:
                         {
                             float s2 = (1.5f + (float)rng.NextDouble() * 3.5f) * rs;
-                            add(PrimitiveType.Sphere, p + Vector3.up * s2 * 0.3f, new Vector3(s2 * 1.6f, s2, s2 * 1.3f), rot, rng.NextDouble() < 0.7 ? th.propA : th.propB);
+                            string[] bn2 = { "namaqualand_boulder_03", "namaqualand_boulder_05", "sand_rocks_small_01" };
+                            addModel(bn2[rng.Next(bn2.Length)], p + Vector3.up * 0.1f, (float)rng.NextDouble() * 360f, s2 * 0.8f);
                             break;
                         }
                     }
