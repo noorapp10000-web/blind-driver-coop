@@ -75,6 +75,30 @@ namespace BlindDriver.UI
             trig.triggers.Add(up);
         }
 
+        static Sprite MudBlob(int seed)
+        {
+            int N = 128; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false); tex.wrapMode = TextureWrapMode.Clamp;
+            var r = new System.Random(seed);
+            float[] ph = new float[5], am = new float[5]; for (int k = 0; k < 5; k++) { ph[k] = (float)r.NextDouble() * 6.28f; am[k] = 0.10f / (k + 1) + 0.02f; }
+            float[] dx = { (float)r.NextDouble() * 0.5f - 0.25f, (float)r.NextDouble() * 0.5f - 0.25f };
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+            {
+                float u = (x - N * 0.5f) / (N * 0.5f), v = (y - N * 0.42f) / (N * 0.5f);
+                float d = Mathf.Sqrt(u * u + v * v), ang = Mathf.Atan2(v, u);
+                float rad = 0.62f; for (int k = 0; k < 5; k++) rad += am[k] * Mathf.Sin(ang * (k + 2) + ph[k]);
+                float inside = rad - d;
+                // drips downward
+                float drip = 0f; for (int q = 0; q < 2; q++) { float cx = dx[q] * 0.8f; float w = 0.07f + 0.03f * q; if (Mathf.Abs(u - cx) < w && v < 0f && v > -0.95f + 0.3f * q) drip = Mathf.Max(drip, 0.02f); }
+                float a = Mathf.Clamp01((inside + drip) * 28f);
+                float shade = Mathf.Clamp01(0.5f + inside * 1.2f);
+                Color c = Color.Lerp(new Color(0.22f, 0.13f, 0.06f), new Color(0.42f, 0.28f, 0.14f), shade);
+                if (u * 0.9f + v * 0.9f > 0.25f && inside > 0.05f) c = Color.Lerp(c, new Color(0.6f, 0.45f, 0.28f), 0.35f);
+                tex.SetPixel(x, y, new Color(c.r, c.g, c.b, a));
+            }
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f));
+        }
+
         GameObject mudRoot; CanvasGroup mudCg; float mudT, mudDur;
         public void Mud(float dur)
         {
@@ -84,11 +108,15 @@ namespace BlindDriver.UI
             var mr = (RectTransform)mudRoot.transform; mr.anchorMin = Vector2.zero; mr.anchorMax = Vector2.one; mr.offsetMin = mr.offsetMax = Vector2.zero;
             mudCg = mudRoot.GetComponent<CanvasGroup>(); mudCg.blocksRaycasts = false; mudCg.interactable = false;
             var rnd = new System.Random((int)(Time.realtimeSinceStartup * 100f));
-            for (int i = 0; i < 9; i++)
+            for (int i = 0; i < 8; i++)
             {
-                float w = 130 + rnd.Next(0, 170), h = w * (0.7f + (float)rnd.NextDouble() * 0.5f);
-                var b = UIFactory.RoundPanel(mudRoot.transform, new Vector2(0.5f, 0.5f), new Vector2(rnd.Next(-560, 560), rnd.Next(-40, 220)), new Vector2(w, h), new Color(0.30f + 0.06f * (float)rnd.NextDouble(), 0.19f, 0.09f, 0.93f), false);
-                foreach (var im in b.GetComponentsInChildren<Image>()) im.raycastTarget = false;
+                float w = 150 + rnd.Next(0, 190);
+                var go = new GameObject("Splat", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(mudRoot.transform, false);
+                var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+                rt.anchoredPosition = new Vector2(rnd.Next(-560, 560), rnd.Next(-30, 230)); rt.sizeDelta = new Vector2(w, w * 1.25f);
+                var im = go.GetComponent<Image>(); im.sprite = MudBlob(rnd.Next()); im.raycastTarget = false;
+                im.color = new Color(1f, 1f, 1f, 0.96f);
             }
             mudT = mudDur = dur;
         }
