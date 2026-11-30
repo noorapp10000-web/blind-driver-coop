@@ -24,9 +24,9 @@ namespace BlindDriver.UI
             rr.offsetMin = rr.offsetMax = Vector2.zero;
             var parent = root.transform;
 
-            UIFactory.Label(parent, "انت شايف الطريق - وجّه صاحبك!", 22, new Vector2(0.5f, 0.975f), Vector2.zero, new Color(1f, 0.85f, 0.3f));
+            UIFactory.Label(parent, "انت شايف الطريق - وجّه صاحبك!", 22, new Vector2(0.5f, 0.945f), Vector2.zero, new Color(1f, 0.85f, 0.3f));
 
-            speedTxt = UIFactory.Label(parent, "0", 56, new Vector2(0.5f, 0.88f), Vector2.zero, Color.white);
+            speedTxt = UIFactory.Label(parent, "0", 56, new Vector2(0.5f, 0.84f), Vector2.zero, Color.white);
             cpTxt = UIFactory.Label(parent, "", 30, new Vector2(0.12f, 0.9f), Vector2.zero, Color.cyan);
             dmgTxt = UIFactory.Label(parent, "", 30, new Vector2(0.88f, 0.9f), Vector2.zero, new Color(1f, 0.4f, 0.4f));
             statusTxt = UIFactory.Label(parent, "", 40, new Vector2(0.5f, 0.62f), Vector2.zero, new Color(1f, 0.6f, 0.2f));

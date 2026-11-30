@@ -46,7 +46,7 @@ namespace BlindDriver.UI
             Rect(root, "BarLine", new Vector2(0.5f, 1f), new Vector2(0, -96), new Vector2(4000, 3), null, new Color(0.75f, 0.77f, 0.82f, 0.9f)).pivot = new Vector2(0.5f, 1f);
 
             // speedometer (sits in the bar, dial overhangs below it a little)
-            var drt = Rect(root, "Dial", new Vector2(0.5f, 1f), new Vector2(0, -78), new Vector2(190, 190), Spr(MakeDial()), Color.white);
+            var drt = Rect(root, "Dial", new Vector2(0.5f, 1f), new Vector2(0, -100), new Vector2(190, 190), Spr(MakeDial()), Color.white);
             for (int i = 0; i <= 6; i++)
             {
                 float ang = (-135f + i / 6f * 270f) * Mathf.Deg2Rad;
@@ -59,10 +59,10 @@ namespace BlindDriver.UI
             speedTxt = UIFactory.Label(drt, "0", 34, new Vector2(0.5f, 0.5f), new Vector2(0, -42), Color.white);
             UIFactory.Label(drt, "km/h", 13, new Vector2(0.5f, 0.5f), new Vector2(0, -66), new Color(0.6f, 0.62f, 0.68f));
 
-            UIFactory.Label(root, "انت السواق - مش شايف الطريق!", 20, new Vector2(0.2f, 0.965f), Vector2.zero, new Color(1f, 0.85f, 0.3f));
-            cpTxt = UIFactory.Label(root, "", 26, new Vector2(0.2f, 0.915f), Vector2.zero, Color.cyan);
-            dmgTxt = UIFactory.Label(root, "العربية", 18, new Vector2(0.82f, 0.965f), Vector2.zero, Color.white);
-            var dmgBg = UIFactory.Panel(root, new Vector2(0.82f, 0.925f), new Vector2(200, 16), new Color(0.12f, 0.12f, 0.14f));
+            UIFactory.Label(root, "انت السواق - مش شايف الطريق!", 20, new Vector2(0.2f, 0.945f), Vector2.zero, new Color(1f, 0.85f, 0.3f));
+            cpTxt = UIFactory.Label(root, "", 26, new Vector2(0.2f, 0.885f), Vector2.zero, Color.cyan);
+            dmgTxt = UIFactory.Label(root, "العربية", 18, new Vector2(0.82f, 0.945f), Vector2.zero, Color.white);
+            var dmgBg = UIFactory.Panel(root, new Vector2(0.82f, 0.9f), new Vector2(200, 16), new Color(0.12f, 0.12f, 0.14f));
             dmgFill = UIFactory.Panel(dmgBg, new Vector2(0, 0.5f), new Vector2(200, 16), new Color(0.2f, 0.9f, 0.3f));
             dmgFill.pivot = new Vector2(0, 0.5f); dmgFill.anchoredPosition = Vector2.zero;
             statusTxt = UIFactory.Label(root, "", 34, new Vector2(0.5f, 0.66f), Vector2.zero, new Color(1f, 0.6f, 0.2f));

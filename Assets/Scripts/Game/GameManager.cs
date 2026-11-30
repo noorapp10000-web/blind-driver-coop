@@ -264,7 +264,7 @@ namespace BlindDriver.Game
             remoteTh = 0; remoteBr = 0; remoteGear = 1;
             SetupHud();
             NL("SwapRoles after=" + myRole + " drvThrottle=" + (driverHUD != null ? driverHUD.Throttle : -1f) + " remoteTh=" + remoteTh);
-            SetStatus("تبديل الأدوار!! 🔄");
+            SetStatus("تبديل الأدوار!!");
             audio_.Beep();
             CancelInvoke(nameof(ClearStatus));
             Invoke(nameof(ClearStatus), 2.2f);
@@ -327,7 +327,7 @@ namespace BlindDriver.Game
             }
             else if (kind == "crash" && !Master) { audio_.Crash(30); SetStatus("خبطنا!!"); }
             else if (kind == "swap" && !Master) { nextCheckpoint++; UpdateCpHud(); SwapRoles(); }
-            else if (kind == "finish" && !Master) { phase = Phase.Finished; audio_.Win(); SetStatus("وصلنا!! 🏁"); ShowNext(); }
+            else if (kind == "finish" && !Master) { phase = Phase.Finished; audio_.Win(); SetStatus("وصلنا!!"); ShowNext(); }
             else if (kind == "restart") { BeginCountdown(); }
         }
 
@@ -423,7 +423,7 @@ namespace BlindDriver.Game
                         phase = Phase.Finished;
                         finishTime = raceTime;
                         audio_.Win();
-                        SetStatus("وصلنا!! 🏁");
+                        SetStatus("وصلنا!!");
                         net.Send(MsgEvent.Of("finish"));
                         ShowNext();
                     }
@@ -496,7 +496,7 @@ namespace BlindDriver.Game
         void ShowNext()
         {
             string time = finishTime > 0 ? finishTime.ToString("0.0") + " ثانية" : "";
-            SetStatus("وصلنا!! 🏁 " + time);
+            SetStatus("وصلنا!!  " + time);
             var c = canvas.transform;
             UIFactory.BigButton(c, levelIdx + 1 < TrackData.Levels().Length ? "اللفة الجاية" : "العب تاني",
                 new Vector2(0.5f, 0.4f), Vector2.zero, new Vector2(420, 100), new Color(0.15f, 0.5f, 0.8f), () =>
@@ -524,9 +524,22 @@ namespace BlindDriver.Game
         bool focusIsWorld() { var f = Resources.Load<TextAsset>("demo_focus"); return f != null && f.text.Trim() == "world"; }
 
         // ---- CI demo/screenshot mode: autopilot a few seconds, capture frames ----
+        System.Collections.IEnumerator UiRun()
+        {
+            lobby.Show();
+            while (Time.time < 28f) yield return null;
+            lobby.ShowCode("4821"); lobby.ShowRolePick(true); lobby.ShowStatus("صاحبك دخل! اختاروا الأدوار");
+            while (Time.time < 40f) yield return null;
+            lobby.MarkRole("wheel"); lobby.ShowStatus("مستني صاحبك يختار...");
+            while (Time.time < 47f) yield return null;
+            lobby.OpenCredits(true);
+            while (true) yield return null;
+        }
+
         System.Collections.IEnumerator DemoRun()
         {
             Debug.Log("[BD-DEMO] start");
+            { var uf = Resources.Load<TextAsset>("demo_focus"); if (uf != null && uf.text.Trim() == "ui") { yield return UiRun(); yield break; } }
             { var nf = Resources.Load<TextAsset>("demo_focus"); if (nf != null && nf.text.Trim() == "nettest") { netTest = true; yield return null; EnsureNet(); NL("creating room"); net.Send(new MsgCreate()); yield break; } }
             Shader.SetGlobalFloat("_BDClipY", 1e9f);
             cam.clearFlags = CameraClearFlags.SolidColor;
