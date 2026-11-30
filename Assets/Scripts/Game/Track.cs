@@ -480,7 +480,7 @@ namespace BlindDriver.Game
             };
             var texMatIdx = new Dictionary<Material, int>();
             System.Func<System.Random, string> RockName = (rr) => { string[] rn = { "namaqualand_boulder_03", "namaqualand_boulder_05", "namaqualand_boulder_03", "namaqualand_boulder_05" }; return rn[rr.Next(rn.Length)]; };
-            System.Action<string, Vector3, float, float> addModel = (nm, pos, yaw, scl) =>
+            System.Action<string, Vector3, float, Vector3> addModelV = (nm, pos, yaw, sclV) =>
             {
                 var parts = Props.PropParts(nm);
                 foreach (var pt in parts)
@@ -489,8 +489,12 @@ namespace BlindDriver.Game
                     if (!texMatIdx.TryGetValue(pt.mat, out mi)) { mats.Add(pt.mat); mi = mats.Count - 1; texMatIdx[pt.mat] = mi; }
                     int k = mi + curChunk * 1000;
                     if (!lists.ContainsKey(k)) lists[k] = new List<CombineInstance>();
-                    lists[k].Add(new CombineInstance { mesh = pt.mesh, transform = Matrix4x4.TRS(pos, Quaternion.Euler(0, yaw, 0), Vector3.one * scl) });
+                    lists[k].Add(new CombineInstance { mesh = pt.mesh, transform = Matrix4x4.TRS(pos, Quaternion.Euler(0, yaw, 0), sclV) });
                 }
+            };
+            System.Action<string, Vector3, float, float> addModel = (nm, pos, yaw, scl) =>
+            {
+                addModelV(nm, pos, yaw, Vector3.one * scl);
             };
             Color trunk = new Color(0.32f, 0.22f, 0.13f);
             for (int i = 4; i < c.Length - 1; i += (data.theme == 1 || th.props == 2 || th.props == 3 || th.props == 4 ? 2 : 4))
@@ -679,8 +683,9 @@ namespace BlindDriver.Game
                     }
                     if (!ok) continue;
                     float hh = (5f + (float)hr.NextDouble() * 9f) * hm;
-                    Color hc = Color.Lerp(th.groundTint * 0.7f, th.propA, 0.2f); hc.a = 1f;
-                    add(PrimitiveType.Sphere, hp + Vector3.down * 0.5f, new Vector3(rad * 2f, hh * 2f, rad * 1.6f), Quaternion.Euler(0, (float)hr.NextDouble() * 360f, 0), hc);
+                    // real rock hill: a boulder model stretched into a hill silhouette instead of a smooth sphere
+                    string hnm = hr.NextDouble() < 0.7 ? "namaqualand_boulder_03" : "namaqualand_boulder_05";
+                    addModelV(hnm, hp, (float)hr.NextDouble() * 360f, new Vector3(rad * 2f / 2.6f, hh / 1.45f, rad * 1.7f / 2.6f));
                     placed++;
                 }
             }
