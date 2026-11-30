@@ -48,6 +48,21 @@ namespace BlindDriver.Game
             for (int i = 0; i < 3; i++)
             {
                 all[i] = hand[i];
+                {
+                    var hp = hand[i].pts; float sc = 1.7f;
+                    for (int q = 0; q < hp.Length; q++) hp[q] *= sc;
+                    var ol = new System.Collections.Generic.List<Vector2>();
+                    foreach (var o0 in hand[i].obstacles) ol.Add(o0 * sc);
+                    for (int q = 2; q < hp.Length - 1; q++)
+                    {
+                        bool nearCp = false;
+                        foreach (int ci in hand[i].checkpointIdx) if (Mathf.Abs(ci - q) <= 1) nearCp = true;
+                        if (nearCp || (q % 2) == 0) continue;
+                        Vector2 tt0 = (hp[q + 1] - hp[q - 1]).normalized; Vector2 rr0 = new Vector2(tt0.y, -tt0.x);
+                        ol.Add(hp[q] + rr0 * ((q % 4 == 1) ? -1f : 1f) * hand[i].width * 0.2f);
+                    }
+                    hand[i].obstacles = ol.ToArray();
+                }
                 all[i].movers = Gen(i).movers;
                 all[i].zones = Gen(i).zones;
                 foreach (var mm in all[i].movers) if (mm.kind != 1) mm.amp = hand[i].width * 0.46f;
