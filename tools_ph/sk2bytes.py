@@ -42,7 +42,7 @@ outdir = f"{outroot}/{name}"; os.makedirs(outdir, exist_ok=True)
 groups = {}
 for m in geoms:
     mat = m.visual.material
-    key = hash(getattr(mat, "baseColorTexture").tobytes()) if getattr(mat, "baseColorTexture", None) is not None else ("col", tuple(np.array(getattr(mat, "baseColorFactor", [200,200,200,255])).tolist()))
+    key = hash(getattr(mat, "baseColorTexture").tobytes()) if getattr(mat, "baseColorTexture", None) is not None else ("col", tuple(np.array(getattr(mat, "baseColorFactor", None) if getattr(mat, "baseColorFactor", None) is not None else [200,200,200,255]).tolist()))
     groups.setdefault(key, []).append(m)
 meshes = []; mats = []
 allb = np.concatenate([m.vertices for m in geoms]); lo, hi = allb.min(0), allb.max(0)
@@ -77,7 +77,7 @@ for gi, (key, ms) in enumerate(groups.items()):
             im = tex.convert("RGB"); im.thumbnail((texpx, texpx)); im.save(f"{outdir}/tex{gi}.jpg", quality=82)
             mats.append({"col": [1, 1, 1, 1], "tex": f"tex{gi}", "alpha": "OPAQUE"})
     else:
-        c = np.array(getattr(mat, "baseColorFactor", [200, 200, 200, 255]), float) / 255
+        c = np.array(getattr(mat, "baseColorFactor", None) if getattr(mat, "baseColorFactor", None) is not None else [200, 200, 200, 255], float) / 255
         mats.append({"col": [float(c[0]), float(c[1]), float(c[2]), 1.0], "tex": "", "alpha": "OPAQUE"})
 with open(f"{outdir}/model.bytes", "wb") as f:
     f.write(struct.pack("<i", len(meshes)))

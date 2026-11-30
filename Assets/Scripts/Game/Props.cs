@@ -308,7 +308,7 @@ namespace BlindDriver.Game
         }
 
         // kind: 0 camel, 1 sheep, 2 cow
-        static readonly string[] animalNames = { "camel", "sheep", "cow", "goat", "horse" };
+        static readonly string[] animalNames = { "camel", "sheep", "cow", "goat", "horse", "donkey" };
         public static GameObject MakeAnimal(int kind)
         {
             if (kind >= 0 && kind < animalNames.Length)

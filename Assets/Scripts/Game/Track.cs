@@ -188,20 +188,14 @@ namespace BlindDriver.Game
                     Vector3 r0 = new Vector3(t0.z, 0, -t0.x);
                     foreach (int sd in new[] { -1, 1 })
                     {
-                        var pole = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(pole.GetComponent<Collider>());
-                        pole.transform.position = p0 + r0 * sd * (hw + 0.7f) + Vector3.up * 1.2f; pole.transform.localScale = new Vector3(0.1f, 1.2f, 0.1f);
-                        var pm = new Material(shader); pm.color = new Color(0.8f, 0.8f, 0.82f, 1f); pole.GetComponent<Renderer>().sharedMaterial = pm;
-                        pole.transform.SetParent(parent, true);
-                        var sign = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.Destroy(sign.GetComponent<Collider>());
-                        sign.transform.position = p0 + r0 * sd * (hw + 0.7f) + Vector3.up * 2.6f;
-                        sign.transform.localScale = new Vector3(1.05f, 1.05f, 1f);
-                        sign.transform.rotation = Quaternion.LookRotation(t0);
-                        var sm = new Material(shader); sm.mainTexture = Resources.Load<Texture2D>("Tex/stop_sign"); sm.SetFloat("_Cut", 1f); sm.color = Color.white; sign.GetComponent<Renderer>().sharedMaterial = sm;
-                        sign.transform.SetParent(parent, true);
-                        var back = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.Destroy(back.GetComponent<Collider>());
-                        back.transform.position = sign.transform.position + (-t0) * 0.01f; back.transform.rotation = Quaternion.LookRotation(-t0); back.transform.localScale = new Vector3(1.0f, 1.0f, 1f);
-                        var bm = new Material(shader); bm.color = new Color(0.75f, 0.76f, 0.78f, 1f); back.GetComponent<Renderer>().sharedMaterial = bm;
-                        back.transform.SetParent(parent, true);
+                        var sgo = Props.MakeModelFolder("Props/", "stopsign"); // real stop sign (Sketchfab CC-BY)
+                        if (sgo != null)
+                        {
+                            sgo.transform.position = p0 + r0 * sd * (hw + 0.9f);
+                            sgo.transform.rotation = Quaternion.Euler(0, Mathf.Atan2(t0.x, t0.z) * Mathf.Rad2Deg + 180f, 0);
+                            sgo.transform.localScale = Vector3.one * 0.011f;
+                            sgo.transform.SetParent(parent, true);
+                        }
                     }
                 }
             }
@@ -370,7 +364,7 @@ namespace BlindDriver.Game
                 switch (m.kind)
                 {
                     case Props.MCross: case Props.MOncoming: { string[] tn = { "taxi", "pickup", "van", "miata", "cop" }; g = Props.MakeModelTraffic(tn[(m.sub + i) % tn.Length]); if (g == null) g = Props.MakeTrafficCar(carCols[(m.sub + i) % carCols.Length], m.sub == 2); break; }
-                    case Props.MAnimal: { bool desert = data.theme == 1 || data.theme == 7; int[] pool = desert ? new[] { 0, 0, 3, 0 } : new[] { 1, 2, 3, 4, 1, 2 }; g = Props.MakeAnimal(pool[(m.sub + i) % pool.Length]); break; }
+                    case Props.MAnimal: { bool desert = data.theme == 1 || data.theme == 7; int[] pool = desert ? new[] { 0, 0, 5, 3, 0 } : new[] { 1, 2, 3, 4, 1, 2 }; g = Props.MakeAnimal(pool[(m.sub + i) % pool.Length]); break; }
                     case Props.MPed: g = Props.MakePed(carCols[(m.sub + i) % carCols.Length]); break;
                     case Props.MHammer: g = Props.MakeHammer(data.width, HammerL, out gateBar[i]); break;
                     case Props.MCrusher: g = Props.MakeCrusher(data.width, out gateBar[i]); break;
@@ -492,7 +486,6 @@ namespace BlindDriver.Game
             {
                 addModelV(nm, pos, yaw, Vector3.one * scl);
             };
-            Mesh tentM = null; int tentMi = -1;
             Color trunk = new Color(0.32f, 0.22f, 0.13f);
             for (int i = 4; i < c.Length - 1; i += (data.theme == 1 || th.props == 2 || th.props == 3 || th.props == 4 ? 2 : 4))
             {
@@ -550,24 +543,12 @@ namespace BlindDriver.Game
                                 addModel(bn[bi], p + Vector3.up * (bi == 0 ? 0.35f * bs2 : 0.05f), (float)rng.NextDouble() * 360f, bs2);
                             }
                             else if (kd < 0.9)
-                            {   // ruined pillars of an old temple
-                                for (int pl = 0; pl < 4; pl++) { float ph = 2.5f + (float)rng.NextDouble() * 3f; add(PrimitiveType.Cylinder, p + new Vector3(pl * 2.2f - 3f, ph / 2f, 0), new Vector3(0.6f, ph / 2f, 0.6f), Quaternion.identity, sand); }
-                                add(PrimitiveType.Cube, p + new Vector3(0, 5.6f, 0), new Vector3(6f, 0.5f, 1.4f), Quaternion.identity, sand2);
+                            {   // real Egyptian ruins (Sketchfab CC-BY)
+                                addModel("ruins1", p, (float)rng.NextDouble() * 360f, 0.55f + (float)rng.NextDouble() * 0.25f);
                             }
                             else
-                            {   // bedouin tent: sadu-striped fabric body + ridged roof
-                                if (tentM == null)
-                                {
-                                    tentM = PyramidMesh();
-                                    var tm2 = new Material(Shader.Find("BlindDriver/FlatLit"));
-                                    tm2.mainTexture = Resources.Load<Texture2D>("Tex/tent_sadu");
-                                    tm2.color = new Color(1f, 0.97f, 0.94f);
-                                    mats.Add(tm2); tentMi = mats.Count - 1;
-                                }
-                                int kt = tentMi + curChunk * 1000;
-                                if (!lists.ContainsKey(kt)) lists[kt] = new List<CombineInstance>();
-                                lists[kt].Add(new CombineInstance { mesh = pm(PrimitiveType.Cube), transform = Matrix4x4.TRS(p + Vector3.up * 0.8f, rot, new Vector3(3.4f, 1.6f, 2.6f)) });
-                                lists[kt].Add(new CombineInstance { mesh = tentM, transform = Matrix4x4.TRS(p + Vector3.up * 1.6f, rot * Quaternion.Euler(0, 90, 0), new Vector3(3.0f, 1.9f, 4.2f)) });
+                            {   // real bedouin tent (Sketchfab CC-BY)
+                                addModel("tent1", p, (float)rng.NextDouble() * 360f, 0.28f + (float)rng.NextDouble() * 0.07f);
                             }
                             break;
                         }
@@ -624,6 +605,7 @@ namespace BlindDriver.Game
                         if (i % 24 == 14) addModel("dead_quiver_trunk", c[i] + right * sgn * (hw + 4f), (float)rng.NextDouble() * 360f, 2.0f);
                         if (i % 16 == 2) addModel("wild_rooibos_bush", c[i] + right * sgn * (hw + 2.8f), (float)rng.NextDouble() * 360f, 1.8f);
                         if (i % 40 == 20) addModel("utility_box_01", c[i] + right * sgn * (hw + 3.5f), yawT, 2.0f);
+                        if (i % 34 == 22) addModel("well1", c[i] + right * sgn * (hw + 5.0f), yawT + 180f, 0.0035f); // old well (Sketchfab CC-BY)
                     }
                     if (i % 8 == 0)
                     {
@@ -655,8 +637,6 @@ namespace BlindDriver.Game
             if (data.theme == 1)
             {   // distant real pyramids on the horizon (Egypt): smooth 4-sided mesh with sandstone texture
                 var pr = new System.Random(77);
-                Mesh pyr = null;
-                int pyrMi = -1;
                 for (int q = 0; q < 5; q++)
                 {
                     int ci = Mathf.Clamp((int)((q + 0.5f) / 5f * (c.Length - 2)), 2, c.Length - 2);
@@ -664,17 +644,8 @@ namespace BlindDriver.Game
                     float sd = (q % 2 == 0 ? 1f : -1f);
                     Vector3 pp = c[ci] + rt * sd * (170f + (float)pr.NextDouble() * 90f);
                     float bs = 60f + (float)pr.NextDouble() * 50f;
-                    if (pyr == null)
-                    {
-                        pyr = PyramidMesh();
-                        var pmat = new Material(Shader.Find("BlindDriver/FlatLit"));
-                        pmat.mainTexture = Resources.Load<Texture2D>("Tex/Rock030");
-                        pmat.color = new Color(1.5f, 1.28f, 0.95f);
-                        mats.Add(pmat); pyrMi = mats.Count - 1;
-                    }
-                    int kp = pyrMi + curChunk * 1000;
-                    if (!lists.ContainsKey(kp)) lists[kp] = new List<CombineInstance>();
-                    lists[kp].Add(new CombineInstance { mesh = pyr, transform = Matrix4x4.TRS(pp, Quaternion.Euler(0, 15f + (float)pr.NextDouble() * 30f, 0), new Vector3(bs, bs, bs)) });
+                    // real scanned Giza pyramid (Sketchfab CC-BY)
+                    addModelV("pyramid1", pp, 15f + (float)pr.NextDouble() * 30f, Vector3.one * (bs / 4.0f));
                 }
             }
             // distant rolling hills so the horizon is not flat

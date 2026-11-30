@@ -18,6 +18,13 @@ All Sketchfab models below are licensed CC BY 4.0 (https://creativecommons.org/l
   - "animated low poly sheep game ready model" by creosine - https://sketchfab.com/3d-models/66f3851d8827411c91d208d172305666
   - "Goat" by sambasivarao - https://sketchfab.com/3d-models/a1008ad98bdf420e80d46c29af1928c4
   - "Horse Rigged(Game Ready)" by abhayexe - https://sketchfab.com/3d-models/bc64f4ff7966474ca9bacd42fa73a754
+- Desert scene props (all Sketchfab, CC BY 4.0; decimated and resized for mobile):
+  - "Great Pyramid of Giza" by ianicolo - https://sketchfab.com/3d-models/4a251113722f4d969b6cf2ca5f35c502
+  - "Egyptian Ruins" by local.yany - https://sketchfab.com/3d-models/19337b2afcc94f689203b2c9bf6c9f85
+  - "Modern Bedouin Tent - Type 1 (High Poly)" by Jamil_Khalili - https://sketchfab.com/3d-models/7116751ea8244385ac9837bc919db50b
+  - "Old Well with Hanging Bucket" by glowbox3d - https://sketchfab.com/3d-models/7fa29793eff14a7587ee0af15446a675
+  - "Rusty Stop Sign" by Yanez-Designs - https://sketchfab.com/3d-models/2225bb40891b4ed083a75bd17e447dd0
+  - "Realistic Animated Donkey" by WildMesh_3D - https://sketchfab.com/3d-models/2b4086035df94d9e88fd0f18d34b3872
 - Font: IBM Plex Sans Arabic by IBM, SIL Open Font License 1.1.
 
 ## Poly Haven (CC0 1.0, https://polyhaven.com) - models decimated and textures shrunk for mobile
