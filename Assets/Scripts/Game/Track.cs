@@ -142,7 +142,7 @@ namespace BlindDriver.Game
             {
                 var z = data.zones[zi];
                 float s0 = z.f * Length, s1 = s0 + z.len;
-                Color col = z.kind == 0 ? new Color(0.95f, 0.76f, 0.46f, 1f) : z.kind == 1 ? new Color(0.65f, 0.88f, 1f, 0.75f) : z.kind == 2 ? new Color(0.2f, 1f, 0.35f, 0.95f) : new Color(1f, 1f, 1f, 0.95f);
+                Color col = z.kind == 0 ? new Color(0.95f, 0.76f, 0.46f, 1f) : z.kind == 1 ? new Color(0.85f, 0.93f, 1f, 0.35f) : z.kind == 2 ? new Color(0.2f, 1f, 0.35f, 0.95f) : new Color(1f, 1f, 1f, 0.95f);
                 var verts = new System.Collections.Generic.List<Vector3>(); var tris = new System.Collections.Generic.List<int>();
                 float step = z.kind == 2 ? 1.5f : (z.kind == 3 ? 1.6f : 2f);
                 for (float a = s0; a < s1 - 0.01f; a += step)
@@ -534,7 +534,7 @@ namespace BlindDriver.Game
                             else if (kd < 0.62)
                             {   // sand dune
                                 float ds = 5f + (float)rng.NextDouble() * 9f;
-                                { Vector3 dp = p + right * side * ds * 1.3f; bool dok = true; for (int j = 0; j < c.Length; j += 2) { float ddx = c[j].x - dp.x, ddz = c[j].z - dp.z; float lim = ds * 1.25f + hw + 3f; if (ddx * ddx + ddz * ddz < lim * lim) { dok = false; break; } } if (dok) add(PrimitiveType.Sphere, dp + Vector3.up * ds * 0.1f, new Vector3(ds * 2.2f, ds * 0.5f, ds * 1.4f), rot, (rng.NextDouble() < 0.5) ? new Color(1.25f, 1.0f, 0.68f) : new Color(1.1f, 0.85f, 0.55f)); }
+                                { Vector3 dp = p + right * side * ds * 1.3f; bool dok = true; for (int j = 0; j < c.Length; j += 2) { float ddx = c[j].x - dp.x, ddz = c[j].z - dp.z; float lim = ds * 1.25f + hw + 3f; if (ddx * ddx + ddz * ddz < lim * lim) { dok = false; break; } } if (dok) add(PrimitiveType.Sphere, dp + Vector3.up * ds * 0.1f, new Vector3(ds * 2.2f, ds * 0.5f, ds * 1.4f), rot, (rng.NextDouble() < 0.5) ? new Color(1.06f, 0.88f, 0.6f) : new Color(0.98f, 0.8f, 0.52f)); }
                             }
                             else if (kd < 0.8)
                             {   // real scanned boulders (Poly Haven CC0)
@@ -662,8 +662,8 @@ namespace BlindDriver.Game
                     int ci = Mathf.Clamp((int)((q + 0.5f) / 5f * (c.Length - 2)), 2, c.Length - 2);
                     curChunk = ci / 12; Vector3 tn = TangentAt(ci), rt = new Vector3(tn.z, 0, -tn.x);
                     float sd = (q % 2 == 0 ? 1f : -1f);
-                    Vector3 pp = c[ci] + rt * sd * (170f + (float)pr.NextDouble() * 90f);
-                    float bs = 60f + (float)pr.NextDouble() * 50f;
+                    Vector3 pp = c[ci] + rt * sd * (95f + (float)pr.NextDouble() * 55f);
+                    float bs = 85f + (float)pr.NextDouble() * 45f;
                     if (pyr == null)
                     {
                         pyr = PyramidMesh();
@@ -889,7 +889,7 @@ namespace BlindDriver.Game
                 Vector3 right = new Vector3(tan.z, 0, -tan.x);
                 var gate = new GameObject("Checkpoint");
                 var gps = Shader.Find("BlindDriver/FlatLit");
-                var postMat2 = new Material(gps); postMat2.color = new Color(0.14f, 0.15f, 0.18f);
+                var postMat2 = new Material(gps); postMat2.color = new Color(0.05f, 0.055f, 0.07f);
                 var banMat = new Material(gps); banMat.mainTexture = Resources.Load<Texture2D>("Tex/checker"); banMat.color = Color.white;
                 foreach (int side in new[]{ -1, 1 })
                 {
