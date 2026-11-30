@@ -516,7 +516,7 @@ namespace BlindDriver.Game
                             else if (kd < 0.62)
                             {   // sand dune
                                 float ds = 5f + (float)rng.NextDouble() * 9f;
-                                { Vector3 dp = p + right * side * ds * 1.3f; add(PrimitiveType.Sphere, dp + Vector3.up * ds * 0.1f, new Vector3(ds * 2.2f, ds * 0.5f, ds * 1.4f), rot, (rng.NextDouble() < 0.5) ? new Color(1.25f, 1.0f, 0.68f) : new Color(1.1f, 0.85f, 0.55f)); }
+                                { Vector3 dp = p + right * side * ds * 1.3f; bool dok = true; for (int j = 0; j < c.Length; j += 2) { float ddx = c[j].x - dp.x, ddz = c[j].z - dp.z; float lim = ds * 1.25f + hw + 3f; if (ddx * ddx + ddz * ddz < lim * lim) { dok = false; break; } } if (dok) add(PrimitiveType.Sphere, dp + Vector3.up * ds * 0.1f, new Vector3(ds * 2.2f, ds * 0.5f, ds * 1.4f), rot, (rng.NextDouble() < 0.5) ? new Color(1.25f, 1.0f, 0.68f) : new Color(1.1f, 0.85f, 0.55f)); }
                             }
                             else if (kd < 0.8)
                             {   // rock cluster
