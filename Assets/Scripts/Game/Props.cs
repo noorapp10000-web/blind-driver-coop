@@ -196,6 +196,7 @@ namespace BlindDriver.Game
                     var mm = meta.m[i];
                     var m = new Material(Shader.Find("BlindDriver/FlatLit"));
                     if (!string.IsNullOrEmpty(mm.tex)) m.mainTexture = Resources.Load<Texture2D>(dir + nm + "/" + mm.tex);
+                    if (mm.alpha == "MASK") m.SetFloat("_Cut", 1f); // cutout fronds/leaves, no dark solid cards
                     m.color = new Color(mm.col[0], mm.col[1], mm.col[2], 1f); mats[i] = m;
                 }
                 using (var br = new System.IO.BinaryReader(new System.IO.MemoryStream(Resources.Load<TextAsset>(dir + nm + "/model").bytes)))
