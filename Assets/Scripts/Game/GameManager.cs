@@ -156,7 +156,7 @@ namespace BlindDriver.Game
                 gt.Apply();
                 skyDome = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(skyDome.GetComponent<Collider>());
                 skyDome.transform.localScale = Vector3.one * 120f;
-                var sm = new Material(Shader.Find("BlindDriver/FlatLit")); sm.mainTexture = gt; sm.SetFloat("_Emis", 1f); sm.SetFloat("_ZW", 0f); sm.renderQueue = 1000;
+                var sm = new Material(Shader.Find("BlindDriver/FlatLit")); sm.mainTexture = gt; sm.SetFloat("_Emis", 1f); sm.SetFloat("_TexEm", 1f); sm.SetFloat("_ZW", 0f); sm.renderQueue = 1000;
                 skyDome.GetComponent<MeshRenderer>().sharedMaterial = sm; skyDome.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 var sun = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(sun.GetComponent<Collider>());
                 sun.transform.SetParent(skyDome.transform, false); sun.transform.localPosition = new Vector3(0.18f, 0.2f, 0.42f); sun.transform.localScale = Vector3.one * 0.07f;

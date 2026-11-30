@@ -7,6 +7,7 @@ Shader "BlindDriver/FlatLit"
         _ZW ("ZWrite", Float) = 1
         _Emis ("Emission", Float) = 0
         _ClipOn ("ClipOn", Float) = 0
+        _TexEm ("TexEmis", Float) = 0
     }
     SubShader
     {
@@ -50,6 +51,7 @@ Shader "BlindDriver/FlatLit"
             float4 _BDFogCol;
             float _BDFogD;
             float _ClipOn;
+            float _TexEm;
             float _BDClipY;
 
             v2f vert (appdata v)
@@ -77,7 +79,7 @@ Shader "BlindDriver/FlatLit"
                 float3 lit = _LightColor0.rgb * ndl * sh + ambient + rim * unity_AmbientSky.rgb;
                 fixed4 tc = tex2D(_MainTex, i.uv);
                 float3 col = _Color.rgb * tc.rgb * lit;
-                col = lerp(col, _Color.rgb, saturate(_Emis));
+                col = lerp(col, _Color.rgb * lerp(float3(1,1,1), tc.rgb, _TexEm), saturate(_Emis));
                 float fd = distance(_WorldSpaceCameraPos, i.wpos) * _BDFogD;
                 col = lerp(col, _BDFogCol.rgb, saturate(1.0 - exp(-fd * fd)));
                 return fixed4(col, _Color.a);
