@@ -1,0 +1,212 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace BlindDriver.Game
+{
+    // Obstacle and mover models, built from primitives. Static ones are batched per colour.
+    public class Batch
+    {
+        readonly Dictionary<Color, List<CombineInstance>> lists = new Dictionary<Color, List<CombineInstance>>();
+        static readonly Dictionary<PrimitiveType, Mesh> prim = new Dictionary<PrimitiveType, Mesh>();
+        static Mesh Pm(PrimitiveType pt)
+        {
+            if (!prim.ContainsKey(pt) || prim[pt] == null) { var g = GameObject.CreatePrimitive(pt); prim[pt] = g.GetComponent<MeshFilter>().sharedMesh; Object.Destroy(g); }
+            return prim[pt];
+        }
+        public void Add(PrimitiveType pt, Vector3 pos, Vector3 scale, Quaternion rot, Color col)
+        {
+            if (!lists.ContainsKey(col)) lists[col] = new List<CombineInstance>();
+            lists[col].Add(new CombineInstance { mesh = Pm(pt), transform = Matrix4x4.TRS(pos, rot, scale) });
+        }
+        public void Build(Transform parent, string name)
+        {
+            int k = 0;
+            foreach (var kv in lists)
+            {
+                var m = new Mesh(); m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                m.CombineMeshes(kv.Value.ToArray(), true, true);
+                var go = new GameObject(name + k++);
+                go.AddComponent<MeshFilter>().sharedMesh = m;
+                var mat = new Material(Shader.Find("BlindDriver/FlatLit")); mat.color = kv.Key;
+                go.AddComponent<MeshRenderer>().sharedMaterial = mat;
+                go.transform.SetParent(parent, false);
+            }
+        }
+    }
+
+    public static class Props
+    {
+        public const int Drum = 0, Cone = 1, Jersey = 2, Block = 3, Tires = 4, Crate = 5, Pothole = 6, Barrier = 7, Hay = 8, Rock = 9;
+        public const int MCross = 0, MOncoming = 1, MAnimal = 2, MPed = 3, MGate = 4;
+
+        public static float Radius(int t)
+        {
+            switch (t)
+            {
+                case Cone: return 0.45f; case Jersey: return 1.0f; case Block: return 0.95f; case Tires: return 0.8f;
+                case Crate: return 0.8f; case Pothole: return 0.85f; case Barrier: return 1.1f; case Hay: return 1.0f; case Rock: return 1.0f;
+                default: return 0.8f;
+            }
+        }
+
+        static readonly Color orange = new Color(1f, 0.45f, 0.05f), white = new Color(0.95f, 0.95f, 0.95f), red = new Color(0.85f, 0.1f, 0.08f),
+            concrete = new Color(0.62f, 0.62f, 0.6f), black = new Color(0.06f, 0.06f, 0.07f), wood = new Color(0.55f, 0.36f, 0.18f),
+            woodD = new Color(0.38f, 0.24f, 0.12f), hay = new Color(0.88f, 0.75f, 0.35f);
+
+        public static void AddStatic(Batch b, int type, Vector3 p, float yaw, Color themeCol)
+        {
+            var rot = Quaternion.Euler(0, yaw, 0);
+            System.Func<Vector3, Vector3> W = l => p + rot * l;
+            switch (type)
+            {
+                case Drum:
+                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.6f, new Vector3(1.2f, 0.6f, 1.2f), Quaternion.identity, themeCol);
+                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.75f, new Vector3(1.24f, 0.08f, 1.24f), Quaternion.identity, white);
+                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 1.22f, new Vector3(1.0f, 0.03f, 1.0f), Quaternion.identity, black);
+                    break;
+                case Cone:
+                    for (int i = 0; i < 3; i++)
+                    {
+                        Vector3 o = W(new Vector3((i - 1) * 0.7f, 0, (i == 1 ? 0.25f : -0.1f)));
+                        b.Add(PrimitiveType.Cube, o + Vector3.up * 0.03f, new Vector3(0.5f, 0.06f, 0.5f), rot, black);
+                        b.Add(PrimitiveType.Cylinder, o + Vector3.up * 0.34f, new Vector3(0.12f, 0.3f, 0.12f), Quaternion.identity, orange);
+                        b.Add(PrimitiveType.Cylinder, o + Vector3.up * 0.4f, new Vector3(0.2f, 0.05f, 0.2f), Quaternion.identity, white);
+                        b.Add(PrimitiveType.Cylinder, o + Vector3.up * 0.2f, new Vector3(0.34f, 0.1f, 0.34f), Quaternion.identity, orange);
+                    }
+                    break;
+                case Jersey:
+                    b.Add(PrimitiveType.Cube, W(new Vector3(0, 0.2f, 0)), new Vector3(0.7f, 0.4f, 3.0f), rot, concrete);
+                    b.Add(PrimitiveType.Cube, W(new Vector3(0, 0.6f, 0)), new Vector3(0.38f, 0.5f, 3.0f), rot, concrete);
+                    b.Add(PrimitiveType.Cube, W(new Vector3(0, 0.55f, 0)), new Vector3(0.42f, 0.12f, 3.02f), rot, orange);
+                    break;
+                case Block:
+                    b.Add(PrimitiveType.Cube, W(new Vector3(0, 0.6f, 0)), new Vector3(1.5f, 1.2f, 1.5f), rot, concrete);
+                    b.Add(PrimitiveType.Cube, W(new Vector3(0, 1.0f, 0)), new Vector3(1.56f, 0.18f, 1.56f), rot, yellowStripe);
+                    break;
+                case Tires:
+                    for (int i = 0; i < 3; i++)
+                    {
+                        Vector3 o = W(new Vector3(i == 2 ? 0f : (i == 0 ? -0.35f : 0.35f), 0.2f + (i == 2 ? 0.4f : 0), 0));
+                        b.Add(PrimitiveType.Cylinder, o, new Vector3(0.8f, 0.2f, 0.8f), Quaternion.identity, black);
+                        b.Add(PrimitiveType.Cylinder, o + Vector3.up * 0.18f, new Vector3(0.45f, 0.03f, 0.45f), Quaternion.identity, new Color(0.25f, 0.25f, 0.27f));
+                    }
+                    break;
+                case Crate:
+                    b.Add(PrimitiveType.Cube, W(new Vector3(0, 0.55f, 0)), new Vector3(1.1f, 1.1f, 1.1f), rot, wood);
+                    b.Add(PrimitiveType.Cube, W(new Vector3(0, 0.55f, 0)), new Vector3(1.14f, 0.12f, 1.14f), rot, woodD);
+                    b.Add(PrimitiveType.Cube, W(new Vector3(0, 0.55f, 0)), new Vector3(0.12f, 1.14f, 1.14f), rot, woodD);
+                    b.Add(PrimitiveType.Cube, W(new Vector3(0.7f, 0.3f, 0.5f)), new Vector3(0.7f, 0.6f, 0.7f), rot * Quaternion.Euler(0, 25, 0), wood);
+                    break;
+                case Pothole:
+                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.035f, new Vector3(1.7f, 0.01f, 1.4f), rot, new Color(0.04f, 0.04f, 0.045f));
+                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.03f, new Vector3(1.95f, 0.01f, 1.65f), rot, new Color(0.18f, 0.17f, 0.16f));
+                    break;
+                case Barrier:
+                    b.Add(PrimitiveType.Cube, W(new Vector3(-0.9f, 0.45f, 0)), new Vector3(0.12f, 0.9f, 0.12f), rot, white);
+                    b.Add(PrimitiveType.Cube, W(new Vector3(0.9f, 0.45f, 0)), new Vector3(0.12f, 0.9f, 0.12f), rot, white);
+                    for (int i = 0; i < 6; i++)
+                        b.Add(PrimitiveType.Cube, W(new Vector3(-0.75f + i * 0.3f, 0.95f, 0)), new Vector3(0.3f, 0.2f, 0.08f), rot, i % 2 == 0 ? red : white);
+                    for (int i = 0; i < 6; i++)
+                        b.Add(PrimitiveType.Cube, W(new Vector3(-0.75f + i * 0.3f, 0.62f, 0)), new Vector3(0.3f, 0.2f, 0.08f), rot, i % 2 == 0 ? white : red);
+                    b.Add(PrimitiveType.Sphere, W(new Vector3(0, 1.2f, 0)), new Vector3(0.22f, 0.22f, 0.22f), rot, new Color(1f, 0.8f, 0.1f));
+                    break;
+                case Hay:
+                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.55f, new Vector3(1.4f, 0.55f, 1.4f), rot * Quaternion.Euler(90, 0, 0), hay);
+                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.55f, new Vector3(1.0f, 0.57f, 1.0f), rot * Quaternion.Euler(90, 0, 0), new Color(0.78f, 0.62f, 0.25f));
+                    break;
+                default: // Rock
+                    b.Add(PrimitiveType.Sphere, p + Vector3.up * 0.5f, new Vector3(1.7f, 1.1f, 1.4f), rot, new Color(0.42f, 0.4f, 0.38f));
+                    b.Add(PrimitiveType.Sphere, p + rot * new Vector3(0.6f, 0.3f, 0.4f), new Vector3(0.8f, 0.6f, 0.8f), rot, new Color(0.5f, 0.48f, 0.45f));
+                    break;
+            }
+        }
+        static Color Dim(Color c, float f) { return new Color(c.r * f, c.g * f, c.b * f, 1f); }
+        static readonly Color yellowStripe = new Color(0.95f, 0.8f, 0.1f);
+
+        // ---------- movers (own GameObjects, moved every frame) ----------
+        static readonly Dictionary<Color, Material> mats = new Dictionary<Color, Material>();
+        static Material Mt(Color c)
+        {
+            if (!mats.TryGetValue(c, out var m) || m == null) { m = new Material(Shader.Find("BlindDriver/FlatLit")); m.color = c; mats[c] = m; }
+            return m;
+        }
+        static GameObject Pr(Transform parent, PrimitiveType pt, Vector3 pos, Vector3 scale, Color c, Vector3 euler = default)
+        {
+            var g = GameObject.CreatePrimitive(pt);
+            Object.Destroy(g.GetComponent<Collider>());
+            g.transform.SetParent(parent, false);
+            g.transform.localPosition = pos; g.transform.localScale = scale; g.transform.localEulerAngles = euler;
+            g.GetComponent<Renderer>().sharedMaterial = Mt(c);
+            return g;
+        }
+
+        public static GameObject MakeTrafficCar(Color body, bool truck)
+        {
+            var r = new GameObject("TrafficCar").transform;
+            float L = truck ? 5.2f : 4.2f;
+            Pr(r, PrimitiveType.Cube, new Vector3(0, 0.62f, 0), new Vector3(1.8f, 0.7f, L), body);
+            if (!truck)
+            {
+                Pr(r, PrimitiveType.Cube, new Vector3(0, 1.17f, -0.2f), new Vector3(1.6f, 0.5f, 2.2f), Dim(body, 0.92f));
+                Pr(r, PrimitiveType.Cube, new Vector3(0, 1.2f, -0.2f), new Vector3(1.63f, 0.36f, 2.0f), new Color(0.15f, 0.22f, 0.3f));
+            }
+            else
+            {
+                Pr(r, PrimitiveType.Cube, new Vector3(0, 1.4f, 0.9f), new Vector3(1.9f, 1.4f, 1.5f), Dim(body, 0.9f));
+                Pr(r, PrimitiveType.Cube, new Vector3(0, 1.75f, -0.9f), new Vector3(2.0f, 1.9f, 3.1f), new Color(0.9f, 0.9f, 0.88f));
+            }
+            foreach (float sx in new[] { -0.92f, 0.92f })
+                foreach (float sz in new[] { -L * 0.32f, L * 0.32f })
+                    Pr(r, PrimitiveType.Cylinder, new Vector3(sx, 0.36f, sz), new Vector3(0.72f, 0.12f, 0.72f), new Color(0.05f, 0.05f, 0.06f), new Vector3(0, 0, 90));
+            Pr(r, PrimitiveType.Cube, new Vector3(-0.6f, 0.7f, L / 2f), new Vector3(0.35f, 0.18f, 0.05f), new Color(1f, 0.95f, 0.7f));
+            Pr(r, PrimitiveType.Cube, new Vector3(0.6f, 0.7f, L / 2f), new Vector3(0.35f, 0.18f, 0.05f), new Color(1f, 0.95f, 0.7f));
+            Pr(r, PrimitiveType.Cube, new Vector3(-0.6f, 0.7f, -L / 2f), new Vector3(0.35f, 0.18f, 0.05f), new Color(0.9f, 0.1f, 0.1f));
+            Pr(r, PrimitiveType.Cube, new Vector3(0.6f, 0.7f, -L / 2f), new Vector3(0.35f, 0.18f, 0.05f), new Color(0.9f, 0.1f, 0.1f));
+            return r.gameObject;
+        }
+
+        // kind: 0 camel, 1 sheep, 2 cow
+        public static GameObject MakeAnimal(int kind)
+        {
+            var r = new GameObject("Animal").transform;
+            Color fur = kind == 0 ? new Color(0.78f, 0.6f, 0.36f) : kind == 1 ? new Color(0.95f, 0.95f, 0.92f) : new Color(0.95f, 0.95f, 0.95f);
+            float s = kind == 0 ? 1.25f : kind == 1 ? 0.6f : 1f;
+            Pr(r, PrimitiveType.Capsule, new Vector3(0, 0.95f * s, 0), new Vector3(0.7f * s, 0.8f * s, 0.7f * s), fur, new Vector3(90, 0, 0));
+            if (kind == 2) { Pr(r, PrimitiveType.Sphere, new Vector3(0.2f, 1.0f, 0.25f), new Vector3(0.5f, 0.4f, 0.5f), new Color(0.12f, 0.12f, 0.12f)); Pr(r, PrimitiveType.Sphere, new Vector3(-0.15f, 1.05f, -0.3f), new Vector3(0.45f, 0.4f, 0.4f), new Color(0.12f, 0.12f, 0.12f)); }
+            if (kind == 0) { Pr(r, PrimitiveType.Sphere, new Vector3(0, 1.6f, 0.1f), new Vector3(0.5f, 0.55f, 0.5f), fur); Pr(r, PrimitiveType.Sphere, new Vector3(0, 1.58f, -0.5f), new Vector3(0.5f, 0.5f, 0.5f), fur); }
+            Pr(r, PrimitiveType.Capsule, new Vector3(0, (kind == 0 ? 1.5f : 1.1f) * s, 0.75f * s), new Vector3(0.22f * s, 0.55f * s, 0.22f * s), fur, new Vector3(-30, 0, 0));
+            Pr(r, PrimitiveType.Sphere, new Vector3(0, (kind == 0 ? 2.0f : 1.35f) * s, 1.0f * s), new Vector3(0.3f * s, 0.28f * s, 0.4f * s), kind == 1 ? new Color(0.2f, 0.2f, 0.2f) : fur);
+            foreach (float sx in new[] { -0.2f, 0.2f })
+                foreach (float sz in new[] { -0.4f, 0.4f })
+                    Pr(r, PrimitiveType.Cylinder, new Vector3(sx * s, 0.35f * s, sz * s), new Vector3(0.12f * s, 0.38f * s, 0.12f * s), kind == 1 ? new Color(0.2f, 0.2f, 0.2f) : Dim(fur, 0.85f));
+            return r.gameObject;
+        }
+
+        public static GameObject MakePed(Color shirt)
+        {
+            var r = new GameObject("Pedestrian").transform;
+            Pr(r, PrimitiveType.Capsule, new Vector3(0, 0.95f, 0), new Vector3(0.45f, 0.4f, 0.3f), shirt);
+            Pr(r, PrimitiveType.Capsule, new Vector3(0, 0.4f, 0), new Vector3(0.3f, 0.4f, 0.25f), new Color(0.15f, 0.2f, 0.35f));
+            Pr(r, PrimitiveType.Sphere, new Vector3(0, 1.5f, 0), new Vector3(0.28f, 0.3f, 0.28f), new Color(0.85f, 0.66f, 0.5f));
+            Pr(r, PrimitiveType.Sphere, new Vector3(0, 1.58f, -0.03f), new Vector3(0.3f, 0.2f, 0.3f), new Color(0.1f, 0.07f, 0.05f));
+            return r.gameObject;
+        }
+
+        // gate: root has children "Bar" (rotates) ; returns the root, bar through out
+        public static GameObject MakeGate(float roadW, out Transform bar)
+        {
+            var r = new GameObject("Gate").transform;
+            float h = roadW * 0.5f + 0.6f;
+            Pr(r, PrimitiveType.Cube, new Vector3(-h, 0.9f, 0), new Vector3(0.3f, 1.8f, 0.3f), white);
+            Pr(r, PrimitiveType.Cube, new Vector3(h, 0.9f, 0), new Vector3(0.3f, 1.8f, 0.3f), white);
+            Pr(r, PrimitiveType.Sphere, new Vector3(-h, 1.9f, 0), new Vector3(0.45f, 0.45f, 0.45f), red);
+            Pr(r, PrimitiveType.Sphere, new Vector3(h, 1.9f, 0), new Vector3(0.45f, 0.45f, 0.45f), red);
+            var pivot = new GameObject("Bar").transform; pivot.SetParent(r, false); pivot.localPosition = new Vector3(-h, 1.3f, 0);
+            float len = h * 2f;
+            for (int i = 0; i < 8; i++)
+                Pr(pivot, PrimitiveType.Cube, new Vector3((i + 0.5f) * len / 8f, 0, 0), new Vector3(len / 8f, 0.22f, 0.12f), i % 2 == 0 ? red : white);
+            bar = pivot;
+            return r.gameObject;
+        }
+    }
+}

@@ -66,15 +66,126 @@ namespace BlindDriver.Game
             return Mathf.Abs(lat) > data.width * 0.5f;
         }
 
-        public int HitObstacle(Vector3 pos, float carR = 1.1f)
+        public int HitObstacle(Vector3 pos, float carR = 1.0f)
         {
             for (int i = 0; i < data.obstacles.Length; i++)
             {
                 var o = data.obstacles[i];
                 float dx = pos.x - o.x, dz = pos.z - o.y;
-                if (dx * dx + dz * dz < (carR + 0.8f) * (carR + 0.8f)) return i;
+                float rr = carR + Props.Radius(ObstacleType(i));
+                if (dx * dx + dz * dz < rr * rr) return i;
             }
             return -1;
+        }
+        public int ObstacleType(int i) { return data.otype != null && i < data.otype.Length ? data.otype[i] : 0; }
+
+        // ---------- moving hazards: position is a pure function of race time ----------
+        public Vector3 AtStation(float s, out Vector3 tan)
+        {
+            s = Mathf.Clamp(s, 0f, Length);
+            int lo = 0, hi = c.Length - 1;
+            while (hi - lo > 1) { int mid = (lo + hi) / 2; if (cum[mid] <= s) lo = mid; else hi = mid; }
+            tan = TangentAt(lo);
+            float f = (s - cum[lo]) / Mathf.Max(0.001f, cum[hi] - cum[lo]);
+            return Vector3.Lerp(c[lo], c[hi], f);
+        }
+
+        public bool GateClosed(Mover m, float t) { return ((t * 0.1f + m.phase) % 1f) < 0.42f; }
+
+        // world position + yaw of mover i at time t. active=false when it is not a collider right now.
+        public Vector3 MoverPos(int i, float t, out float yaw, out bool solid)
+        {
+            var m = data.movers[i];
+            float s0 = m.s * Length;
+            solid = true;
+            Vector3 tan;
+            if (m.kind == Props.MOncoming)
+            {
+                float L = m.amp;
+                float u = (t * m.speed + m.phase * 15f) % L;
+                Vector3 p0 = AtStation(s0 + L - u, out tan);
+                Vector3 right = new Vector3(tan.z, 0, -tan.x);
+                yaw = Mathf.Atan2(-tan.x, -tan.z) * Mathf.Rad2Deg;
+                return p0 - right * data.width * 0.24f;
+            }
+            Vector3 pc = AtStation(s0, out tan);
+            Vector3 rt = new Vector3(tan.z, 0, -tan.x);
+            if (m.kind == Props.MGate)
+            {
+                yaw = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg;
+                solid = GateClosed(m, t);
+                return pc;
+            }
+            float ph = t * m.speed + m.phase;
+            float lat = m.amp * Mathf.Sin(ph);
+            float vel = Mathf.Cos(ph) * (m.kind == Props.MCross ? 1f : 1f);
+            Vector3 dir = rt * Mathf.Sign(vel == 0 ? 1 : vel);
+            yaw = Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg;
+            return pc + rt * lat;
+        }
+
+        public int HitMover(Vector3 pos, float t, float carR = 1.0f)
+        {
+            if (data.movers == null) return -1;
+            for (int i = 0; i < data.movers.Length; i++)
+            {
+                var m = data.movers[i];
+                MoverPos(i, t, out _, out bool solid);
+                if (!solid) continue;
+                Vector3 p = MoverPos(i, t, out _, out _);
+                float r = m.kind == Props.MOncoming || m.kind == Props.MCross ? 1.3f : (m.kind == Props.MPed ? 0.55f : (m.kind == Props.MGate ? 0.6f : 0.9f));
+                if (m.kind == Props.MGate)
+                {
+                    Vector3 tan; AtStation(m.s * Length, out tan);
+                    Vector3 d = pos - p;
+                    float along = Vector3.Dot(d, tan), across = Mathf.Abs(Vector3.Dot(d, new Vector3(tan.z, 0, -tan.x)));
+                    if (Mathf.Abs(along) < 0.9f && across < data.width * 0.5f + 0.5f) return i;
+                    continue;
+                }
+                float dx = pos.x - p.x, dz = pos.z - p.z;
+                if (dx * dx + dz * dz < (carR + r) * (carR + r)) return i;
+            }
+            return -1;
+        }
+
+        GameObject[] moverGo; Transform[] gateBar;
+        public void UpdateMovers(float t)
+        {
+            if (moverGo == null) return;
+            for (int i = 0; i < moverGo.Length; i++)
+            {
+                if (moverGo[i] == null) continue;
+                Vector3 p = MoverPos(i, t, out float yaw, out bool solid);
+                moverGo[i].transform.position = p;
+                moverGo[i].transform.rotation = Quaternion.Euler(0, yaw, 0);
+                var m = data.movers[i];
+                if (m.kind == Props.MGate && gateBar[i] != null)
+                    gateBar[i].localRotation = Quaternion.Lerp(gateBar[i].localRotation, Quaternion.Euler(0, 0, solid ? 0f : 80f), 0.15f);
+                else if (m.kind == Props.MAnimal || m.kind == Props.MPed)
+                    moverGo[i].transform.position = p + Vector3.up * Mathf.Abs(Mathf.Sin(t * 6f + m.phase)) * 0.08f;
+            }
+        }
+
+        void BuildMovers(Transform parent, Theme th)
+        {
+            if (data.movers == null) { moverGo = null; return; }
+            moverGo = new GameObject[data.movers.Length]; gateBar = new Transform[data.movers.Length];
+            Color[] carCols = { new Color(0.85f, 0.15f, 0.12f), new Color(0.15f, 0.35f, 0.8f), new Color(0.9f, 0.85f, 0.2f), new Color(0.2f, 0.65f, 0.35f), new Color(0.85f, 0.85f, 0.88f) };
+            for (int i = 0; i < moverGo.Length; i++)
+            {
+                var m = data.movers[i];
+                GameObject g;
+                switch (m.kind)
+                {
+                    case Props.MCross: case Props.MOncoming: g = Props.MakeTrafficCar(carCols[(m.sub + i) % carCols.Length], m.sub == 2); break;
+                    case Props.MAnimal: g = Props.MakeAnimal(data.theme == 1 || data.theme == 7 ? 0 : (m.sub % 2 == 0 ? 1 : 2)); break;
+                    case Props.MPed: g = Props.MakePed(carCols[(m.sub + i) % carCols.Length]); break;
+                    default: g = Props.MakeGate(data.width, out gateBar[i]); break;
+                }
+                g.transform.SetParent(parent, false);
+                moverGo[i] = g;
+            }
+            UpdateMovers(0f);
         }
 
         public Vector3 StartPos { get { return c[0] + Vector3.up * 0.1f; } }
@@ -217,6 +328,12 @@ namespace BlindDriver.Game
             }
         }
 
+        void AtStationNearest(Vector3 pos, out Vector3 tan)
+        {
+            Project(pos, out float s, out _);
+            AtStation(s, out tan);
+        }
+
         // ---------- visuals ----------
         public GameObject BuildVisual(Material roadMat, Material groundMat, Material obMat, Material cpMat)
         {
@@ -263,16 +380,17 @@ namespace BlindDriver.Game
             BuildLines(root.transform, hw);
             BuildProps(root.transform, th, hw);
 
-            // obstacles: red-white drums
-            foreach (var o in data.obstacles)
+            // obstacles: real road objects (cones, barriers, blocks, tires, crates, potholes...)
+            var ob = new Batch();
+            for (int i = 0; i < data.obstacles.Length; i++)
             {
-                var cyl = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                Object.Destroy(cyl.GetComponent<Collider>());
-                cyl.transform.position = new Vector3(o.x, 0.6f, o.y);
-                cyl.transform.localScale = new Vector3(1.6f, 0.6f, 1.6f);
-                cyl.GetComponent<Renderer>().sharedMaterial = obMat;
-                cyl.transform.SetParent(root.transform, true);
+                var o = data.obstacles[i];
+                Vector3 tan; AtStationNearest(new Vector3(o.x, 0, o.y), out tan);
+                float yaw = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg;
+                Props.AddStatic(ob, ObstacleType(i), new Vector3(o.x, 0, o.y), yaw, th.obstacle);
             }
+            ob.Build(root.transform, "Obstacles");
+            BuildMovers(root.transform, th);
 
             // checkpoints: arches across road
             foreach (var idx in data.checkpointIdx)

@@ -347,6 +347,7 @@ namespace BlindDriver.Game
 
             raceTime += Time.deltaTime;
             invuln -= Time.deltaTime;
+            if (track != null) track.UpdateMovers(raceTime);
 
             if (Master) MasterTick();
             else ClientTick();
@@ -370,14 +371,24 @@ namespace BlindDriver.Game
             if (invuln <= 0)
             {
                 int hit = track.HitObstacle(sim.pos);
-                if (hit >= 0)
+                int mh = hit >= 0 ? -1 : track.HitMover(sim.pos, raceTime);
+                if (hit >= 0 || mh >= 0)
                 {
+                    int ty = hit >= 0 ? track.ObstacleType(hit) : -1;
                     float hard = Mathf.Abs(sim.speed);
-                    sim.Crash(hard * 1.6f);
-                    invuln = 1.2f;
-                    audio_.Crash(hard);
-                    net.Send(MsgEvent.Of("crash"));
-                    SetStatus("خبطنا!!");
+                    if (ty == Props.Pothole)
+                    {
+                        sim.speed *= 0.6f; sim.damage = Mathf.Min(99, sim.damage + 3);
+                        invuln = 0.6f; audio_.Crash(hard * 0.5f); net.Send(MsgEvent.Of("crash")); SetStatus("حفرة!!");
+                    }
+                    else
+                    {
+                        sim.Crash(hard * (ty == Props.Cone ? 0.7f : 1.6f));
+                        invuln = 1.2f;
+                        audio_.Crash(hard);
+                        net.Send(MsgEvent.Of("crash"));
+                        SetStatus(mh >= 0 ? "ده كان قريب!!" : "خبطنا!!");
+                    }
                 }
             }
 
@@ -433,6 +444,7 @@ namespace BlindDriver.Game
                 sim.heading = Mathf.LerpAngle(sim.heading, lastRemote.h, 0.5f);
                 sim.speed = lastRemote.v;
                 sim.damage = lastRemote.dmg;
+                raceTime = lastRemote.tm;
                 car.Apply(sim.pos, sim.heading, 0, sim.speed, Time.deltaTime);
             }
         }

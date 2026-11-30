@@ -3,6 +3,9 @@ using UnityEngine;
 namespace BlindDriver.Game
 {
     // A level: centerline waypoints (XZ), road width, obstacles, checkpoints.
+    [System.Serializable]
+    public class Mover { public int kind; public int sub; public float s; public float amp; public float speed; public float phase; }
+
     public class TrackData
     {
         public string name;
@@ -10,6 +13,8 @@ namespace BlindDriver.Game
         public float width;          // road width (m)
         public Vector2[] obstacles;  // obstacle centers (XZ), radius 0.8m
         public int theme;
+        public int[] otype;          // per obstacle: Props.Drum.. (null = all drums)
+        public Mover[] movers;       // moving hazards (cars, animals, pedestrians, gates)
         public int[] checkpointIdx;  // waypoint indices that are checkpoints (last = finish)
 
         public static TrackData[] Levels()
@@ -36,17 +41,39 @@ namespace BlindDriver.Game
                     checkpointIdx = new[]{ 4, 8, 12, 15 } },
             };
             var all = new TrackData[12];
-            for (int i = 0; i < 3; i++) all[i] = hand[i];
+            for (int i = 0; i < 3; i++)
+            {
+                all[i] = hand[i];
+                all[i].movers = Gen(i).movers;
+                foreach (var mm in all[i].movers) if (mm.kind != 1) mm.amp = hand[i].width * 0.46f;
+                all[i].otype = new int[hand[i].obstacles.Length];
+                for (int j = 0; j < all[i].otype.Length; j++) all[i].otype[j] = POOL[i][j % POOL[i].Length];
+            }
             for (int i = 3; i < 12; i++) all[i] = Gen(i);
             return all;
         }
+
+        static readonly int[][] POOL = {
+                new[]{0,1,2,5},        // 1 Cairo
+                new[]{5,4,6,9,3},      // 2 desert
+                new[]{1,2,3,6,7},      // 3 snow (hand-made)
+                new[]{8,4,1,5,6},      // 4 countryside
+                new[]{3,5,6,9,4},      // 5 forest
+                new[]{9,2,7,1,3},      // 6 mountain
+                new[]{5,0,7,4,1},      // 7 old town
+                new[]{1,4,2,6,0},      // 8 coast
+                new[]{7,1,2,0,3},      // 9 night city
+                new[]{9,6,3,9,4},      // 10 volcano
+                new[]{3,4,1,6,2},      // 11 frozen
+                new[]{0,1,2,3,4,5,6,7,8,9} // 12 final
+            };
 
         // deterministic generator (same on both phones): seeded LCG, no UnityEngine.Random
         static TrackData Gen(int ch)
         {
             uint seed = (uint)(1234567 + ch * 7919);
             System.Func<float> rnd = () => { seed = seed * 1664525u + 1013904223u; return ((seed >> 8) & 0xFFFF) / 65535f; };
-            float k = (ch - 3) / 8f;                 // 0..1 difficulty
+            float k = Mathf.Clamp01((ch - 3) / 8f);                 // 0..1 difficulty
             int n = 16 + ch * 2;
             float step = 17f - 3f * k;
             float amp = 22f + 26f * k;               // degrees per step
@@ -81,7 +108,22 @@ namespace BlindDriver.Game
                 float side = rnd() < 0.5f ? -1f : 1f;
                 obs.Add(pts[i] + right * side * width * (0.16f + 0.1f * rnd()));
             }
-            return new TrackData { name = (ch + 1).ToString(), theme = ch, width = width, pts = pts, obstacles = obs.ToArray(), checkpointIdx = cps.ToArray() };
+            // obstacle kinds per chapter, then moving hazards
+            var types = new int[obs.Count];
+            for (int i = 0; i < types.Length; i++) types[i] = POOL[ch][(int)(rnd() * POOL[ch].Length) % POOL[ch].Length];
+            var mv = new System.Collections.Generic.List<Mover>();
+            int[][] mpool = {
+                new[]{0}, new[]{2}, new[]{1}, new[]{2,0}, new[]{2}, new[]{1}, new[]{3,0,2}, new[]{0,1}, new[]{1,0,3}, new[]{0}, new[]{1}, new[]{0,1,2,3,4}
+            };
+            int cnt = Mathf.RoundToInt(2 + 5 * k);
+            for (int j = 0; j < cnt; j++)
+            {
+                float fs = (j + 0.5f + (rnd() - 0.5f) * 0.4f) / cnt;
+                fs = 0.1f + fs * 0.8f;
+                int kind = mpool[ch][(int)(rnd() * mpool[ch].Length) % mpool[ch].Length];
+                mv.Add(new Mover { kind = kind, sub = (int)(rnd() * 3f), s = fs, amp = kind == 1 ? 90f : width * 0.46f, speed = kind == 1 ? 11f + 6f * k : (kind == 3 ? 1.1f : 0.8f + rnd() * 0.5f), phase = rnd() * 6.28f });
+            }
+            return new TrackData { name = (ch + 1).ToString(), theme = ch, width = width, pts = pts, obstacles = obs.ToArray(), otype = types, movers = mv.ToArray(), checkpointIdx = cps.ToArray() };
         }
 
         static Vector2[] Wp(params (float x, float z)[] a)
