@@ -491,6 +491,7 @@ namespace BlindDriver.Game
             Color trunk = new Color(0.32f, 0.22f, 0.13f);
             for (int i = 4; i < c.Length - 1; i += (data.theme == 1 || th.props == 2 || th.props == 3 || th.props == 4 ? 2 : (data.theme == 11 ? 6 : 4)))
             {
+                if (data.theme == 1 && i < 24) continue; // keep the start straight clear of boulders so the chase camera never ends up inside one
                 curChunk = i / 12;
                 Vector3 tan = TangentAt(i), right = new Vector3(tan.z, 0, -tan.x);
                 Alt fa = null; foreach (var al in alts) if (i >= al.i0 && i < al.i0 + al.p.Length) fa = al;
@@ -546,11 +547,11 @@ namespace BlindDriver.Game
                             }
                             else if (kd < 0.9)
                             {   // real Egyptian ruins (Sketchfab CC-BY)
-                                addModel("ruins1", p, (float)rng.NextDouble() * 360f, 0.55f + (float)rng.NextDouble() * 0.25f);
+                                if (rng.NextDouble() < 0.5) addModel("ruins1", p, (float)rng.NextDouble() * 360f, 0.55f + (float)rng.NextDouble() * 0.25f); else addModel("sand_rocks_small_01", p, (float)rng.NextDouble() * 360f, 1.3f);
                             }
                             else
                             {   // real bedouin tent (Sketchfab CC-BY)
-                                addModelV("tent1", p, (float)rng.NextDouble() * 360f, new Vector3(0.38f, 0.62f, 0.38f)); // tall enough to read as a canopy tent, not a slab
+                                if (rng.NextDouble() < 0.45) addModelV("tent1", p, (float)rng.NextDouble() * 360f, new Vector3(0.38f, 0.62f, 0.38f)); else addModel("cactus1", p, (float)rng.NextDouble() * 360f, 0.55f + (float)rng.NextDouble() * 0.5f); // tall enough to read as a canopy tent, not a slab
                             }
                             break;
                         }
