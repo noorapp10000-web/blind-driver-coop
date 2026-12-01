@@ -194,7 +194,7 @@ namespace BlindDriver.Game
                 for (int i = 0; i < mats.Length; i++)
                 {
                     var mm = meta.m[i];
-                    var m = new Material(Shader.Find("BlindDriver/FlatLit"));
+                    var m = new Material(Shader.Find("BlindDriver/FlatLit")); if (nm == "stopsign") m.SetFloat("_Cull", 2f);
                     if (!string.IsNullOrEmpty(mm.tex)) m.mainTexture = Resources.Load<Texture2D>(dir + nm + "/" + mm.tex);
                     if (mm.alpha == "MASK") m.SetFloat("_Cut", 1f); // cutout fronds/leaves, no dark solid cards
                     if (mm.emis == 1) { m.SetFloat("_Emis", 1f); m.SetFloat("_TexEm", 1f); } // self-lit (neon signs at night)
@@ -239,7 +239,7 @@ namespace BlindDriver.Game
                     for (int i = 0; i < mats.Length; i++)
                     {
                         var mm = meta.m[i];
-                        var m = new Material(Shader.Find("BlindDriver/FlatLit"));
+                        var m = new Material(Shader.Find("BlindDriver/FlatLit")); if (nm == "stopsign") m.SetFloat("_Cull", 2f);
                         Color col = new Color(mm.col[0], mm.col[1], mm.col[2], mm.col[3]);
                         if (!string.IsNullOrEmpty(mm.tex)) m.mainTexture = Resources.Load<Texture2D>(dir + nm + "/" + mm.tex);
                         if (mm.alpha == "BLEND" && col.a < 0.99f) { col.a = 0.22f; m.SetFloat("_ZW", 0f); m.renderQueue = 3000; }

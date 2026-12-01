@@ -9,6 +9,7 @@ Shader "BlindDriver/FlatLit"
         _ClipOn ("ClipOn", Float) = 0
         _TexEm ("TexEmis", Float) = 0
         _Cut ("Cutout", Float) = 0
+        _Cull ("Cull", Float) = 0
         _Det ("Detail", Float) = 0
     }
     SubShader
@@ -19,7 +20,7 @@ Shader "BlindDriver/FlatLit"
         Pass
         {
             Tags { "LightMode"="ForwardBase" }
-            Cull Off
+            Cull [_Cull]
             Blend SrcAlpha OneMinusSrcAlpha
             ZWrite [_ZW]
 
