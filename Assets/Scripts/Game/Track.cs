@@ -884,7 +884,7 @@ namespace BlindDriver.Game
                 var wm = new Mesh(); wm.SetVertices(wverts); wm.SetTriangles(wtris, 0); wm.SetUVs(0, wuv); wm.RecalculateNormals();
                 var wgo = new GameObject("Sea", typeof(MeshFilter), typeof(MeshRenderer));
                 wgo.GetComponent<MeshFilter>().sharedMesh = wm;
-                var wmat = new Material(Shader.Find("BlindDriver/FlatLit")); wmat.mainTexture = Resources.Load<Texture2D>("Tex/water"); wmat.color = new Color(1f, 0.85f, 0.7f); wmat.SetFloat("_Emis", 0.35f); wmat.SetFloat("_TexEm", 1f); // sunset-lit sea
+                var wmat = new Material(Shader.Find("BlindDriver/FlatLit")); wmat.mainTexture = Resources.Load<Texture2D>("Tex/water"); wmat.color = new Color(1.25f, 1.05f, 0.85f); wmat.SetFloat("_Emis", 0.85f); wmat.SetFloat("_TexEm", 1f); // sunset-lit sea: emissive so it never reads as a black pit
                 wgo.GetComponent<MeshRenderer>().sharedMaterial = wmat;
                 wgo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 wgo.transform.SetParent(root.transform, false);
