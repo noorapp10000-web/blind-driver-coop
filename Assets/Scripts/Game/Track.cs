@@ -654,16 +654,16 @@ namespace BlindDriver.Game
                     lc.transform.position = lp + Vector3.up * 0.09f; lc.transform.localScale = new Vector3(lr * 1.1f, 0.03f, lr * 0.8f);
                     lc.GetComponent<Renderer>().sharedMaterial = lavaCore; lc.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; lc.transform.SetParent(parent, true);
                     if ((i / 14) % 2 == 0)
-                    {   // thin rising smoke plume (small, dark grey, translucent)
-                        var sgo2 = new GameObject("lavasmoke"); sgo2.transform.position = lp + Vector3.up * 0.5f; sgo2.transform.SetParent(parent, true);
-                        var ps = sgo2.AddComponent<ParticleSystem>(); ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                        var mn = ps.main; mn.loop = true; mn.startLifetime = 6f; mn.startSpeed = 1.6f; mn.startSize = new ParticleSystem.MinMaxCurve(0.7f, 1.4f); mn.maxParticles = 40; mn.simulationSpace = ParticleSystemSimulationSpace.World; mn.playOnAwake = true;
-                        var em = ps.emission; em.rateOverTime = 6f;
-                        var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 6f; sh.radius = 0.5f; sh.rotation = new Vector3(-90f, 0, 0);
-                        var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 0.4f), new Keyframe(1, 3.2f)));
-                        var cl = ps.colorOverLifetime; cl.enabled = true; var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(new Color(.12f, .1f, .1f), 0), new GradientColorKey(new Color(.3f, .27f, .27f), 1) }, new[] { new GradientAlphaKey(0f, 0), new GradientAlphaKey(.38f, .15f), new GradientAlphaKey(0f, 1) }); cl.color = gr;
-                        var pr = sgo2.GetComponent<ParticleSystemRenderer>(); if (smokeMat == null) { smokeMat = new Material(Shader.Find("BlindDriver/FlatLit")); smokeMat.color = new Color(.22f, .2f, .2f, .3f); smokeMat.SetFloat("_ZW", 0f); smokeMat.renderQueue = 3000; }
-                        pr.sharedMaterial = smokeMat; pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; ps.Play();
+                    {   // smoke column: stacked translucent soft blobs, widening and drifting with height (static, no particle module)
+                        if (smokeMat == null) { smokeMat = new Material(Shader.Find("BlindDriver/FlatLit")); smokeMat.color = new Color(.2f, .18f, .18f, .26f); smokeMat.SetFloat("_ZW", 0f); smokeMat.renderQueue = 3000; }
+                        for (int sk = 0; sk < 6; sk++)
+                        {
+                            var sb = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.Destroy(sb.GetComponent<Collider>());
+                            float hh = 1.2f + sk * 2.6f; float rr = 0.9f + sk * 0.8f;
+                            sb.transform.position = lp + Vector3.up * hh + right * (sk * 0.7f + (float)rng.NextDouble() * 0.6f);
+                            sb.transform.localScale = new Vector3(rr * 1.4f, rr, rr * 1.3f);
+                            var sr = sb.GetComponent<Renderer>(); sr.sharedMaterial = smokeMat; sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; sb.transform.SetParent(parent, true);
+                        }
                     }
                 }
                 if (data.theme == 7 && fa == null)
