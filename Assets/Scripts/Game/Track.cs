@@ -489,7 +489,7 @@ namespace BlindDriver.Game
                 addModelV(nm, pos, yaw, Vector3.one * scl);
             };
             Color trunk = new Color(0.32f, 0.22f, 0.13f);
-            Material lavaMat = null, lavaCore = null;
+            Material lavaMat = null, lavaCore = null, smokeMat = null;
             for (int i = 4; i < c.Length - 1; i += (data.theme == 9 ? 4 : (data.theme == 1 || th.props == 2 || th.props == 3 || th.props == 4 ? 2 : (data.theme == 11 ? 6 : 4))))
             {
                 if (data.theme == 1 && i < 24) continue; // keep the start straight clear of boulders so the chase camera never ends up inside one
@@ -653,6 +653,18 @@ namespace BlindDriver.Game
                     var lc = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(lc.GetComponent<Collider>());
                     lc.transform.position = lp + Vector3.up * 0.09f; lc.transform.localScale = new Vector3(lr * 1.1f, 0.03f, lr * 0.8f);
                     lc.GetComponent<Renderer>().sharedMaterial = lavaCore; lc.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; lc.transform.SetParent(parent, true);
+                    if ((i / 14) % 2 == 0)
+                    {   // thin rising smoke plume (small, dark grey, translucent)
+                        var sgo2 = new GameObject("lavasmoke"); sgo2.transform.position = lp + Vector3.up * 0.5f; sgo2.transform.SetParent(parent, true);
+                        var ps = sgo2.AddComponent<ParticleSystem>(); ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                        var mn = ps.main; mn.loop = true; mn.startLifetime = 6f; mn.startSpeed = 1.6f; mn.startSize = new ParticleSystem.MinMaxCurve(0.7f, 1.4f); mn.maxParticles = 40; mn.simulationSpace = ParticleSystemSimulationSpace.World; mn.playOnAwake = true;
+                        var em = ps.emission; em.rateOverTime = 6f;
+                        var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 6f; sh.radius = 0.5f; sh.rotation = new Vector3(-90f, 0, 0);
+                        var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 0.4f), new Keyframe(1, 3.2f)));
+                        var cl = ps.colorOverLifetime; cl.enabled = true; var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(new Color(.12f, .1f, .1f), 0), new GradientColorKey(new Color(.3f, .27f, .27f), 1) }, new[] { new GradientAlphaKey(0f, 0), new GradientAlphaKey(.38f, .15f), new GradientAlphaKey(0f, 1) }); cl.color = gr;
+                        var pr = sgo2.GetComponent<ParticleSystemRenderer>(); if (smokeMat == null) { smokeMat = new Material(Shader.Find("BlindDriver/FlatLit")); smokeMat.color = new Color(.22f, .2f, .2f, .3f); smokeMat.SetFloat("_ZW", 0f); smokeMat.renderQueue = 3000; }
+                        pr.sharedMaterial = smokeMat; pr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; ps.Play();
+                    }
                 }
                 if (data.theme == 7 && fa == null)
                 {   // sunset coast: beach kit clusters on the sand, fishing boats at the water edge (Sketchfab CC-BY)
