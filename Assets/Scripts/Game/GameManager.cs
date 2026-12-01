@@ -140,7 +140,7 @@ namespace BlindDriver.Game
 
             var th = Theme.Get(TrackData.Levels()[levelIdx].theme);
             groundMat.color = th.groundTint; roadMat.color = th.roadTint;
-            groundMat.mainTexture = Resources.Load<Texture2D>("Tex/" + th.ground); groundMat.SetFloat("_Det", 1f);
+            QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; groundMat.mainTexture = Resources.Load<Texture2D>("Tex/" + th.ground); groundMat.SetFloat("_Det", 1f); if (groundMat.mainTexture != null) { groundMat.mainTexture.anisoLevel = 8; groundMat.mainTexture.filterMode = FilterMode.Trilinear; }
             roadMat.mainTexture = Resources.Load<Texture2D>("Tex/" + th.road);
             CarVisual.Lights = th.sky.r + th.sky.g + th.sky.b < 1.2f || th.fogDensity >= .01f;
             obMat.color = th.obstacle; cpMat.color = th.checkpoint;
