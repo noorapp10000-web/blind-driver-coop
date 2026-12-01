@@ -125,8 +125,8 @@ namespace BlindDriver.Game
                     b.Add(PrimitiveType.Cube, W(new Vector3(0.7f, 0.3f, 0.5f)), new Vector3(0.7f, 0.6f, 0.7f), rot * Quaternion.Euler(0, 25, 0), wood);
                     break;
                 case Pothole:
-                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.03f, new Vector3(2.2f, 0.01f, 1.8f), rot, new Color(0.24f, 0.23f, 0.22f));
-                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.04f, new Vector3(1.7f, 0.01f, 1.35f), rot, new Color(0.13f, 0.11f, 0.1f));
+                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.03f, new Vector3(2.2f, 0.01f, 1.8f), rot, new Color(0.16f, 0.15f, 0.15f));
+                    b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.04f, new Vector3(1.6f, 0.01f, 1.25f), rot, new Color(0.13f, 0.11f, 0.1f));
                     b.Add(PrimitiveType.Cylinder, p + Vector3.up * 0.05f, new Vector3(1.1f, 0.01f, 0.85f), rot, new Color(0.04f, 0.035f, 0.03f));
                     for (int k = 0; k < 7; k++)
                         b.Add(PrimitiveType.Cube, p + rot * (Quaternion.Euler(0, k * 51f, 0) * new Vector3(0, 0.06f, 1.15f)), new Vector3(0.07f, 0.01f, 0.75f), rot * Quaternion.Euler(0, k * 51f + 8f, 0), new Color(0.03f, 0.03f, 0.03f));
