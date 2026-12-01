@@ -144,13 +144,15 @@ namespace BlindDriver.UI
             var mr = (RectTransform)mudRoot.transform; mr.anchorMin = Vector2.zero; mr.anchorMax = Vector2.one; mr.offsetMin = mr.offsetMax = Vector2.zero;
             mudCg = mudRoot.GetComponent<CanvasGroup>(); mudCg.blocksRaycasts = false; mudCg.interactable = false;
             var rnd = new System.Random((int)(Time.realtimeSinceStartup * 100f));
-            for (int i = 0; i < 12; i++)
+            for (int i = 0; i < 6; i++) // fewer, smaller splats, mostly near the screen edges like real thrown mud
             {
-                float w = 70 + rnd.Next(0, 110);
+                float w = 50 + rnd.Next(0, 75);
                 var go = new GameObject("Splat", typeof(RectTransform), typeof(Image));
                 go.transform.SetParent(mudRoot.transform, false);
                 var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
-                rt.anchoredPosition = new Vector2(rnd.Next(-560, 560), rnd.Next(-30, 230)); rt.sizeDelta = new Vector2(w, w * 1.25f);
+                int ex = rnd.Next(0, 3);
+                int px = ex == 0 ? rnd.Next(-560, -250) : ex == 1 ? rnd.Next(250, 560) : rnd.Next(-150, 150);
+                rt.anchoredPosition = new Vector2(px, rnd.Next(-40, 210)); rt.sizeDelta = new Vector2(w, w * 1.25f);
                 var im = go.GetComponent<Image>(); im.sprite = MudBlob(rnd.Next()); im.raycastTarget = false;
                 im.color = new Color(1f, 1f, 1f, 0.85f);
             }

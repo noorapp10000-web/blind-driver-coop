@@ -684,9 +684,10 @@ namespace BlindDriver.Game
             if (navHUD != null)
             {
                 // chase camera
-                Vector3 back = sim.pos - Quaternion.Euler(0, sim.heading, 0) * Vector3.forward * 6.2f + Vector3.up * 3.3f;
+                Vector3 cfwd = Quaternion.Euler(0, sim.heading, 0) * Vector3.forward;
+                Vector3 back = sim.pos - cfwd * 6.5f + Vector3.up * 2.8f; // gentler pitch: verticals stay upright (was leaning buildings)
                 cam.transform.position = Vector3.Lerp(cam.transform.position, back, 0.2f);
-                cam.transform.LookAt(sim.pos + Vector3.up * 0.05f);
+                cam.transform.LookAt(sim.pos + cfwd * 3.5f + Vector3.up * 1.2f);
                 navHUD.Tick();
                 navHUD.SetSpeed(sim.speed);
                 navHUD.SetDamage(sim.damage);
@@ -806,9 +807,10 @@ namespace BlindDriver.Game
                 float th = Mathf.Abs(sim.speed) < 12f ? 1f : 0.2f;
                 sim.Step(th, 0, steer, dt);
                 car.Apply(sim.pos, sim.heading, steer, sim.speed, dt);
-                Vector3 back = sim.pos - Quaternion.Euler(0, sim.heading, 0) * Vector3.forward * 9f + Vector3.up * 5f;
+                Vector3 cfwd = Quaternion.Euler(0, sim.heading, 0) * Vector3.forward;
+                Vector3 back = sim.pos - cfwd * 9.5f + Vector3.up * 3.6f; // gentler pitch for captures too
                 cam.transform.position = back;
-                cam.transform.LookAt(sim.pos + Vector3.up * 1.5f);
+                cam.transform.LookAt(sim.pos + cfwd * 4f + Vector3.up * 1.7f);
                 navHUD.SetSpeed(sim.speed);
 #if !UNITY_ANDROID
                 if (t > 3 && shot == 0) { Debug.Log("[BD-DEMO] shot1"); ScreenCapture.CaptureScreenshot("/tmp/bd_shot1.png"); shot++; }

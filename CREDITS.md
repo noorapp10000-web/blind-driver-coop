@@ -80,7 +80,6 @@ All Sketchfab models below are licensed CC BY 4.0 (https://creativecommons.org/l
 - Realistic HD Norway spruce (1/43) by PlantCatalog - https://sketchfab.com/3d-models/74b108c677bc4f3ea1dbe071a4ec40de
 - Birch tree by evolveduk - https://sketchfab.com/3d-models/aa842dffd9654d33b8b91170ce83c172
 - Log chalet "Snowy North American Chalet Cabin" by artel_3D (Sketchfab, CC-BY 4.0) - Alps + frozen road chapters
-- Wooden cart "Medieval wooden cart" by rakutin (Sketchfab, CC-BY 4.0) - old town chapter
 - Beach set "Beach kit" by jungle_jim (Sketchfab, CC-BY 4.0) - sunset coast chapter
 - Fishing boat "Fisher boat" by Batuhan13 (Sketchfab, CC-BY 4.0) - sunset coast chapter
 - Neon sign "Game Ready Japanese Small Vertical Neon" by alexbescg (Sketchfab, CC-BY 4.0) - night city chapter

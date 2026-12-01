@@ -635,9 +635,10 @@ namespace BlindDriver.Game
                     if (i % 60 == 30) addModel("chalet", c[i] + right * sgn4 * (hw + 11f + (float)rng.NextDouble() * 4f), yawT4 + 90f, 1.0f);
                 }
                 if (data.theme == 6 && fa == null)
-                {   // old town: wooden market carts (Sketchfab CC-BY)
+                {   // old town: barrel groups and dumped tyres by the walls (cart model pulled: rendered as construction junk)
                     float yawT6 = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn6 = (i / 2) % 2 == 0 ? 1f : -1f;
-                    if (i % 26 == 12) addModel("cart", c[i] + right * sgn6 * (hw + 3.4f), yawT6 + 90f, 1.3f);
+                    if (i % 26 == 12) addModel("barrels2", c[i] + right * sgn6 * (hw + 2.8f), yawT6 + 90f, 1.1f);
+                    if (i % 38 == 20) addModel("old_tyre", c[i] - right * sgn6 * (hw + 2.2f), (float)rng.NextDouble() * 360f, 1.2f);
                 }
                 if (data.theme == 7 && fa == null)
                 {   // sunset coast: beach kit clusters on the sand, fishing boats at the water edge (Sketchfab CC-BY)
@@ -670,7 +671,7 @@ namespace BlindDriver.Game
                 if ((th.props == 0 || th.props == 5) && fa == null)
                 {   // real roadside barriers and cone clusters (Sketchfab CC-BY)
                     float yawT2 = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn2 = (i / 2) % 2 == 0 ? 1f : -1f;
-                    if (i % 18 == 6) addModel("roadbarrier", c[i] + right * sgn2 * (hw + 2.6f), yawT2, 0.22f);
+                    if (i % 18 == 6) addModel("roadbarrier", c[i] + right * sgn2 * (hw + 2.6f), yawT2, 0.34f);
                     if (i % 22 == 14) addModel("conebar", c[i] + right * sgn2 * (hw + 2.8f), yawT2 + 15f, 0.55f);
                 }
             }
