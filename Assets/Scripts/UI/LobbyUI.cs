@@ -133,7 +133,7 @@ namespace BlindDriver.UI
             string[] lines = {
                 "Characters: Modular Humanoid Characters (Male) by joaobaltieri, CC BY 4.0",
                 "Cars (CC BY 4.0): Canyon '75, Lightbody '85, Fairheaven '80, LCT 3000 '95 by Daniel Zhabotinsky",
-                "Mazda Miata by Lexyc16 | Ural 4320 by Ford mondeo | Chevrolet C10 by ROH3D",
+                "Mazda Miata by Lexyc16 | Ural4320 fire truck by tnikita | Chevrolet C10 by ROH3D",
                 "Animals (CC BY 4.0): Camel by E.A.Cornell | Cow by Josue Boisvert | Sheep by creosine | Goat by sambasivarao | Horse by abhayexe",
                 "Trees (CC BY 4.0): Palm by Next Spring | Saguaro cactus and Norway spruce by PlantCatalog | Birch by evolveduk",
                 "Desert props (CC BY 4.0): Ruins by local.yany | Bedouin tent by Jamil_Khalili | Old well by glowbox3d",

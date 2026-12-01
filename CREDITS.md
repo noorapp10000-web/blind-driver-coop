@@ -11,7 +11,7 @@ All Sketchfab models below are licensed CC BY 4.0 (https://creativecommons.org/l
   - "LCT 3000 '95" by Daniel Zhabotinsky - https://sketchfab.com/3d-models/663a0953c038434a918cb85725c88ffa
   - "Mazda Miata MX-5 NA" by Lexyc16 - https://sketchfab.com/3d-models/d51fcd44b74f4daf8012c41e0400c041
   - "Low Poly Car - Chevrolet C10 Pickup 1963" by roh3d - https://sketchfab.com/3d-models/679354c151984747bb74310ec5af8995
-  - "Ural 4320" fire truck conversion by Ford mondeo, CC BY 4.0 - exact model page could not be re-verified (author page not found on Sketchfab as of Dec 2026).
+  - "Ural4320 fire truck" by tnikita, CC BY 4.0. https://sketchfab.com/3d-models/ural4320-fire-truck-2fe3fc190ae14c67a4f4ca22627619a3 (page verified via Sketchfab API: downloadable, license by).
 - Animals (all Sketchfab, CC BY 4.0; decimated and resized for mobile):
   - "Camel" by E.A.Cornell - https://sketchfab.com/3d-models/99af7daa5baf450ea7b809937937e6d5 (converted to game format; replaces an earlier untextured camel)
   - "Cow" by Josue Boisvert - https://sketchfab.com/3d-models/99d333e3b4e4470a8d7d38436489c001
