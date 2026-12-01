@@ -881,7 +881,7 @@ namespace BlindDriver.Game
                     wuv.Add(new Vector2(0, a * 0.05f)); wuv.Add(new Vector2(6, a * 0.05f)); wuv.Add(new Vector2(6, b * 0.05f)); wuv.Add(new Vector2(0, b * 0.05f));
                     wtris.AddRange(new[] { v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3, v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2 });
                 }
-                var wm = new Mesh(); wm.SetVertices(wverts); wm.SetTriangles(wtris, 0); wm.SetUVs(0, wuv); wm.RecalculateNormals();
+                var wm = new Mesh(); wm.SetVertices(wverts); wm.SetTriangles(wtris, 0); wm.SetUVs(0, wuv); { var wn = new System.Collections.Generic.List<Vector3>(); for (int q = 0; q < wverts.Count; q++) wn.Add(Vector3.up); wm.SetNormals(wn); } // explicit up normals (recalculated ones cancelled out on the double-sided quads -> black)
                 var wgo = new GameObject("Sea", typeof(MeshFilter), typeof(MeshRenderer));
                 wgo.GetComponent<MeshFilter>().sharedMesh = wm;
                 var wmat = new Material(Shader.Find("BlindDriver/FlatLit")); wmat.mainTexture = Resources.Load<Texture2D>("Tex/water"); wmat.color = new Color(1.25f, 1.05f, 0.85f); wmat.SetFloat("_Emis", 0.85f); wmat.SetFloat("_TexEm", 1f); // sunset-lit sea: emissive so it never reads as a black pit
