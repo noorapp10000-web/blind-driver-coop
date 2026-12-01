@@ -645,7 +645,7 @@ namespace BlindDriver.Game
                 if (data.theme == 9 && fa == null && i % 14 == 6)
                 {   // volcano: glowing lava pools beside the road (self-lit, uneven discs with a hot core)
                     if (lavaMat == null) { lavaMat = new Material(Shader.Find("BlindDriver/FlatLit")); lavaMat.color = new Color(1f, 0.38f, 0.05f); lavaMat.SetFloat("_Emis", 1f); lavaCore = new Material(Shader.Find("BlindDriver/FlatLit")); lavaCore.color = new Color(1f, 0.85f, 0.25f); lavaCore.SetFloat("_Emis", 1f); }
-                    float sgL = (i / 14) % 2 == 0 ? 1f : -1f; float lr = 2.2f + (float)rng.NextDouble() * 3.2f;
+                    float sgL = (i / 28) % 2 == 0 ? 1f : -1f; float lr = 2.2f + (float)rng.NextDouble() * 3.2f;
                     Vector3 lp = c[i] + right * sgL * (hw + 5f + lr + (float)rng.NextDouble() * 8f);
                     var lv = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(lv.GetComponent<Collider>());
                     lv.transform.position = lp + Vector3.up * 0.06f; lv.transform.localScale = new Vector3(lr * 2f, 0.03f, lr * 1.5f);
@@ -653,7 +653,7 @@ namespace BlindDriver.Game
                     var lc = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(lc.GetComponent<Collider>());
                     lc.transform.position = lp + Vector3.up * 0.09f; lc.transform.localScale = new Vector3(lr * 1.1f, 0.03f, lr * 0.8f);
                     lc.GetComponent<Renderer>().sharedMaterial = lavaCore; lc.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; lc.transform.SetParent(parent, true);
-                    if ((i / 14) % 2 == 0)
+                    if (true)
                     {   // smoke column: stacked translucent soft blobs, widening and drifting with height (static, no particle module)
                         if (smokeMat == null) { smokeMat = new Material(Shader.Find("BlindDriver/FlatLit")); smokeMat.color = new Color(.12f, .1f, .1f, .42f); smokeMat.SetFloat("_ZW", 0f); smokeMat.renderQueue = 3000; }
                         for (int sk = 0; sk < 6; sk++)
