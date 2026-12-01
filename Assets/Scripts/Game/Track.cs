@@ -565,8 +565,8 @@ namespace BlindDriver.Game
                         {
                             double tk = rng.NextDouble();
                             if (tk < 0.4) addModel("birchA", p, (float)rng.NextDouble() * 360f, (0.8f + (float)rng.NextDouble() * 0.6f) * rs);
-                            else if (tk < 0.75) addModel("searsia_burchellii", p, (float)rng.NextDouble() * 360f, (0.9f + (float)rng.NextDouble() * 0.5f) * rs);
-                            else addModel("searsia_lucida", p, (float)rng.NextDouble() * 360f, (1.2f + (float)rng.NextDouble() * 0.8f) * rs);
+                            else if (tk < 0.75) addModel("wild_rooibos_bush", p, (float)rng.NextDouble() * 360f, (1.4f + (float)rng.NextDouble() * 0.8f) * rs);
+                            else addModel("wild_rooibos_bush", p, (float)rng.NextDouble() * 360f, (1.8f + (float)rng.NextDouble() * 1.0f) * rs);
                             break;
                         }
                         default:
