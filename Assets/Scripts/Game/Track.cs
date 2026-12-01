@@ -490,7 +490,7 @@ namespace BlindDriver.Game
             };
             Color trunk = new Color(0.32f, 0.22f, 0.13f);
             Material lavaMat = null, lavaCore = null, smokeMat = null;
-            for (int i = 4; i < c.Length - 1; i += ((data.theme == 9 || data.theme == 5) ? 4 : (data.theme == 1 || th.props == 2 || th.props == 3 || th.props == 4 ? 2 : (data.theme == 11 ? 6 : 4))))
+            for (int i = 4; i < c.Length - 1; i += ((data.theme == 9 || data.theme == 5 || data.theme == 4) ? 4 : (data.theme == 1 || th.props == 2 || th.props == 3 || th.props == 4 ? 2 : (data.theme == 11 ? 6 : 4))))
             {
                 if (data.theme == 1 && i < 24) continue; // keep the start straight clear of boulders so the chase camera never ends up inside one
                 curChunk = i / 12;
