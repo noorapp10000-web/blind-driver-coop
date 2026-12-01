@@ -132,7 +132,7 @@ namespace BlindDriver.Game
         float vehTimer;
 
         void BuildWorld(int idx)
-        {
+        { camSnap = true;
             if (worldRoot != null) Destroy(worldRoot);
             if (car != null && car.root != null) Destroy(car.root);
             Resources.UnloadUnusedAssets();
@@ -679,6 +679,7 @@ namespace BlindDriver.Game
         GameObject skyDome;
         void LateUpdate() { if (skyDome != null && cam != null) skyDome.transform.position = cam.transform.position; }
 
+        bool camSnap = true;
         void UpdateHudAndCamera()
         {
             if (navHUD != null)
@@ -686,7 +687,7 @@ namespace BlindDriver.Game
                 // chase camera
                 Vector3 cfwd = Quaternion.Euler(0, sim.heading, 0) * Vector3.forward;
                 Vector3 back = sim.pos - cfwd * 6.5f + Vector3.up * 2.8f; // gentler pitch: verticals stay upright (was leaning buildings)
-                cam.transform.position = Vector3.Lerp(cam.transform.position, back, 0.2f);
+                if (camSnap) { cam.transform.position = back; camSnap = false; } else cam.transform.position = Vector3.Lerp(cam.transform.position, back, 0.2f); // snap on first frame so the intro never starts inside the car
                 cam.transform.LookAt(sim.pos + cfwd * 3.5f + Vector3.up * 1.2f);
                 navHUD.Tick();
                 navHUD.SetSpeed(sim.speed);

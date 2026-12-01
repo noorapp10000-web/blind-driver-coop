@@ -489,7 +489,7 @@ namespace BlindDriver.Game
                 addModelV(nm, pos, yaw, Vector3.one * scl);
             };
             Color trunk = new Color(0.32f, 0.22f, 0.13f);
-            for (int i = 4; i < c.Length - 1; i += (data.theme == 1 || th.props == 2 || th.props == 3 || th.props == 4 ? 2 : 4))
+            for (int i = 4; i < c.Length - 1; i += (data.theme == 1 || th.props == 2 || th.props == 3 || th.props == 4 ? 2 : (data.theme == 11 ? 6 : 4)))
             {
                 curChunk = i / 12;
                 Vector3 tan = TangentAt(i), right = new Vector3(tan.z, 0, -tan.x);
