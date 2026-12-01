@@ -691,8 +691,15 @@ namespace BlindDriver.Game
                     int ci = Mathf.Clamp((int)((q + 0.5f) / 5f * (c.Length - 2)), 2, c.Length - 2);
                     curChunk = ci / 12; Vector3 tn = TangentAt(ci), rt = new Vector3(tn.z, 0, -tn.x);
                     float sd = (q % 2 == 0 ? 1f : -1f);
-                    Vector3 pp = c[ci] + rt * sd * (95f + (float)pr.NextDouble() * 55f);
                     float bs = 85f + (float)pr.NextDouble() * 45f;
+                    Vector3 pp = c[ci] + rt * sd * (bs * 0.75f + 55f + (float)pr.NextDouble() * 30f);
+                    for (int tries = 0; tries < 8; tries++)
+                    {   // push the pyramid outward until no road point is under its footprint (it was filling the screen at the start)
+                        bool clear = true; float lim = bs * 0.8f + 18f;
+                        for (int j = 0; j < c.Length; j += 3) { float ddx = c[j].x - pp.x, ddz = c[j].z - pp.z; if (ddx * ddx + ddz * ddz < lim * lim) { clear = false; break; } }
+                        if (clear) break;
+                        pp += rt * sd * 40f;
+                    }
                     if (pyr == null)
                     {
                         pyr = PyramidMesh();
