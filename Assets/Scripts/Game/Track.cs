@@ -661,12 +661,18 @@ namespace BlindDriver.Game
                         else addModel(RockName(rng), sp + Vector3.up * (th.snow ? -0.12f : 0.1f), (float)rng.NextDouble() * 360f, sz * 0.8f); // rocks sunk into snow so nothing floats
                     }
                 }
-                // lamp posts near the road for city-like chapters
+                // real street lamps near the road for city-like chapters (Poly Haven CC0)
                 if ((th.props == 0 || th.props == 5) && i % 8 == 0)
                 {
-                    Vector3 lp = c[i] + right * (hw + 1.2f);
-                    add(PrimitiveType.Cylinder, lp + Vector3.up * 3f, new Vector3(0.12f, 3f, 0.12f), Quaternion.identity, new Color(0.2f, 0.2f, 0.22f));
-                    add(PrimitiveType.Sphere, lp + Vector3.up * 6.1f, new Vector3(0.5f, 0.3f, 0.5f), Quaternion.identity, new Color(1f, 0.95f, 0.7f));
+                    float sgnL = (i / 8) % 2 == 0 ? 1f : -1f;
+                    float yawL = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg;
+                    addModel("street_lamp_01", c[i] + right * sgnL * (hw + 1.4f), yawL + (sgnL > 0 ? 180f : 0f), 1.6f);
+                }
+                if (data.theme == 0 && fa == null)
+                {   // Cairo streets: stop signs and utility boxes on the corners (Poly Haven CC0)
+                    float yawT0 = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn0 = (i / 2) % 2 == 0 ? 1f : -1f;
+                    if (i % 30 == 14) addModel("stopsign", c[i] + right * sgn0 * (hw + 1.6f), yawT0 + (sgn0 > 0 ? -155f : 155f), 0.011f);
+                    if (i % 44 == 26) addModel("utility_box_01", c[i] - right * sgn0 * (hw + 2.6f), yawT0 + 90f, 2.2f);
                 }
                 if ((th.props == 0 || th.props == 5) && fa == null)
                 {   // real roadside barriers and cone clusters (Sketchfab CC-BY)
