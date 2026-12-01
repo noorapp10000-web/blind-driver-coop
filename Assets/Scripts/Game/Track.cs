@@ -497,7 +497,7 @@ namespace BlindDriver.Game
                 for (int side = -1; side <= 1; side += (fa != null ? 1 : 2))
                 {
                     if (rng.NextDouble() < 0.15) continue;
-                    float dist = hw + 6f + (float)rng.NextDouble() * 24f;
+                    float dist = hw + (th.props == 0 || th.props == 5 ? 12f : 6f) + (float)rng.NextDouble() * (th.props == 0 || th.props == 5 ? 16f : 24f); // town/city blocks sit further back so wide-FOV edges do not make them lean
                     Vector3 pbase = c[i];
                     if (fa != null && side > 0) pbase = fa.p[i - fa.i0];
                     if (fa != null && side == 0)
@@ -514,7 +514,7 @@ namespace BlindDriver.Game
                     {
                         case 0: case 5:
                         {
-                            float h = 6f + (float)rng.NextDouble() * (th.props == 0 ? 20f : 9f), w = 5f + (float)rng.NextDouble() * 5f;
+                            float h = 6f + (float)rng.NextDouble() * (th.props == 0 ? 20f : 6f), w = 5f + (float)rng.NextDouble() * 5f;
                             Color bc = rng.NextDouble() < 0.5 ? th.propA : th.propB;
                             { int kb = matW(bc) + curChunk * 1000; if (!lists.ContainsKey(kb)) lists[kb] = new List<CombineInstance>(); lists[kb].Add(new CombineInstance { mesh = pm(PrimitiveType.Cube), transform = Matrix4x4.TRS(p + Vector3.up * h / 2f, rot, new Vector3(w, h, w)) }); }
                             if (th.props == 5) add(PrimitiveType.Cube, p + Vector3.up * (h + 0.6f), new Vector3(w + 0.8f, 1.2f, w + 0.8f), rot, th.propB);
@@ -649,7 +649,6 @@ namespace BlindDriver.Game
                 {   // night city + neon end road: glowing neon signs on the facades (Sketchfab CC-BY, emissive)
                     float yawT8 = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn8 = (i / 2) % 2 == 0 ? 1f : -1f;
                     if (i % 18 == 8) addModel("neonsign", c[i] + right * sgn8 * (hw + 3.6f) + Vector3.up * 2.4f, yawT8 + (sgn8 > 0 ? -90f : 90f), 0.03f);
-                    if (i % 34 == 16) addModel("signboard", c[i] + right * sgn8 * (hw + 5.0f) + Vector3.up * 3.2f, yawT8 + (sgn8 > 0 ? -90f : 90f), 0.06f);
                 }
                 if (data.theme != 1 && fa == null && (th.props == 2 || th.props == 3 || th.props == 4))
                 {   // near-road clutter for pine/forest/rock chapters: bushes, rocks, snow mounds

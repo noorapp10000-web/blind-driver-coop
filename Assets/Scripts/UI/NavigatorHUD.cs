@@ -88,18 +88,25 @@ namespace BlindDriver.UI
             var r = new System.Random(seed);
             float[] ph = new float[5], am = new float[5]; for (int k = 0; k < 5; k++) { ph[k] = (float)r.NextDouble() * 6.28f; am[k] = 0.10f / (k + 1) + 0.02f; }
             float[] dx = { (float)r.NextDouble() * 0.5f - 0.25f, (float)r.NextDouble() * 0.5f - 0.25f };
+            // satellite droplets flung around the main splat
+            int nsat = 9 + r.Next(5); float[] sx = new float[nsat], sy = new float[nsat], sr = new float[nsat];
+            for (int q = 0; q < nsat; q++) { double sa = r.NextDouble() * 6.283; double sd = 0.55 + r.NextDouble() * 0.55; sx[q] = (float)(Mathf.Cos((float)sa) * sd); sy[q] = (float)(Mathf.Sin((float)sa) * sd * 0.85f); sr[q] = 0.015f + (float)r.NextDouble() * 0.05f; }
             for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
             {
                 float u = (x - N * 0.5f) / (N * 0.5f), v = (y - N * 0.42f) / (N * 0.5f);
                 float d = Mathf.Sqrt(u * u + v * v), ang = Mathf.Atan2(v, u);
-                float rad = 0.62f; for (int k = 0; k < 5; k++) rad += am[k] * Mathf.Sin(ang * (k + 2) + ph[k]);
+                float rad = 0.58f; for (int k = 0; k < 5; k++) rad += am[k] * 1.25f * Mathf.Sin(ang * (k + 2) + ph[k]);
                 float inside = rad - d;
                 // drips downward
-                float drip = 0f; for (int q = 0; q < 2; q++) { float cx = dx[q] * 0.8f; float w = 0.07f + 0.03f * q; if (Mathf.Abs(u - cx) < w && v < 0f && v > -0.95f + 0.3f * q) drip = Mathf.Max(drip, 0.02f); }
-                float a = Mathf.Clamp01((inside + drip) * 10f);
-                float shade = Mathf.Clamp01(0.5f + inside * 1.2f);
-                Color c = Color.Lerp(new Color(0.22f, 0.13f, 0.06f), new Color(0.42f, 0.28f, 0.14f), shade);
-                { float hl = Mathf.Clamp01((u * 0.9f + v * 0.9f) * 0.8f + 0.1f) * Mathf.Clamp01(inside * 6f) * 0.3f; c = Color.Lerp(c, new Color(0.65f, 0.5f, 0.32f), hl); }
+                float drip = 0f; for (int q = 0; q < 2; q++) { float cx = dx[q] * 0.8f; float w = 0.05f + 0.02f * q; if (Mathf.Abs(u - cx) < w && v < 0f && v > -0.95f + 0.3f * q) drip = Mathf.Max(drip, 0.02f); }
+                // per-pixel grain so it reads as thrown dirt, not a smooth blob
+                float gn = Mathf.Abs(Mathf.Sin(x * 12.9898f + y * 78.233f) * 43758.5453f) % 1f;
+                float gn2 = Mathf.Abs(Mathf.Sin(x * 39.346f + y * 11.135f) * 24634.6345f) % 1f;
+                float a = Mathf.Clamp01((inside + drip) * 10f) * (0.45f + 0.55f * gn);
+                for (int q = 0; q < nsat; q++) { float du = u - sx[q], dv = v - sy[q]; float dd = du * du + dv * dv; if (dd < sr[q] * sr[q]) a = Mathf.Max(a, (0.5f + 0.5f * gn2) * Mathf.Clamp01((sr[q] * sr[q] - dd) / (sr[q] * sr[q]) * 3f)); }
+                float shade = Mathf.Clamp01(0.35f + inside * 1.4f + (gn2 - 0.5f) * 0.5f);
+                Color c = Color.Lerp(new Color(0.16f, 0.09f, 0.04f), new Color(0.45f, 0.3f, 0.15f), shade);
+                { float hl = Mathf.Clamp01((u * 0.9f + v * 0.9f) * 0.8f + 0.1f) * Mathf.Clamp01(inside * 6f) * 0.25f; c = Color.Lerp(c, new Color(0.6f, 0.46f, 0.28f), hl); }
                 tex.SetPixel(x, y, new Color(c.r, c.g, c.b, a));
             }
             tex.Apply();

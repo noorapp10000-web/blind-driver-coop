@@ -1,1 +1,0 @@
-{"m": [{"col": [1, 1, 1, 1], "tex": "tex0", "alpha": "MASK", "emis": 1}, {"col": [1, 1, 1, 1], "tex": "tex1", "alpha": "OPAQUE", "emis": 1}]}

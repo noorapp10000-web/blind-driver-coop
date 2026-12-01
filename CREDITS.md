@@ -83,5 +83,4 @@ All Sketchfab models below are licensed CC BY 4.0 (https://creativecommons.org/l
 - Wooden cart "Medieval wooden cart" by rakutin (Sketchfab, CC-BY 4.0) - old town chapter
 - Beach set "Beach kit" by jungle_jim (Sketchfab, CC-BY 4.0) - sunset coast chapter
 - Fishing boat "Fisher boat" by Batuhan13 (Sketchfab, CC-BY 4.0) - sunset coast chapter
-- Shop signs "Taiwan style Signboard (lowpoly)" by jacky15621419 (Sketchfab, CC-BY 4.0) - night city chapter
 - Neon sign "Game Ready Japanese Small Vertical Neon" by alexbescg (Sketchfab, CC-BY 4.0) - night city chapter
