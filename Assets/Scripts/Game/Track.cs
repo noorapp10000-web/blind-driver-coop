@@ -711,7 +711,7 @@ namespace BlindDriver.Game
                 var hr = new System.Random(data.theme * 313 + 5);
                 float hm = (data.theme == 5 || data.theme == 9 || data.theme == 3) ? 2.2f : 1f;
                 int placed = 0;
-                for (int i = 6; i < c.Length - 1 && placed < 22; i += 5)
+                for (int i = 40; i < c.Length - 1 && placed < 22; i += 5) // start at 40: no rock hill beside the start line (was filling the screen at the intro)
                 {
                     curChunk = i / 12;
                     Vector3 tan = TangentAt(i), right = new Vector3(tan.z, 0, -tan.x);
