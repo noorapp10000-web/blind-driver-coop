@@ -490,7 +490,7 @@ namespace BlindDriver.Game
             };
             Color trunk = new Color(0.32f, 0.22f, 0.13f);
             Material lavaMat = null, lavaCore = null;
-            for (int i = 4; i < c.Length - 1; i += (data.theme == 1 || th.props == 2 || th.props == 3 || th.props == 4 ? 2 : (data.theme == 11 ? 6 : 4)))
+            for (int i = 4; i < c.Length - 1; i += (data.theme == 9 ? 4 : (data.theme == 1 || th.props == 2 || th.props == 3 || th.props == 4 ? 2 : (data.theme == 11 ? 6 : 4))))
             {
                 if (data.theme == 1 && i < 24) continue; // keep the start straight clear of boulders so the chase camera never ends up inside one
                 curChunk = i / 12;
@@ -666,7 +666,7 @@ namespace BlindDriver.Game
                 }
                 if (data.theme != 1 && fa == null && (th.props == 2 || th.props == 3 || th.props == 4))
                 {   // near-road clutter for pine/forest/rock chapters: bushes, rocks, snow mounds
-                    for (int q = 0; q < 3; q++)
+                    for (int q = 0; q < (data.theme == 9 ? 1 : 3); q++)
                     {
                         float sd2 = rng.NextDouble() < 0.5 ? -1f : 1f; float dd = hw + 1.8f + (float)rng.NextDouble() * 9f;
                         Vector3 sp = c[i] + right * sd2 * dd + tan * ((float)rng.NextDouble() * 3f - 1.5f);
