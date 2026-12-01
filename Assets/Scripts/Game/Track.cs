@@ -655,11 +655,11 @@ namespace BlindDriver.Game
                     lc.GetComponent<Renderer>().sharedMaterial = lavaCore; lc.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; lc.transform.SetParent(parent, true);
                     if ((i / 14) % 2 == 0)
                     {   // smoke column: stacked translucent soft blobs, widening and drifting with height (static, no particle module)
-                        if (smokeMat == null) { smokeMat = new Material(Shader.Find("BlindDriver/FlatLit")); smokeMat.color = new Color(.2f, .18f, .18f, .26f); smokeMat.SetFloat("_ZW", 0f); smokeMat.renderQueue = 3000; }
+                        if (smokeMat == null) { smokeMat = new Material(Shader.Find("BlindDriver/FlatLit")); smokeMat.color = new Color(.12f, .1f, .1f, .42f); smokeMat.SetFloat("_ZW", 0f); smokeMat.renderQueue = 3000; }
                         for (int sk = 0; sk < 6; sk++)
                         {
                             var sb = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.Destroy(sb.GetComponent<Collider>());
-                            float hh = 1.2f + sk * 2.6f; float rr = 0.9f + sk * 0.8f;
+                            float hh = 1.5f + sk * 3.2f; float rr = 1.4f + sk * 1.1f;
                             sb.transform.position = lp + Vector3.up * hh + right * (sk * 0.7f + (float)rng.NextDouble() * 0.6f);
                             sb.transform.localScale = new Vector3(rr * 1.4f, rr, rr * 1.3f);
                             var sr = sb.GetComponent<Renderer>(); sr.sharedMaterial = smokeMat; sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; sb.transform.SetParent(parent, true);
