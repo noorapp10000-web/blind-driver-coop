@@ -655,13 +655,13 @@ namespace BlindDriver.Game
                     lc.GetComponent<Renderer>().sharedMaterial = lavaCore; lc.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; lc.transform.SetParent(parent, true);
                     if (true)
                     {   // smoke column: stacked translucent soft blobs, widening and drifting with height (static, no particle module)
-                        if (smokeMat == null) { smokeMat = new Material(Shader.Find("BlindDriver/FlatLit")); smokeMat.color = new Color(.12f, .1f, .1f, .42f); smokeMat.SetFloat("_ZW", 0f); smokeMat.renderQueue = 3000; }
-                        for (int sk = 0; sk < 6; sk++)
+                        if (smokeMat == null) { smokeMat = new Material(Shader.Find("BlindDriver/FlatLit")); smokeMat.color = new Color(.16f, .14f, .14f, .2f); smokeMat.SetFloat("_ZW", 0f); smokeMat.renderQueue = 3000; }
+                        for (int sk = 0; sk < 9; sk++)
                         {
                             var sb = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.Destroy(sb.GetComponent<Collider>());
-                            float hh = 1.5f + sk * 3.2f; float rr = 1.4f + sk * 1.1f;
-                            sb.transform.position = lp + Vector3.up * hh + right * (sk * 0.7f + (float)rng.NextDouble() * 0.6f);
-                            sb.transform.localScale = new Vector3(rr * 1.4f, rr, rr * 1.3f);
+                            float hh = 1.2f + sk * 1.7f; float rr = 1.1f + sk * 0.55f + (float)rng.NextDouble() * 0.5f;
+                            sb.transform.position = lp + Vector3.up * hh + right * (sk * 0.5f + ((float)rng.NextDouble() - 0.5f) * 1.6f) + tan * (((float)rng.NextDouble() - 0.5f) * 1.6f);
+                            sb.transform.localScale = new Vector3(rr * 1.3f, rr * 1.15f, rr * 1.3f);
                             var sr = sb.GetComponent<Renderer>(); sr.sharedMaterial = smokeMat; sr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; sb.transform.SetParent(parent, true);
                         }
                     }
