@@ -640,10 +640,9 @@ namespace BlindDriver.Game
                     if (i % 26 == 12) addModel("cart", c[i] + right * sgn6 * (hw + 3.4f), yawT6 + 90f, 1.3f);
                 }
                 if (data.theme == 7 && fa == null)
-                {   // sunset coast: beach kit clusters and beached fishing boats (Sketchfab CC-BY)
-                    float sgn7 = (i / 2) % 2 == 0 ? 1f : -1f;
-                    if (i % 55 == 27) addModel("beachkit", c[i] + right * sgn7 * (hw + 9f + (float)rng.NextDouble() * 6f), (float)rng.NextDouble() * 360f, 0.7f);
-                    if (i % 85 == 42) addModel("fisherboat", c[i] + right * sgn7 * (hw + 17f + (float)rng.NextDouble() * 8f), (float)rng.NextDouble() * 360f, 1.0f);
+                {   // sunset coast: beach kit clusters on the sand, fishing boats at the water edge (Sketchfab CC-BY)
+                    if (i % 108 == 52) addModel("beachkit", c[i] - right * (hw + 9f + (float)rng.NextDouble() * 6f), (float)rng.NextDouble() * 360f, 0.7f); // sand side (sea is on +right)
+                    if (i % 156 == 76) addModel("fisherboat", c[i] + right * (hw + 16f + (float)rng.NextDouble() * 6f), (float)rng.NextDouble() * 360f, 1.0f); // at the water line
                 }
                 if ((data.theme == 8 || data.theme == 11) && fa == null)
                 {   // night city + neon end road: glowing neon signs on the facades (Sketchfab CC-BY, emissive)
@@ -861,6 +860,28 @@ namespace BlindDriver.Game
             groundMat.mainTextureScale = new Vector2(gsize / 12f, gsize / 12f);
             ground.GetComponent<Renderer>().sharedMaterial = groundMat;
             ground.transform.SetParent(root.transform, true);
+            if (data.theme == 7)
+            {   // sunset coast: a real sea band following the road on the right side
+                var wverts = new System.Collections.Generic.List<Vector3>(); var wtris = new System.Collections.Generic.List<int>(); var wuv = new System.Collections.Generic.List<Vector2>();
+                for (float a = 0; a < Length - 0.01f; a += 4f)
+                {
+                    float b = Mathf.Min(a + 4f, Length);
+                    Vector3 ta, tb; Vector3 pa = AtStation(a, out ta); Vector3 pb = AtStation(b, out tb);
+                    Vector3 ra = new Vector3(ta.z, 0, -ta.x), rb = new Vector3(tb.z, 0, -tb.x);
+                    float w0 = data.width * 0.5f + 13f, w1 = data.width * 0.5f + 75f;
+                    int v0 = wverts.Count;
+                    wverts.Add(pa + ra * w0 + Vector3.down * 0.03f); wverts.Add(pa + ra * w1 + Vector3.down * 0.03f); wverts.Add(pb + rb * w1 + Vector3.down * 0.03f); wverts.Add(pb + rb * w0 + Vector3.down * 0.03f);
+                    wuv.Add(new Vector2(0, a * 0.05f)); wuv.Add(new Vector2(6, a * 0.05f)); wuv.Add(new Vector2(6, b * 0.05f)); wuv.Add(new Vector2(0, b * 0.05f));
+                    wtris.AddRange(new[] { v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3, v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2 });
+                }
+                var wm = new Mesh(); wm.SetVertices(wverts); wm.SetTriangles(wtris, 0); wm.SetUVs(0, wuv); wm.RecalculateNormals();
+                var wgo = new GameObject("Sea", typeof(MeshFilter), typeof(MeshRenderer));
+                wgo.GetComponent<MeshFilter>().sharedMesh = wm;
+                var wmat = new Material(Shader.Find("BlindDriver/FlatLit")); wmat.mainTexture = Resources.Load<Texture2D>("Tex/water"); wmat.color = new Color(1f, 0.85f, 0.7f); wmat.SetFloat("_Emis", 0.35f); wmat.SetFloat("_TexEm", 1f); // sunset-lit sea
+                wgo.GetComponent<MeshRenderer>().sharedMaterial = wmat;
+                wgo.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                wgo.transform.SetParent(root.transform, false);
+            }
 
             // road ribbon mesh
             var mesh = new Mesh();
