@@ -489,6 +489,7 @@ namespace BlindDriver.Game
                 addModelV(nm, pos, yaw, Vector3.one * scl);
             };
             Color trunk = new Color(0.32f, 0.22f, 0.13f);
+            Material lavaMat = null, lavaCore = null;
             for (int i = 4; i < c.Length - 1; i += (data.theme == 1 || th.props == 2 || th.props == 3 || th.props == 4 ? 2 : (data.theme == 11 ? 6 : 4)))
             {
                 if (data.theme == 1 && i < 24) continue; // keep the start straight clear of boulders so the chase camera never ends up inside one
@@ -640,6 +641,18 @@ namespace BlindDriver.Game
                     float yawT6 = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn6 = (i / 2) % 2 == 0 ? 1f : -1f;
                     if (i % 26 == 12) addModel("barrels2", c[i] + right * sgn6 * (hw + 2.8f), yawT6 + 90f, 1.1f);
                     if (i % 38 == 20) addModel("old_tyre", c[i] - right * sgn6 * (hw + 2.2f), (float)rng.NextDouble() * 360f, 1.2f);
+                }
+                if (data.theme == 9 && fa == null && i % 14 == 6)
+                {   // volcano: glowing lava pools beside the road (self-lit, uneven discs with a hot core)
+                    if (lavaMat == null) { lavaMat = new Material(Shader.Find("BlindDriver/FlatLit")); lavaMat.color = new Color(1f, 0.38f, 0.05f); lavaMat.SetFloat("_Emis", 1f); lavaCore = new Material(Shader.Find("BlindDriver/FlatLit")); lavaCore.color = new Color(1f, 0.85f, 0.25f); lavaCore.SetFloat("_Emis", 1f); }
+                    float sgL = (i / 14) % 2 == 0 ? 1f : -1f; float lr = 2.2f + (float)rng.NextDouble() * 3.2f;
+                    Vector3 lp = c[i] + right * sgL * (hw + 5f + lr + (float)rng.NextDouble() * 8f);
+                    var lv = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(lv.GetComponent<Collider>());
+                    lv.transform.position = lp + Vector3.up * 0.06f; lv.transform.localScale = new Vector3(lr * 2f, 0.03f, lr * 1.5f);
+                    lv.GetComponent<Renderer>().sharedMaterial = lavaMat; lv.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; lv.transform.SetParent(parent, true);
+                    var lc = GameObject.CreatePrimitive(PrimitiveType.Cylinder); Object.Destroy(lc.GetComponent<Collider>());
+                    lc.transform.position = lp + Vector3.up * 0.09f; lc.transform.localScale = new Vector3(lr * 1.1f, 0.03f, lr * 0.8f);
+                    lc.GetComponent<Renderer>().sharedMaterial = lavaCore; lc.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; lc.transform.SetParent(parent, true);
                 }
                 if (data.theme == 7 && fa == null)
                 {   // sunset coast: beach kit clusters on the sand, fishing boats at the water edge (Sketchfab CC-BY)
