@@ -944,20 +944,33 @@ namespace BlindDriver.Game
                     post.GetComponent<Renderer>().sharedMaterial = postMat2;
                     post.transform.SetParent(gate.transform, true);
                 }
-                var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Object.Destroy(bar.GetComponent<Collider>());
-                bar.transform.position = c[si] + Vector3.up * 3.9f;
-                bar.transform.localScale = new Vector3(0.28f, 0.9f, (hw + 0.6f) * 2f);
-                bar.transform.rotation = Quaternion.LookRotation(tan);
-                bar.GetComponent<Renderer>().sharedMaterial = banMat;
-                bar.transform.SetParent(gate.transform, true);
-                var trim = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                Object.Destroy(trim.GetComponent<Collider>());
-                trim.transform.position = c[si] + Vector3.up * 4.42f;
-                trim.transform.localScale = new Vector3(0.3f, 0.16f, (hw + 0.6f) * 2f);
-                trim.transform.rotation = Quaternion.LookRotation(tan);
-                trim.GetComponent<Renderer>().sharedMaterial = cpMat;
-                trim.transform.SetParent(gate.transform, true);
+                var arch = Props.MakeModelFolder("Props/", "racearch"); // inflatable race arch (Sketchfab CC-BY: OneUpGameAssets)
+                if (arch != null)
+                {
+                    float span = (hw + 0.9f) * 2f;
+                    float asz = span / 0.2264f; // model z-span is 0.2264, base sits at y=0
+                    arch.transform.position = c[si];
+                    arch.transform.rotation = Quaternion.Euler(0, Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg + 90f, 0);
+                    arch.transform.localScale = new Vector3(asz * 0.35f, asz, asz);
+                    arch.transform.SetParent(gate.transform, true);
+                }
+                else
+                {   // fallback: flat banner
+                    var bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Object.Destroy(bar.GetComponent<Collider>());
+                    bar.transform.position = c[si] + Vector3.up * 3.9f;
+                    bar.transform.localScale = new Vector3(0.28f, 0.9f, (hw + 0.6f) * 2f);
+                    bar.transform.rotation = Quaternion.LookRotation(tan);
+                    bar.GetComponent<Renderer>().sharedMaterial = banMat;
+                    bar.transform.SetParent(gate.transform, true);
+                    var trim = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    Object.Destroy(trim.GetComponent<Collider>());
+                    trim.transform.position = c[si] + Vector3.up * 4.42f;
+                    trim.transform.localScale = new Vector3(0.3f, 0.16f, (hw + 0.6f) * 2f);
+                    trim.transform.rotation = Quaternion.LookRotation(tan);
+                    trim.GetComponent<Renderer>().sharedMaterial = cpMat;
+                    trim.transform.SetParent(gate.transform, true);
+                }
                 gate.transform.SetParent(root.transform, true);
             }
             BuildZones(root.transform);

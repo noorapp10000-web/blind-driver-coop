@@ -138,12 +138,14 @@ namespace BlindDriver.UI
                 "Trees (CC BY 4.0): Palm by Next Spring | Saguaro cactus and Norway spruce by PlantCatalog | Birch by evolveduk",
                 "Desert props (CC BY 4.0): Ruins by local.yany | Bedouin tent by Jamil_Khalili | Old well by glowbox3d",
                 "Stop sign by Yanez-Designs | Donkey by WildMesh_3D | Tires by ZiemniaQ | Barriers by sabriayes, sousinho",
+                "Chapters (CC BY 4.0): Log chalet by artel_3D | Beach set by jungle_jim | Fisher boat by Batuhan13",
+                "Neon sign by alexbescg | Race arch by OneUpGameAssets",
                 "Rocks, props and skies: Poly Haven (polyhaven.com), CC0 1.0",
                 "Road and ground textures: ambientCG.com and Poly Haven, CC0 1.0",
                 "Font: IBM Plex Sans Arabic, SIL Open Font License 1.1",
                 "Full list: CREDITS.md | Sources: sketchfab.com, polyhaven.com, ambientcg.com"
             };
-            for (int i = 0; i < lines.Length; i++) { var lt = UIFactory.Label(creditsGroup.transform, lines[i], 23, C, new Vector2(0, 165 - i * 34), new Color(0.9f, 0.92f, 0.97f)); ((RectTransform)lt.transform).sizeDelta = new Vector2(1120, 40); lt.horizontalOverflow = HorizontalWrapMode.Wrap; lt.resizeTextForBestFit = true; lt.resizeTextMaxSize = 23; lt.resizeTextMinSize = 12; }
+            for (int i = 0; i < lines.Length; i++) { var lt = UIFactory.Label(creditsGroup.transform, lines[i], 23, C, new Vector2(0, 165 - i * 31), new Color(0.9f, 0.92f, 0.97f)); ((RectTransform)lt.transform).sizeDelta = new Vector2(1120, 40); lt.horizontalOverflow = HorizontalWrapMode.Wrap; lt.resizeTextForBestFit = true; lt.resizeTextMaxSize = 23; lt.resizeTextMinSize = 12; }
             UIFactory.BigButton(creditsGroup.transform, "رجوع", C, new Vector2(-200, -215), new Vector2(260, 70), new Color(0.35f, 0.38f, 0.48f), () => creditsGroup.SetActive(false));
             creditsGroup.SetActive(false);
 
