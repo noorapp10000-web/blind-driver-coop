@@ -920,6 +920,23 @@ namespace BlindDriver.Game
                     cam.transform.LookAt(zp + Vector3.up * ((za == 0 || za == 4) ? 1.5f : 0.9f));
                     cam.fieldOfView = 50f;
                 }
+                else if (focus == "stopsign")
+                {
+                    if (levelIdx != 1) { BuildWorld(1); }
+                    if (propRow == null)
+                    {
+                        propRow = new GameObject("SignRow").transform;
+                        for (int q = 0; q < 2; q++)
+                        {
+                            var sg = Props.MakeModelFolder("Props/", "stopsign");
+                            if (sg != null) { sg.transform.SetParent(propRow, false); sg.transform.position = new Vector3(2000f + (q == 0 ? -3f : 3f), 0f, 2000f); sg.transform.rotation = Quaternion.Euler(0, q == 0 ? 0f : 180f, 0); sg.transform.localScale = Vector3.one * 0.011f; }
+                        }
+                        var gp = GameObject.CreatePrimitive(PrimitiveType.Plane); gp.transform.position = new Vector3(2000f, -0.02f, 2000f); gp.transform.localScale = new Vector3(4, 1, 4);
+                        var gm = new Material(Shader.Find("BlindDriver/FlatLit")); gm.color = new Color(0.5f, 0.5f, 0.5f); gp.GetComponent<Renderer>().sharedMaterial = gm;
+                    }
+                    cam.transform.position = new Vector3(2000f, 1.8f, 1994f);
+                    cam.transform.LookAt(new Vector3(2000f, 1.8f, 2000f)); cam.fieldOfView = 50f;
+                }
                 else if (focus == "props")
                 {
                     if (levelIdx != 1) { BuildWorld(1); }
