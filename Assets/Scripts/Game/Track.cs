@@ -639,7 +639,7 @@ namespace BlindDriver.Game
                 if (data.theme == 6 && fa == null)
                 {   // old town: barrel groups and dumped tyres by the walls (cart model pulled: rendered as construction junk)
                     float yawT6 = Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg; float sgn6 = (i / 2) % 2 == 0 ? 1f : -1f;
-                    if (i % 26 == 12) addModel("barrels2", c[i] + right * sgn6 * (hw + 2.8f), yawT6 + 90f, 1.1f);
+                    if (i % 26 == 12) addModel("barrels2", c[i] + right * sgn6 * (hw + 2.8f), yawT6 + 90f, 0.16f);
                     if (i % 38 == 20) addModel("old_tyre", c[i] - right * sgn6 * (hw + 2.2f), (float)rng.NextDouble() * 360f, 1.2f);
                 }
                 if (data.theme == 9 && fa == null && i % 14 == 6)
