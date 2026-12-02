@@ -669,7 +669,7 @@ namespace BlindDriver.Game
                 if (data.theme == 7 && fa == null)
                 {   // sunset coast: beach kit clusters on the sand, fishing boats at the water edge (Sketchfab CC-BY)
                     if (i % 54 == 26) addModel("beachkit", c[i] - right * (hw + 6f + (float)rng.NextDouble() * 4f), (float)rng.NextDouble() * 360f, 0.7f); // sand side (sea is on +right)
-                    if (i % 52 == 26) addModel("fisherboat", c[i] + right * (hw + 20f + (float)rng.NextDouble() * 8f), (float)rng.NextDouble() * 360f, 1.8f); // at the water line
+                    if (i % 48 == 24) addModel("fisherboat", c[i] + right * (hw + 20f + (float)rng.NextDouble() * 8f), (float)rng.NextDouble() * 360f, 1.8f); // at the water line
                 }
                 if ((data.theme == 8 || data.theme == 11) && fa == null)
                 {   // night city + neon end road: glowing neon signs on the facades (Sketchfab CC-BY, emissive)
