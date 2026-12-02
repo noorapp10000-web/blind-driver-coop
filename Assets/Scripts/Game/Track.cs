@@ -539,7 +539,7 @@ namespace BlindDriver.Game
                             else if (kd < 0.62)
                             {   // sand dune
                                 float ds = 5f + (float)rng.NextDouble() * 9f;
-                                { Vector3 dp = p + right * side * ds * 1.3f; bool dok = true; for (int j = 0; j < c.Length; j += 2) { float ddx = c[j].x - dp.x, ddz = c[j].z - dp.z; float lim = ds * 1.25f + hw + 3f; if (ddx * ddx + ddz * ddz < lim * lim) { dok = false; break; } } if (dok && !(data.theme == 7 && side > 0)) add(PrimitiveType.Sphere, dp + Vector3.up * ds * 0.1f, new Vector3(ds * 2.2f, ds * 0.5f, ds * 1.4f), rot, (rng.NextDouble() < 0.5) ? new Color(1.06f, 0.88f, 0.6f) : new Color(0.98f, 0.8f, 0.52f)); }
+                                { Vector3 dp = p + right * side * ds * 1.3f; bool dok = true; for (int j = 0; j < c.Length; j += 2) { float ddx = c[j].x - dp.x, ddz = c[j].z - dp.z; float lim = ds * 1.25f + hw + 3f; if (ddx * ddx + ddz * ddz < lim * lim) { dok = false; break; } } if (dok && !(data.theme == 7 && side > 0)) add(PrimitiveType.Sphere, dp + Vector3.up * ds * 0.1f, new Vector3(ds * 2.2f, ds * 0.5f, ds * 1.4f), rot, (rng.NextDouble() < 0.5) ? new Color(0.8f, 0.64f, 0.44f) : new Color(0.72f, 0.57f, 0.38f)); }
                             }
                             else if (kd < 0.8)
                             {   // real scanned boulders (Poly Haven CC0)
