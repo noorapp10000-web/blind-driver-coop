@@ -897,7 +897,7 @@ namespace BlindDriver.Game
             ground.name = "Ground";
             ground.transform.localScale = new Vector3(gsize / 10f, 1, gsize / 10f);
             ground.transform.position = new Vector3(gx, -0.05f, gz);
-            { float gt = (data.theme == 7) ? 4f : 8f; groundMat.mainTextureScale = new Vector2(gsize / gt, gsize / gt); }
+            { float gt = (data.theme == 7 || data.theme == 1) ? 4f : 8f; groundMat.mainTextureScale = new Vector2(gsize / gt, gsize / gt); }
             ground.GetComponent<Renderer>().sharedMaterial = groundMat;
             ground.transform.SetParent(root.transform, true);
             if (data.theme == 7)
