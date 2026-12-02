@@ -511,6 +511,7 @@ namespace BlindDriver.Game
                     }
                     Vector3 p = pbase + right * side * dist + tan * ((float)rng.NextDouble() * 4f - 2f);
                     float rs = 0.8f + (float)rng.NextDouble() * 0.8f;
+                    if (data.theme == 7 && side > 0 && dist > data.width * 0.5f + 8f) continue; // sea is on +right: nothing may stand on or hang over the water
                     var rot = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
                     switch (th.props)
                     {
@@ -538,7 +539,7 @@ namespace BlindDriver.Game
                             else if (kd < 0.62)
                             {   // sand dune
                                 float ds = 5f + (float)rng.NextDouble() * 9f;
-                                { Vector3 dp = p + right * side * ds * 1.3f; bool dok = true; for (int j = 0; j < c.Length; j += 2) { float ddx = c[j].x - dp.x, ddz = c[j].z - dp.z; float lim = ds * 1.25f + hw + 3f; if (ddx * ddx + ddz * ddz < lim * lim) { dok = false; break; } } if (dok) add(PrimitiveType.Sphere, dp + Vector3.up * ds * 0.1f, new Vector3(ds * 2.2f, ds * 0.5f, ds * 1.4f), rot, (rng.NextDouble() < 0.5) ? new Color(1.06f, 0.88f, 0.6f) : new Color(0.98f, 0.8f, 0.52f)); }
+                                { Vector3 dp = p + right * side * ds * 1.3f; bool dok = true; for (int j = 0; j < c.Length; j += 2) { float ddx = c[j].x - dp.x, ddz = c[j].z - dp.z; float lim = ds * 1.25f + hw + 3f; if (ddx * ddx + ddz * ddz < lim * lim) { dok = false; break; } } if (dok && !(data.theme == 7 && side > 0)) add(PrimitiveType.Sphere, dp + Vector3.up * ds * 0.1f, new Vector3(ds * 2.2f, ds * 0.5f, ds * 1.4f), rot, (rng.NextDouble() < 0.5) ? new Color(1.06f, 0.88f, 0.6f) : new Color(0.98f, 0.8f, 0.52f)); }
                             }
                             else if (kd < 0.8)
                             {   // real scanned boulders (Poly Haven CC0)
