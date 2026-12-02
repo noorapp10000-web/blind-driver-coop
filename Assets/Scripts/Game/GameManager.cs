@@ -686,9 +686,10 @@ namespace BlindDriver.Game
             {
                 // chase camera
                 Vector3 cfwd = Quaternion.Euler(0, sim.heading, 0) * Vector3.forward;
-                Vector3 back = sim.pos - cfwd * 6.5f + Vector3.up * 2.8f; // gentler pitch: verticals stay upright (was leaning buildings)
+                bool tallCar = vehicleIdx >= 0 && vehicleIdx < CarVisual.Vehicles.Length && (CarVisual.Vehicles[vehicleIdx].name == "m_van" || CarVisual.Vehicles[vehicleIdx].name == "m_fire"); // box trucks hid the whole road: raise and pull back
+                Vector3 back = sim.pos - cfwd * (tallCar ? 9.0f : 6.5f) + Vector3.up * (tallCar ? 5.2f : 2.8f); // gentler pitch: verticals stay upright (was leaning buildings)
                 if (camSnap) { cam.transform.position = back; camSnap = false; } else cam.transform.position = Vector3.Lerp(cam.transform.position, back, 0.2f); // snap on first frame so the intro never starts inside the car
-                cam.transform.LookAt(sim.pos + cfwd * 3.5f + Vector3.up * 1.2f);
+                cam.transform.LookAt(sim.pos + cfwd * (tallCar ? 9f : 3.5f) + Vector3.up * (tallCar ? 0.6f : 1.2f));
                 navHUD.Tick();
                 navHUD.SetSpeed(sim.speed);
                 navHUD.SetDamage(sim.damage);
