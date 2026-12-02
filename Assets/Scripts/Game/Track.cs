@@ -194,7 +194,7 @@ namespace BlindDriver.Game
                         if (sgo != null)
                         {
                             sgo.transform.position = p0 + r0 * sd * (hw + 0.9f);
-                            sgo.transform.rotation = Quaternion.Euler(0, Mathf.Atan2(t0.x, t0.z) * Mathf.Rad2Deg + 180f, 0);
+                            sgo.transform.rotation = Quaternion.Euler(0, Mathf.Atan2(t0.x, t0.z) * Mathf.Rad2Deg, 0); // flipped: ch8 frame showed mirrored text from the approach side
                             sgo.transform.localScale = Vector3.one * 0.011f;
                             sgo.transform.SetParent(parent, true);
                         }
