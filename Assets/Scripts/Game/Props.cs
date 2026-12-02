@@ -234,7 +234,7 @@ namespace BlindDriver.Game
                         var v = new Vector3[vc]; var nr = new Vector3[vc]; var uv = new Vector2[vc]; var tr = new int[ic];
                         for (int k = 0; k < vc; k++) v[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
                         for (int k = 0; k < vc; k++) nr[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
-                        for (int k = 0; k < vc; k++) uv[k] = new Vector2(br.ReadSingle(), br.ReadSingle());
+                        for (int k = 0; k < vc; k++) { float uu = br.ReadSingle(), vv = br.ReadSingle(); uv[k] = new Vector2(nm == "stopsign" ? 1f - uu : uu, vv); }
                         for (int k = 0; k < ic; k++) tr[k] = (int)br.ReadUInt32();
                         var mesh = new Mesh(); mesh.name = pn;
                         if (vc > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -281,7 +281,7 @@ namespace BlindDriver.Game
                             var v = new Vector3[vc]; var nr = new Vector3[vc]; var uv = new Vector2[vc]; var tr = new int[ic];
                             for (int k = 0; k < vc; k++) v[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
                             for (int k = 0; k < vc; k++) nr[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
-                            for (int k = 0; k < vc; k++) uv[k] = new Vector2(br.ReadSingle(), br.ReadSingle());
+                            for (int k = 0; k < vc; k++) { float uu = br.ReadSingle(), vv = br.ReadSingle(); uv[k] = new Vector2(nm == "stopsign" ? 1f - uu : uu, vv); }
                             for (int k = 0; k < ic; k++) tr[k] = (int)br.ReadUInt32();
                             string ln = pn.ToLower();
                             if (ln.Contains("numberplate") || ln.Contains("badges") || ln.Contains("steering")) continue;
