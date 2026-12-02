@@ -133,6 +133,7 @@ namespace BlindDriver.Game
                     b.Add(PrimitiveType.Cube, W(new Vector3(0, 1.0f, 0)), new Vector3(1.56f, 0.18f, 1.56f), rot, yellowStripe);
                     break;
                 case Tires:
+                    if (b.AddModel("tirestack", p + Vector3.up * 0.31f, yaw, 1.0f)) break; // real stacked tyres (Sketchfab CC-BY), origin is 0.31 below the base
                     for (int i = 0; i < 3; i++)
                     {
                         Vector3 o = W(new Vector3(i == 2 ? 0f : (i == 0 ? -0.35f : 0.35f), 0.2f + (i == 2 ? 0.4f : 0), 0));
