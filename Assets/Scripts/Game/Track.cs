@@ -993,6 +993,7 @@ namespace BlindDriver.Game
                     arch.transform.rotation = Quaternion.Euler(0, Mathf.Atan2(tan.x, tan.z) * Mathf.Rad2Deg + 90f, 0);
                     arch.transform.localScale = new Vector3(asz * 0.35f, asz, asz);
                     arch.transform.SetParent(gate.transform, true);
+                    foreach (var ar in arch.GetComponentsInChildren<Renderer>()) { var am = ar.material; am.color = new Color(0.62f, 0.55f, 0.52f); } // mute the loud red
                 }
                 else
                 {   // fallback: flat banner
