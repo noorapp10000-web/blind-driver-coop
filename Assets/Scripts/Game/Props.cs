@@ -18,9 +18,31 @@ namespace BlindDriver.Game
             if (!lists.ContainsKey(col)) lists[col] = new List<CombineInstance>();
             lists[col].Add(new CombineInstance { mesh = Pm(pt), transform = Matrix4x4.TRS(pos, rot, scale) });
         }
+        readonly Dictionary<Material, List<CombineInstance>> mlists = new Dictionary<Material, List<CombineInstance>>();
+        public bool AddModel(string nm, Vector3 pos, float yaw, float scl)
+        {
+            var parts = Props.PropParts(nm);
+            if (parts == null || parts.Length == 0) return false;
+            foreach (var pt in parts)
+            {
+                if (!mlists.ContainsKey(pt.mat)) mlists[pt.mat] = new List<CombineInstance>();
+                mlists[pt.mat].Add(new CombineInstance { mesh = pt.mesh, transform = Matrix4x4.TRS(pos, Quaternion.Euler(0, yaw, 0), Vector3.one * scl) });
+            }
+            return true;
+        }
         public void Build(Transform parent, string name)
         {
             int k = 0;
+            foreach (var kv in mlists)
+            {
+                var m = new Mesh(); m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                m.CombineMeshes(kv.Value.ToArray(), true, true);
+                var go = new GameObject(name + "m" + k++);
+                go.AddComponent<MeshFilter>().sharedMesh = m;
+                go.AddComponent<MeshRenderer>().sharedMaterial = kv.Key;
+                go.transform.SetParent(parent, false);
+            }
+            k = 0;
             foreach (var kv in lists)
             {
                 var m = new Mesh(); m.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
@@ -119,6 +141,7 @@ namespace BlindDriver.Game
                     }
                     break;
                 case Crate:
+                    if (b.AddModel("wooden_crate_01", p, yaw, 2.0f) && b.AddModel("wooden_crate_01", p + Vector3.up * 0.66f, yaw + 35f, 1.7f)) break;
                     b.Add(PrimitiveType.Cube, W(new Vector3(0, 0.55f, 0)), new Vector3(1.1f, 1.1f, 1.1f), rot, wood);
                     b.Add(PrimitiveType.Cube, W(new Vector3(0, 0.55f, 0)), new Vector3(1.14f, 0.12f, 1.14f), rot, woodD);
                     b.Add(PrimitiveType.Cube, W(new Vector3(0, 0.55f, 0)), new Vector3(0.12f, 1.14f, 1.14f), rot, woodD);
